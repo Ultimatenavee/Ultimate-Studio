@@ -18,7 +18,7 @@ const racks=[[device('switch',14,33),device('edge',0,31),device('pe',20,26),devi
   const ready=()=>p.waitForFunction(()=>window.__UTS_WORLD__?.currentArea()==='datacenter',null,{timeout:60000});
   const click=s=>p.locator(s).click(),sel=(s,v)=>p.selectOption(s,v);
   const shot=async id=>{await p.waitForTimeout(240);await p.screenshot({path:dir+'/'+id+'.jpg',quality:94})};
-  const patch=()=>click('#cablingOpen'),close=()=>click('#patchClose');
+  const patch=async()=>{await click('#cablingOpen');await click('#dcWireForm')},close=()=>click('#patchClose');
   const tab=id=>click('#patchStudio [data-tab="'+id+'"]');
   const at=(i,v)=>sel('[data-slot="'+i+'"]',v);
   const save=async()=>{await click('#wireSave');await p.waitForSelector('#wireCsv')};

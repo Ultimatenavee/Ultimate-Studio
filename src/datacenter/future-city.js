@@ -156,7 +156,7 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
  const {pack,maps}=await station.get(),gallery=!!planters;
  const root=new T.Group(),canopy=new T.Group(),growth=new T.Group();
  canopy.add(growth);
- root.name='Tokyo Platform | 2126';root.add(canopy,horizon(maps.skyline));
+ root.name='Tokyo Platform | 2126';const sky=horizon(maps.skyline);root.add(canopy,sky);
  if(!gallery)root.add(floodedFloor(floor,maps));
  const pose=new T.Object3D(),placements={};
  let state=2126;
@@ -283,7 +283,7 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
  const dust=new T.Points(motes,new T.PointsMaterial({color:0xfff5b4,size:.012,opacity:.62,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
  if(gallery)growth.add(dust);else canopy.add(dust);
  root.traverse(o=>{o.userData.cameraIgnore=true;o.raycast=()=>{}});
- return {root,canopy,growth,weather:gallery?null:weathering(maps,skin,ventMat),update(t){
+ return {root,sky,canopy,growth,weather:gallery?null:weathering(maps,skin,ventMat),update(t){
   wind.value=t*.00135;dust.position.set(Math.cos(t*.00073)*.19,.16*Math.sin(t*.00079),Math.sin(t*.00058)*.23);
  },dispose(){
   root.removeFromParent();

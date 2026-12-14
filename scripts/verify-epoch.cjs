@@ -29,12 +29,38 @@ fs.mkdirSync(dir,{recursive:true});
   assert.equal(await p.evaluate(()=>window.__UTS_WORLD__?.currentArea()),'datacenter');
   assert.equal(await p.locator('#epochToggle').count(),1);
   {
+   const pose=()=>p.evaluate(()=>{const {position,rotation,fov,walking,selected}=window.__UTS_WORLD__.snapshot().interior;return {position,rotation,fov,walking,selected}});
+   const before=await pose();
+   const phases=await p.evaluateHandle(()=>{
+    const list=[];
+    const watcher=new MutationObserver(()=>{const stage=document.body.dataset.epochStage;if(stage)list.push(stage);else watcher.disconnect()});
+    watcher.observe(document.body,{attributes:true,attributeFilter:['data-epoch-stage']});return list;
+   });
    await p.click('#epochToggle',{timeout:5000});
-   if(name==='pc'){await p.waitForFunction(()=>!document.body.classList.contains('epoch-loading'));await p.waitForTimeout(2400);await shot('hole')}
+   if(name==='pc'){
+    const phase=which=>p.waitForFunction(x=>document.body.dataset.epochStage===x,which);
+    await phase('rise');await p.waitForTimeout(410);await shot('rise');
+    await phase('sky');await p.waitForTimeout(630);await shot('hole');
+    await phase('wave');await p.waitForTimeout(780);await shot('wave');
+   }
    await p.waitForFunction(()=>document.getElementById('epochToggle').getAttribute('aria-pressed')==='true'&&!document.getElementById('epochToggle').disabled);
    await shot('future');
+   assert.deepEqual(await phases.jsonValue(),['rise','sky','return','wave']);
+   assert.deepEqual(await pose(),before);
+   console.log(name,'sky, depth wave and camera restore verified');
    await p.emulateMedia({reducedMotion:'reduce'});await p.keyboard.press('t');
    await p.waitForFunction(()=>document.getElementById('epochToggle').getAttribute('aria-pressed')==='false');
+   if(name==='pc'){
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.evaluate(()=>{const m=document.getElementById('motion');if(!m.checked)m.click()});
+    await p.keyboard.press('t');await p.waitForFunction(()=>document.body.dataset.epochStage==='rise');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>document.body.dataset.year==='2126'&&!document.body.dataset.epochStage);
+    assert.deepEqual(await pose(),before);
+    await p.emulateMedia({reducedMotion:'reduce'});await p.keyboard.press('t');
+    await p.waitForFunction(()=>document.body.dataset.year==='2026');
+    console.log('Keyboard T, Escape skip and reduced motion restored the same camera');
+   }
    await p.evaluate(()=>window.__UTS_WORLD__.visitCampus('museum',true));
    await shot('museum');
    await p.evaluate(()=>window.__UTS_WORLD__.visitCampus('datacenter',false));

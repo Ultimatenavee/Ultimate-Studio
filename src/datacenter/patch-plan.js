@@ -38,10 +38,22 @@ export function resolveEnd(map,end){
  if(!port)throw Error('ไม่พบ Interface ของเครื่องที่เลือก');
  return {...unit,port,key:JSON.stringify([unit.item.id,port.group||port.id])};
 }
+export function mediumIssue(port,type){
+ if(!Object.hasOwn(media,type))return 'เลือกชนิดสายก่อนเชื่อมต่อ';
+ const name=port.name+' ('+port.connector+')';
+ if(media[type].copper&&port.connector!=='RJ45')return name+' ไม่ใช่ RJ45 จึงเสียบ Cat 6A ไม่ได้ เลือกสายไฟเบอร์พร้อมหัวหรือโมดูลที่รองรับ';
+ if(!media[type].copper&&port.connector==='RJ45')return name+' รับสายทองแดง ใช้ Cat 6A หรือเลือกพอร์ตไฟเบอร์แทน '+media[type].name.split(' · ')[0];
+ return '';
+}
+export function connectionIssue(a,b,type){
+ const issue=mediumIssue(a,type)||mediumIssue(b,type);
+ if(issue)return issue;
+ if(!compatible(a,b,type).length)return 'ไม่มีความเร็วร่วมกัน · '+a.name+' รองรับ '+a.speeds.map(rate).join('/')+' แต่ '+b.name+' รองรับ '+b.speeds.map(rate).join('/');
+ return '';
+}
 export function compatible(a,b,type){
  if(!Object.hasOwn(media,type))return [];
- const copper=!!media[type].copper;
- if([a,b].some(p=>(p.connector==='RJ45')!==copper))return [];
+ if(mediumIssue(a,type)||mediumIssue(b,type))return [];
  if(!a.speeds.length&&!b.speeds.length)return [0];
  const speeds=a.speeds.length?a.speeds:b.speeds;
  return speeds.filter(s=>!b.speeds.length||b.speeds.includes(s)).sort((x,y)=>y-x);
@@ -64,7 +76,7 @@ export function validatePlan(racks,models){
    if(!/^#[a-f0-9]{6}$/i.test(l.color)||!['left','right'].includes(l.path)||!Number.isFinite(l.slack)||l.slack<0||l.slack>20)throw Error('ตรวจสี แนวเดินสายและความยาวเผื่อ');
    const a=resolveEnd(map,l.a),b=resolveEnd(map,l.b);
    if(a.item.id===b.item.id)throw Error('เลือกปลายคนละอุปกรณ์');
-   if(!compatible(a.port,b.port,l.medium).includes(l.speed))throw Error('ชนิดสื่อหรือความเร็วไม่ตรงกับพอร์ตทั้งสองด้าน');
+   if(!compatible(a.port,b.port,l.medium).includes(l.speed))throw Error(connectionIssue(a.port,b.port,l.medium)||'ความเร็วที่เลือกไม่ตรงกับพอร์ตทั้งสองด้าน');
    for(const end of [a,b]){
     if(occupied.has(end.key))throw Error(end.port.name+' หรือช่อง Combo เดียวกันถูกใช้แล้ว');
     occupied.add(end.key);
@@ -86,4 +98,15 @@ export function trimLinks(racks){
  const present=new Set(racks.flatMap(r=>r.items.map(i=>i.id)));
  for(const r of racks)for(const item of r.items)if(item.patchLeads)
   item.patchLeads=item.patchLeads.filter(l=>present.has(l.b.device));
+}
+
+export function changeBoards(racks,models,device,boards){
+ const item=racks.flatMap(r=>r.items).find(i=>i.id===device);
+ if(!item)throw Error('ไม่พบอุปกรณ์ในตู้');
+ checkBoards(item.model,boards);
+ const model=models.find(m=>m.id===item.model);
+ const available=new Set(interfaces(model,{...item,boards}).map(p=>p.id));
+ const blocked=links(racks).filter(l=>[l.a,l.b].some(e=>e.device===device&&!available.has(e.port)));
+ if(blocked.length)throw Error('ย้ายหรือถอดสาย '+blocked.map(l=>l.label).join(', ')+' ก่อนเปลี่ยนการ์ดที่ใช้งานอยู่');
+ if(boards)item.boards=boards.slice();else delete item.boards;
 }

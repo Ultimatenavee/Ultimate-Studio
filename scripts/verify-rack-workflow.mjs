@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
-import {rackToBayface} from '../src/datacenter/rack-export.js';
+import {rackToBayface,designToBayface} from '../src/datacenter/rack-export.js';
 import {importRackIntoStudio} from '../src/datacenter/rack-import.js';
 import {rackLoad,isPassivePower} from '../src/datacenter/power.js';
 import {panelSize} from '../src/datacenter/panel-resize.js';
@@ -14,3 +14,30 @@ const before=JSON.stringify(project);assert.throws(()=>importRackIntoStudio({...
 importRackIntoStudio(payload,deps);assert.equal(project.bayface.racks.length,3);assert.equal(new Set(project.bayface.items.map(i=>i.id)).size,7,'repeated imports remap IDs');
 assert.deepEqual(panelSize(1200,1200,600,400),{width:600,height:400});assert.deepEqual(panelSize(100,50,600,400),{width:220,height:200});assert.deepEqual(panelSize(100,50,180,140),{width:180,height:140});
 console.log('PASS Rack→Bayface: exact U/models/room/serial/power, generic identity without invented vendor, passive ODF0W, safe merge/remapped IDs, existing Topology retained, atomic rejection, focus and panel viewport limits.');
+
+const row=Array.from({length:24},(_,n)=>({
+ id:'row-'+n,name:'Rack '+n,units:42,x:n,z:0,rotation:0,items:n<4?[{
+  id:'switch-'+n,name:'SW'+n,model:'huawei-s5731-s48t4x',u:1,size:1,
+  patchLeads:n<2?[{id:'link-'+n,label:'PATCH-'+n,medium:'cat6a',path:'left',speed:1000,slack:1,color:'#3456ff',
+   a:{device:'switch-'+n,port:'ge1'},b:{device:'switch-'+(n+1),port:'ge2'}}]:[]
+ }]:[]
+}));
+const linked=designToBayface(row,2,'connected',models);
+assert.deepEqual(linked.racks.map(r=>r.id),['row-2','row-1','row-0']);
+assert.equal(designToBayface(row,0,'populated',models).racks.length,4);
+const all=designToBayface(row,0,'all',models);
+assert.equal(deps.bayfaceModel.validate(all,known).racks.length,24);
+for(let n=0;n<2;n++)importRackIntoStudio(linked,deps);
+const leads=project.bayface.items.flatMap(i=>i.patchLeads||[]);
+assert.equal(new Set(leads.map(l=>l.label)).size,4);
+assert.equal(new Set(leads.map(l=>l.id)).size,4);
+for(const lead of leads){
+ const item=id=>project.bayface.items.find(i=>i.id===id);
+ assert.ok(item(lead.a.device).patchLeads.includes(lead));
+ assert.ok(item(lead.b.device));
+}
+const merged=JSON.stringify(project);
+assert.throws(()=>importRackIntoStudio(all,deps),/24/);
+assert.throws(()=>importRackIntoStudio({...linked,items:linked.items.slice(1)},deps),/ปลายทาง|นอกชุด/);
+assert.equal(JSON.stringify(project),merged);
+console.log('PASS Linked rack export in reverse, transitive paths, empty cabinets, remapped cables, label collisions and invalid imports.');

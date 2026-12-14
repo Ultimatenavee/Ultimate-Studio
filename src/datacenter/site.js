@@ -11,16 +11,17 @@ export async function createScene(host,opts){
  function setSit(value){sitting=!!value;interior?.sit(sitting);sitButton.textContent=sitting?'ยืน · Ins':'นั่ง · Ins';sitButton.setAttribute('aria-pressed',String(sitting));host.dataset.sitting=String(sitting);}
  sitButton.onclick=()=>{if(interior&&!busy&&interior.isWalking()){setSit(!sitting);interior.focusWalkInput();}};
  const postureInput=new AbortController();
- window.addEventListener('keydown',e=>{if(!interior||busy||!interior.isWalking()||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,[contenteditable=true]')||e.ctrlKey||e.metaKey||e.altKey)return;
+ window.addEventListener('keydown',e=>{if(!interior||busy||document.body.classList.contains('time-travel')||!interior.isWalking()||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,[contenteditable=true]')||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.code==='Insert'){e.preventDefault();if(!e.repeat)setSit(!sitting);}
   else if(sitting&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))setSit(false);
  },{capture:true,signal:postureInput.signal});
 
  const tools=document.createElement('div');
  tools.className='dc-tools';
- tools.innerHTML='<button type="button" id="epochToggle" title="ข้ามเวลาระหว่างปี 2026 และ 2126 · T" aria-pressed="false">◉ 2126 · T</button><button type="button" id="cablingOpen">⌁ เดินสาย</button>';
+ tools.innerHTML='<button type="button" id="epochToggle" title="ข้ามเวลาระหว่างปี 2026 และ 2126 · T" aria-pressed="false">◉ 2126 · T</button><button type="button" id="cablingOpen" aria-expanded="false">⌁ เดินสาย</button><button type="button" id="designExport" title="ส่งผังตู้ไป Bayface">Bayface ↗</button>';
  host.append(tools);
  tools.querySelector('#cablingOpen').onclick=()=>opts.onCabling?.();
+ tools.querySelector('#designExport').onclick=()=>opts.onDesignExport?.();
  const epoch=tools.querySelector('#epochToggle');
  async function changeYear(year,instant=false){
   if(epoch.disabled||area!=='datacenter'||!interior)return;
@@ -46,9 +47,12 @@ export async function createScene(host,opts){
  }
  epoch.onclick=()=>changeYear(interior.year()===2126?2026:2126);
  window.addEventListener('keydown',e=>{
+  if(epoch.disabled&&document.body.classList.contains('time-travel')){
+   if(e.code==='Escape'){e.preventDefault();interior.finishEpoch()}
+   e.stopImmediatePropagation();return;
+  }
   if(!interior||area!=='datacenter'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;
   if(e.code==='KeyT'){e.preventDefault();epoch.click();}
-  if(e.code==='Escape'&&epoch.disabled){e.preventDefault();e.stopImmediatePropagation();interior.finishEpoch();}
  },{capture:true,signal:postureInput.signal});
  function portal(x,z){return area==='museum'?z>10.85&&Math.abs(x+39)<1.45:z>9.35&&Math.abs(x)<1.45;}
  function announce(){

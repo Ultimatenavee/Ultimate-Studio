@@ -1,6 +1,6 @@
 import {devices,racks} from './data.js';
 import {cards,frames,cardInterfaces} from './pe-boards.js';
-import {media,rate,compatible,inventory,links,editLink,resolveEnd,describe,validatePlan} from './patch-plan.js';
+import {media,rate,compatible,connectionIssue,changeBoards,inventory,links,editLink,resolveEnd,describe,validatePlan} from './patch-plan.js';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const option=(value,text,selected=false,disabled=false)=>`<option value="${esc(value)}"${selected?' selected':''}${disabled?' disabled':''}>${esc(text)}</option>`;
@@ -9,7 +9,7 @@ const source=(url,text)=>`<a href="${esc(url)}" target="_blank" rel="noopener no
 const title=({item,rack})=>rack.id+' · U'+item.u+' · '+item.name;
 const serial=n=>'DC-'+String(n).padStart(4,'0');
 const portLabel=p=>p.name+' · '+p.connector+' · '+p.speeds.map(rate).join('/');
-export function openPatchStudio({scene,editor,selected}){
+export function openPatchStudio({scene,editor,selected,initialTab="connect",initialDevice}){
  if(document.querySelector('#patchStudio'))return;
  scene.pauseWalkInput();
  const dlg=document.createElement('dialog');
@@ -19,7 +19,7 @@ export function openPatchStudio({scene,editor,selected}){
  <article></article><output role="status" aria-live="polite"></output>`;
  document.body.append(dlg);
  const $=id=>dlg.querySelector('#'+id),article=dlg.querySelector('article'),status=dlg.querySelector('output');
- let map,list,editing,selectedPE,tab;
+ let map,list,editing,selectedPE=initialDevice,tab;
  const tell=(s,bad=false)=>{status.textContent=s;status.classList.toggle('fault',bad)};
  const empty=text=>{article.innerHTML='<section class="patch-empty"><h3>'+esc(text)+'</h3><p>เลือกอุปกรณ์จาก Library แล้วติดตั้งลงในตู้ก่อน</p><button id="patchLibrary" class="action">เปิด Device Library</button></section>';
   $('patchLibrary').onclick=()=>{dlg.close();document.getElementById(scene.isWalking()?'walkLibrary':'toggleLibrary').click()};
@@ -74,7 +74,7 @@ export function openPatchStudio({scene,editor,selected}){
    box.style.borderColor=$('wireColor').value;
    box.innerHTML='<b>'+esc($('wireLabel').value)+'</b><div>A · '+esc(describe(A))+'</div><div>B · '+esc(describe(B))+'</div>';
    if(a.device===b.device){tell('เลือกอุปกรณ์ปลายทางคนละเครื่อง',true);return}
-   if(!speeds.length){tell('พอร์ตไม่ตรงกับชนิดสาย หรือไม่มีความเร็วร่วมกัน',true);return}
+   if(!speeds.length){tell(connectionIssue(A.port,B.port,$('wireMedium').value),true);return}
    tell(A.ri===B.ri?'เดินสายในตู้เดียวกันผ่านรางแนวตั้ง':'เดินสายระหว่างตู้ผ่านรางเหนือศีรษะ');
    $('wireSave').disabled=false;
   }
@@ -127,11 +127,7 @@ export function openPatchStudio({scene,editor,selected}){
   }
   function apply(boards){
    save(next=>{
-    const record=next.flatMap(r=>r.items).find(i=>i.id===item.id);
-    if(boards)record.boards=boards;else delete record.boards;
-    const ports=inventory(next,devices).get(item.id).ports;
-    const conflict=list.find(l=>[l.a,l.b].some(e=>e.device===item.id&&!ports.some(p=>p.id===e.port)));
-    if(conflict)throw Error('ย้ายหรือถอดสาย '+conflict.label+' ก่อนเปลี่ยนการ์ดที่ใช้งานอยู่');
+    changeBoards(next,devices,item.id,boards);
    },boards?'ปรับการ์ดและ Interface List ของเครื่องนี้แล้ว':'กลับมาใช้ Interface List เดิมแล้ว','boards');
   }
   $('peDevice').onchange=()=>{selectedPE=$('peDevice').value;configure()};
@@ -178,5 +174,5 @@ export function openPatchStudio({scene,editor,selected}){
  $('patchClose').onclick=()=>dlg.close();
  dlg.addEventListener('keydown',e=>{if(e.code!=='Escape')e.stopPropagation()});
  dlg.onclose=()=>{dlg.remove();scene.focusWalkInput()};
- render('connect');dlg.showModal();
+ render(initialTab);dlg.showModal();
 }

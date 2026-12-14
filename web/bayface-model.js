@@ -82,7 +82,7 @@
  }
  function validate(data,known){
   const fail=message=>{throw new Error(message||'ข้อมูล Bayface ไม่ถูกต้อง');},id=v=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v),str=(v,max)=>typeof v==='string'&&v.length<=max;
-  if(!data||!str(data.title,150)||!Array.isArray(data.racks)||data.racks.length>20||!Array.isArray(data.items)||data.items.length>400)fail();const ids=new Set(),racks=new Map();
+  if(!data||!str(data.title,150)||!Array.isArray(data.racks)||data.racks.length>24||!Array.isArray(data.items)||data.items.length>1440)fail();const ids=new Set(),racks=new Map();
   const unique=v=>{if(!id(v)||ids.has(v))fail();ids.add(v);};
   const out={title:data.title,racks:[],items:[]};
   for(const r of data.racks){unique(r.id);if(r.powerBudgetW!==undefined&&r.powerBudgetW!==null&&(!Number.isFinite(r.powerBudgetW)||r.powerBudgetW<=0||r.powerBudgetW>1e7))fail('งบไฟ Rack ไม่ถูกต้อง');if(r.powerBasis!==undefined&&!['auto','max','typical'].includes(r.powerBasis))fail('Power basis ไม่ถูกต้อง');if(!str(r.name,80)||!r.name.trim()||!str(r.phase||'',80)||!str(r.room||'',150)||!Number.isInteger(r.units)||r.units<1||r.units>60)fail('ตู้ Rack ต้องมี 1–60 U และชื่อไม่เกิน 80 ตัวอักษร');if(r.x!==undefined&&(!Number.isFinite(r.x)||r.x<0||r.x>100000))fail('ตำแหน่ง Rack ไม่ถูกต้อง');racks.set(r.id,r);out.racks.push({id:r.id,name:r.name,room:r.room||'',...(r.powerBudgetW!==undefined?{powerBudgetW:r.powerBudgetW}:{}),...(r.powerBasis!==undefined?{powerBasis:r.powerBasis}:{}),phase:r.phase||'',units:r.units,...(r.x!==undefined?{x:r.x}:{})});}
