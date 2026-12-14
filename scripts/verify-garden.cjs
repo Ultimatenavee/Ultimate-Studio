@@ -20,7 +20,11 @@ fs.mkdirSync(dir,{recursive:true});
  const wait=()=>p.waitForFunction(()=>window.__UTS_WORLD__?.currentArea()==='datacenter',null,{timeout:65000});
  const design=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  const shot=async title=>{await p.waitForTimeout(430);await p.screenshot({path:dir+'/'+title+'.jpg',quality:94})};
- const invoke=id=>p.evaluate(id=>document.getElementById(id).click(),id);
+ // A cold undo may rebuild the full 3D scene. Wait for the UI to acknowledge it.
+ const invoke=async(id,label)=>{
+  await p.evaluate(id=>document.getElementById(id).click(),id);
+  await p.waitForFunction(label=>document.getElementById('editStatus').textContent===label&&['undoPlacement','redoPlacement'].every(id=>!document.getElementById(id).disabled),label,{timeout:60000});
+ };
  const go=async suffix=>{await p.goto(origin+'?debug=dc'+suffix,{waitUntil:'domcontentloaded',timeout:60000});await wait()};
  await p.addInitScript(({key,saved})=>{
   if(!localStorage.getItem(key))localStorage.setItem(key,saved);
@@ -33,8 +37,8 @@ fs.mkdirSync(dir,{recursive:true});
  assert.equal(await p.evaluate(()=>window.__UTS_WORLD__.visualStats().perspective),'first');
  console.log('Migrated',total,'demo devices. 24 empty racks, exact backup.');
  await shot('cleared');
- await invoke('undoPlacement');assert.equal((await design()).racks.flatMap(r=>r.items).length,total);
- await invoke('redoPlacement');assert.equal((await design()).racks.flatMap(r=>r.items).length,0);
+ await invoke('undoPlacement','Undo');assert.equal((await design()).racks.flatMap(r=>r.items).length,total);
+ await invoke('redoPlacement','Redo');assert.equal((await design()).racks.flatMap(r=>r.items).length,0);
  await p.reload({waitUntil:'domcontentloaded'});await wait();
  assert((await design()).racks.every(r=>!r.items.length));
  await p.click('#walkLibrary');

@@ -44,7 +44,15 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
   }catch{status('ใช้ผังเริ่มต้น · ไม่สามารถโหลดข้อมูลที่บันทึกได้')}
  }
  function persist(){if(embedded){if(!connected)throw Error('ยังไม่ได้เชื่อมต่อ Project');parent.postMessage({type:'uts-dc-commit',revision,data:toBayface(racks,projectTitle,devices)},location.origin);}else localStorage.setItem(key,JSON.stringify({racks,noSamples:true}));}
- async function update(next,message){if(busy)return;trimLinks(next);const checked=validateRacks(next,known);validatePlan(checked,devices);if(embedded&&!connected){status('กำลังเชื่อมต่อ Bayface');return;}busy=true;const old=clone(racks);try{history.push(old);if(history.length>60)history.shift();future=[];racks.splice(0,racks.length,...checked);persist();cancel();await rebuild();showRack(Math.min(getSelected(),racks.length-1),false);status(message+' · '+(embedded?'ส่งเข้า Project แล้ว':'บันทึกในเครื่องแล้ว'));return true;}catch(e){racks.splice(0,racks.length,...old);history.pop();status(e.message);return false;}finally{busy=false}}
+ function setEditorBusy(value){
+  busy=value;
+  for(const id of ['undoPlacement','redoPlacement']){
+   const button=$(id);
+   button.disabled=value;
+   button.setAttribute('aria-busy',String(value));
+  }
+ }
+ async function update(next,message){if(busy)return;trimLinks(next);const checked=validateRacks(next,known);validatePlan(checked,devices);if(embedded&&!connected){status('กำลังเชื่อมต่อ Bayface');return;}setEditorBusy(true);const old=clone(racks);try{history.push(old);if(history.length>60)history.shift();future=[];racks.splice(0,racks.length,...checked);persist();cancel();await rebuild();showRack(Math.min(getSelected(),racks.length-1),false);status(message+' · '+(embedded?'ส่งเข้า Project แล้ว':'บันทึกในเครื่องแล้ว'));return true;}catch(e){racks.splice(0,racks.length,...old);history.pop();status(e.message);return false;}finally{setEditorBusy(false)}}
  let reversed=false;
  function catalogCard(m){
   const side=interfaceSide(m);
@@ -84,7 +92,7 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
  $('viewport').addEventListener('dblclick',()=>{if(!draft&&selected())$('previewInstalled').click()});
  $('viewport').addEventListener('pointermove',e=>{if(draft)preview(getScene()?.landing(e.clientX,e.clientY))});
  $('placeConfirm').onclick=()=>place({rack:getSelected(),u:+$('placeU').value});$('cancelPlace').onclick=cancel;$('placeU').oninput=()=>preview({rack:getSelected(),u:+$('placeU').value});$('smartSlot').onchange=()=>preview({rack:getSelected(),u:+$('placeU').value});
- async function travel(redo){if(busy)return;const from=redo?future:history,to=redo?history:future;if(!from.length)return;busy=true;const old=clone(racks),next=from.pop();try{to.push(old);racks.splice(0,racks.length,...next);persist();cancel();await rebuild();showRack(Math.min(getSelected(),racks.length-1),false);status(redo?'Redo':'Undo')}catch(e){racks.splice(0,racks.length,...old);to.pop();from.push(next);status(e.message)}finally{busy=false}}
+ async function travel(redo){if(busy)return;const from=redo?future:history,to=redo?history:future;if(!from.length)return;setEditorBusy(true);status(redo?'กำลังทำซ้ำ…':'กำลังคืนผัง…');const old=clone(racks),next=from.pop();try{to.push(old);racks.splice(0,racks.length,...next);persist();cancel();await rebuild();showRack(Math.min(getSelected(),racks.length-1),false);status(redo?'Redo':'Undo')}catch(e){racks.splice(0,racks.length,...old);to.pop();from.push(next);status(e.message)}finally{setEditorBusy(false)}}
  $('dcClear').hidden=embedded;
  $('dcClear').onclick=async()=>{
   if(embedded||busy)return;

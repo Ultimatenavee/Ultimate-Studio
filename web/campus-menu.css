@@ -211,3 +211,5 @@ body[data-year="2126"] #deviceLibrary{
 @media(min-width:701px){#deviceLibrary{width:min(372px,42vw)}.walking #deviceLibrary:not([hidden]){top:64px;bottom:64px}}
 @media(max-width:700px){.walking #deviceLibrary:not([hidden]){top:104px;bottom:92px}#deviceLibrary .library-query>*{font-size:16px}#deviceLibrary{padding:10px;gap:7px}}
 @media(max-height:580px){.walking #deviceLibrary:not([hidden]),#deviceLibrary:not([hidden]){top:8px;bottom:8px;max-height:calc(100% - 16px);z-index:50}#deviceLibrary{gap:5px;padding:8px}}
+
+#undoPlacement:disabled,#redoPlacement:disabled{opacity:.46;cursor:progress}
