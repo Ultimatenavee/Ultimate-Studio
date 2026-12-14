@@ -7,7 +7,7 @@ fs.mkdirSync(out,{recursive:true});
  try{
  const p=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6500);
- await p.goto('http://127.0.0.1:8080/?debug=ayothaya&room=datacenter&layout=demo');
+ await p.goto('http://127.0.0.1:8080/?debug=ayothaya&room=datacenter&layout=demo&samples=1');
  await p.waitForFunction(()=>window.__UTS_WORLD__?.currentArea()==='datacenter',null,{timeout:90000});
  const click=id=>p.locator('#'+id).click();
  const take=async k=>{await p.waitForTimeout(270);await p.screenshot({path:out+'/'+k+'.png'})};

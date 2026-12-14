@@ -167,3 +167,47 @@
 @media(min-width:531px) and (max-width:780px){
  .dc-tools:not([hidden]){top:63px;left:auto;right:14px;transform:none}
 }
+
+.epoch-loading #stage::after{content:"2126　/　กำลังโหลด Tokyo Platform …";position:absolute;bottom:11%;left:50%;transform:translateX(-50%);background:#102528eb;color:#e3ffcb;padding:10px 19px;font-size:13px;border:1px solid #e2ffe247;white-space:nowrap;border-radius:8px;z-index:40;pointer-events:none}
+
+/* Shared equipment lighting, rendered once per model from the rack assets. */
+#deviceLibrary{
+ --accent:#86e5f2;--catalog-bg:#0c2335;--shelf:#1c394e;--light:#678695;
+ color:#eff8ff;background:linear-gradient(158deg,#143347fa,var(--catalog-bg) 48%);border:1px solid #b6d7df54;
+ padding:13px;gap:9px;box-shadow:0 14px 32px #0004;z-index:29
+}
+body[data-year="2126"] #deviceLibrary{
+ --accent:#cbe898;--catalog-bg:#112727;--shelf:#203f39;--light:#849b73;
+ background:linear-gradient(154deg,#23493cf7,var(--catalog-bg) 53%)
+}
+#deviceLibrary .panel-heading{display:flex;justify-content:space-between;align-items:center;color:inherit;gap:4px;min-height:30px}
+#deviceLibrary .panel-heading strong{font-size:16px;color:inherit}
+#libraryCount{font-size:11px;font-weight:600;margin-left:5px;color:var(--accent);font-variant-numeric:tabular-nums}
+#deviceLibrary #closeLibrary,#deviceLibrary #libraryFlip{
+ border:1px solid #ffffff36;color:#e4f6fa;background:#ffffff0c;min-width:31px;
+ min-height:30px;padding:4px 8px;font-size:12px;white-space:nowrap;border-radius:8px
+}
+#deviceLibrary #libraryFlip[aria-pressed=true],#deviceLibrary #addEmptyRack{background:var(--accent);color:var(--catalog-bg);border:none}
+#deviceLibrary #addEmptyRack{flex-shrink:0;min-height:37px;font-size:13px;font-weight:700}
+.library-query{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6px}
+#deviceLibrary .library-query>*{color:#f3fcfe;background:var(--catalog-bg);min-width:0;height:38px;min-height:38px;border:1px solid #ffffff36;padding:5px 8px;font-size:13px}
+#librarySearch::placeholder{color:#b9c9ce;opacity:1}
+.library-view{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11px;color:#c0d4dd}
+#deviceLibrary #deviceLibraryItems{display:flex;gap:8px;scrollbar-width:thin;scrollbar-color:#8ba5ac55 transparent}
+#deviceLibrary #deviceLibraryItems .small{color:#e6eef1}
+#deviceLibrary .library-device{
+ display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);align-items:center;
+ gap:10px;min-height:96px;border:1px solid #ffffff18;background:var(--shelf);color:white;
+ border-radius:10px;padding:7px;transition:border-color .15s,background-color .15s;white-space:normal;cursor:pointer;
+}
+#deviceLibrary .library-device:hover,#deviceLibrary .library-device:focus-visible{border-color:var(--accent);outline-offset:-2px;background:#ffffff1c}
+#deviceLibrary .library-thumb{position:relative;width:100%;height:82px;max-height:none;border-radius:6px;background:radial-gradient(ellipse at 52% 105%,var(--light),var(--catalog-bg) 90%);overflow:hidden}
+#deviceLibrary .library-thumb img{position:absolute;inset:5%;width:90%;height:90%;object-fit:contain;filter:drop-shadow(0 6px 4px #0006);transition:transform .24s}
+#deviceLibrary .library-device:hover img{transform:scale(1.09)}
+#deviceLibrary .library-spec{display:flex;align-items:flex-start;flex-direction:column;gap:4px;min-width:0;line-height:1.35}
+#deviceLibrary .library-spec strong{font-size:13px;font-weight:650;overflow-wrap:anywhere;color:inherit}
+#deviceLibrary .library-spec small{font-size:10px;font-weight:500;color:#d0dde4;text-transform:uppercase}
+#deviceLibrary .library-aspect{font-size:10px;color:var(--accent)}
+@media(min-width:701px){#deviceLibrary{width:min(372px,42vw)}.walking #deviceLibrary:not([hidden]){top:64px;bottom:64px}}
+@media(max-width:700px){.walking #deviceLibrary:not([hidden]){top:104px;bottom:92px}#deviceLibrary .library-query>*{font-size:16px}#deviceLibrary{padding:10px;gap:7px}}
+@media(max-height:580px){.walking #deviceLibrary:not([hidden]),#deviceLibrary:not([hidden]){top:8px;bottom:8px;max-height:calc(100% - 16px);z-index:50}#deviceLibrary{gap:5px;padding:8px}}

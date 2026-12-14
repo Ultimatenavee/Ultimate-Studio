@@ -35,7 +35,7 @@ console.log(`PASS Device framing: ${models.length} catalog / optical models, ${c
 // Exercise the actual viewer/resize/controls glue with native cameras and a renderer double.
 {let camera,scene,resize,orbit,next=1;const frames=new Map();let width=1000,height=620;
  class El{constructor(){this.listeners=new Map();}append(){}remove(){}addEventListener(k,f){this.listeners.set(k,f)}getBoundingClientRect(){return {left:0,top:0,bottom:height,width,height}}}
- const doc=new El();doc.hidden=false;doc.body={classList:{contains:()=>false}};doc.createElementNS=()=>new ImageStub();doc.createElement=()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})});
+ const doc=new El();doc.hidden=false;doc.body={classList:{contains:()=>false}};doc.createElementNS=()=>new ImageStub();doc.createElement=()=>({getContext:()=>new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(target,key)=>target[key]||(()=>{})})});
  const host=new El();host.parentElement={querySelector:s=>({getBoundingClientRect:()=>s==='.dv-floating-tag'?{top:20,bottom:44,height:24}:s==='.dv-views'?{top:height-130,height:84}:{top:height-36,height:30}})};
  class Renderer{constructor(){this.domElement=new El();this.shadowMap={}}setPixelRatio(){}setSize(){}render(s,c){scene=s;camera=c;s.updateMatrixWorld(true);c.updateMatrixWorld(true)}dispose(){}forceContextLoss(){}}
  class Orbit extends El{constructor(c){super();orbit=this;this.camera=c;this.target=new T.Vector3()}update(){this.camera.lookAt(this.target)}dispose(){}}

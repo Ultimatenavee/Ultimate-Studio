@@ -15,7 +15,7 @@ const dims=touch?[390,844]:[1440,960];
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
  page.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url()])});
  page.on('console',m=>{if(m.type()==='error'||/fallback/i.test(m.text()))console.log(m.text().slice(0,240))});
- await page.goto('http://127.0.0.1:8080/?debug=ayothaya&layout='+(empty?'empty':'demo'));
+ await page.goto('http://127.0.0.1:8080/?debug=ayothaya&layout='+(empty?'empty':'demo&samples=1'));
  await page.waitForFunction(()=>!!window.__UTS_WORLD__||document.querySelector("#loadStatus")?.textContent.includes("ไม่สำเร็จ"),null,{timeout:120000});
  console.log('ready');
  const visit=walk=>page.evaluate(async walk=>{const w=window.__UTS_WORLD__;await w.visitCampus('datacenter',walk);await w.assetsReady();w.quality(matchMedia('(pointer:coarse)').matches?'performance':'balanced');w.renderReady()},walk);

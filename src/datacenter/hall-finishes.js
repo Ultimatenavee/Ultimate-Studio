@@ -208,5 +208,5 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
  // Architectural exit at the existing warp point, no new collision or picking volume.
  for(const x of [-1.58,1.58])box(.044,3.24,.08,x,1.64,9.83,stripe,frontWall);
  box(3.18,.045,.08,0,3.25,9.83,stripe,frontWall);
- return {westWall,wall:glass,sparkle,liner,ceiling,fixtures};
+ return {westWall,wall:glass,sparkle,liner,ceiling,fixtures,floor,ventMat,skin:cabinetKit.skin};
 }

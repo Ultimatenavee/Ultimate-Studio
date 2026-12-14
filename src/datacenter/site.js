@@ -5,9 +5,8 @@ import {roomMap} from './room-map.js';
 export async function createScene(host,opts){
  const indoorHost=document.createElement('div');
  indoorHost.className='ayothaya-surface';host.append(indoorHost);
- let area='datacenter',perspective='first',sitting=false,busy=false,interior,walkTools;
- const cameraModes=document.createElement('div');cameraModes.className='ayothaya-camera-modes';cameraModes.setAttribute('role','group');cameraModes.setAttribute('aria-label','มุมมองการเดิน');host.append(cameraModes);
- for(const [value,label]of [['first','◉ First Person'],['third','♙ บุคคลที่สาม']]){const b=document.createElement('button');b.type='button';b.dataset.perspective=value;b.textContent=label;b.title=value==='first'?'มองผ่านสายตาตัวละคร':'เห็นตัวละครและชุดที่สวมใส่';b.onclick=()=>{if(!interior||busy)return;setPerspective(value,{start:true});interior.focusWalkInput();};cameraModes.append(b);}
+ let area='datacenter',sitting=false,busy=false,interior,walkTools;
+ host.dataset.perspective='first';
  const sitButton=document.createElement('button');sitButton.type='button';sitButton.className='ayothaya-sit-toggle';sitButton.textContent='นั่ง · Ins';sitButton.hidden=true;host.append(sitButton);
  function setSit(value){sitting=!!value;interior?.sit(sitting);sitButton.textContent=sitting?'ยืน · Ins':'นั่ง · Ins';sitButton.setAttribute('aria-pressed',String(sitting));host.dataset.sitting=String(sitting);}
  sitButton.onclick=()=>{if(interior&&!busy&&interior.isWalking()){setSit(!sitting);interior.focusWalkInput();}};
@@ -16,7 +15,6 @@ export async function createScene(host,opts){
   if(e.code==='Insert'){e.preventDefault();if(!e.repeat)setSit(!sitting);}
   else if(sitting&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))setSit(false);
  },{capture:true,signal:postureInput.signal});
- function setPerspective(value,{start=false}={}){perspective=value==='third'?'third':'first';interior?.perspective(perspective);cameraModes.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.perspective===perspective)));if(start&&!interior.isWalking())interior.walk(true);host.dataset.perspective=perspective;const label=document.getElementById('walkViewLabel');if(label)label.textContent=perspective==='third'?'THIRD PERSON':'FIRST PERSON';sitButton.hidden=!interior.isWalking();}
 
  const tools=document.createElement('div');
  tools.className='dc-tools';
@@ -28,12 +26,21 @@ export async function createScene(host,opts){
   if(epoch.disabled||area!=='datacenter'||!interior)return;
   epoch.disabled=true;document.body.classList.add('time-travel');
   indoorHost.inert=true;
+  if(year===2126)document.body.classList.add('epoch-loading');
   try{
    await interior.travelYear(year,instant||matchMedia('(prefers-reduced-motion: reduce)').matches);
+   epoch.title=year===2126?'กลับปี 2026 · T':'ข้ามไปปี 2126 · T';
+  }catch(error){
+   console.warn('Tokyo Platform',error);
+   epoch.title='โหลดฉากไม่สำเร็จ กดเพื่อลองอีกครั้ง';
+   epoch.textContent='ลองอีกครั้ง · T';
+   return;
   }finally{
+   document.body.dataset.year=String(interior.year());
+   document.body.classList.remove('epoch-loading');
    indoorHost.inert=false;epoch.disabled=false;
    epoch.setAttribute('aria-pressed',String(interior.year()===2126));
-   epoch.textContent=interior.year()===2126?'◉ 2026 · T':'◉ 2126 · T';
+   if(interior.year()===year)epoch.textContent=interior.year()===2126?'◉ 2026 · T':'◉ 2126 · T';
    document.body.classList.remove('time-travel');
   }
  }
@@ -84,24 +91,24 @@ export async function createScene(host,opts){
   view(...args){ensureHall();return interior.view(...args);},
   layout(...args){ensureHall();return interior.layout(...args);},
   placement(v){if(v)ensureHall();return interior.placement(v);},
-  sit:setSit,perspective:setPerspective,
+  sit:setSit,
   teleport(x,z){setSit(false);const p=interior.teleport(x,z);if(p){walkTools?.refresh();interior.focusWalkInput();}return p;},
   jump(){if(sitting)setSit(false);return interior.jump();},
   touch(f,s){if((f||s)&&sitting)setSit(false);interior.touch(f,s);},
-  visualStats:()=>({perspective,sitting,interior:interior.visualStats()}),
-  snapshot:()=>({area,year:interior.year(),perspective,sitting,interior:interior.snapshot()}),
+  visualStats:()=>({perspective:'first',sitting,interior:interior.visualStats()}),
+  snapshot:()=>({area,year:interior.year(),sitting,interior:interior.snapshot()}),
   async restore(v){
    if(!v)return;
    const next=v.area==='museum'?'museum':'datacenter';
    if(next!==area)switchRoom(next);
-   setPerspective(v.perspective||'first');
+
    await interior.restore(v.interior||v);if(v.year&&v.year!==interior.year())await changeYear(v.year,true);
    setSit(v.sitting&&interior.isWalking());announce();
   },
-  dispose(){tools.remove();postureInput.abort();walkTools?.dispose();interior.dispose();indoorHost.remove();cameraModes.remove();sitButton.remove();}
+  dispose(){tools.remove();postureInput.abort();walkTools?.dispose();interior.dispose();indoorHost.remove();sitButton.remove();}
  },{get(target,key){return key in target?target[key]:interior[key];}});
  walkTools=createWalkTools({host,getScene:()=>api});
- interior.setActive(true);setPerspective('first');announce();
+ interior.setActive(true);announce();
  if(new URLSearchParams(location.search).get('year')==='2126')await changeYear(2126,true);
  return api;
 }

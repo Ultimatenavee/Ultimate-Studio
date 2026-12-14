@@ -30,7 +30,7 @@ fs.mkdirSync(dir,{recursive:true});
   assert.equal(await p.locator('#epochToggle').count(),1);
   {
    await p.click('#epochToggle',{timeout:5000});
-   if(name==='pc'){await p.waitForTimeout(2400);await shot('hole')}
+   if(name==='pc'){await p.waitForFunction(()=>!document.body.classList.contains('epoch-loading'));await p.waitForTimeout(2400);await shot('hole')}
    await p.waitForFunction(()=>document.getElementById('epochToggle').getAttribute('aria-pressed')==='true'&&!document.getElementById('epochToggle').disabled);
    await shot('future');
    await p.emulateMedia({reducedMotion:'reduce'});await p.keyboard.press('t');

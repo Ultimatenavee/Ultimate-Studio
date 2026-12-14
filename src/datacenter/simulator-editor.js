@@ -1,30 +1,73 @@
-import {trimLinks,validatePlan} from './patch-plan.js';
+import {stripSamples} from './legacy-layout.js';
+import {interfaces,trimLinks,validatePlan} from './patch-plan.js';
 import {rackToBayface} from './rack-export.js';
 import {isPassivePower} from './power.js';
 import {devices,racks} from './data.js';
-import {interfaceSide,rackDisplayModel} from './device-orientation.js';
+import {interfaceSide} from './device-orientation.js';
 import {openDeviceViewer} from './viewer-ui.js';
 import {clone,freeSlot,validateRacks,fromBayface,toBayface,moveTarget} from './rack-placement.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Sample and clean-room views have independent autosaves. Never replace the
 // existing standalone design or the layout supplied by the Bayface parent.
 const layout=new URLSearchParams(location.search).get('layout');
-const key='ultimate-datacenter-design-v1'+(layout==='demo'?'-demo':layout==='empty'?'-empty':'');
+const samplePreview=layout==='demo'&&new URLSearchParams(location.search).get('samples')==='1';
+const key='ultimate-datacenter-design-v1'+(samplePreview?'-preview':layout==='demo'?'-demo':layout==='empty'?'-empty':'');
 const known=new Set(['generic-network-device',...devices.map(m=>m.id)]);
 export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentation,previewPower}){
  const $=id=>document.getElementById(id),status=t=>$('editStatus').textContent=t;
  let draft=null,moving='',selectedItem='',history=[],future=[],busy=false,projectTitle='',connected=false,revision=0,directMove=null;
  racks.forEach(r=>{r.units||=42;r.items.forEach(i=>i.id||='item-'+crypto.randomUUID())});
  const embedded=new URLSearchParams(location.search).get('workspace')==='bayface'&&window.parent!==window;if(embedded){document.body.classList.add('embedded-simulator');$('exportBayfaceReport').hidden=false;$('exportBayfaceReport').onclick=()=>{if(!connected||busy)return;parent.postMessage({type:'uts-dc-export-pdf'},location.origin);status('กำลังสร้าง PDF Report ใน Studio…')};}
- if(!embedded&&layout!=='demo'){
-  for(const r of racks){r.items=[];r.note='';}
-  status('ตู้ว่าง · เลือก Rack แล้วเพิ่มอุปกรณ์จาก Device Library');
+ if(!embedded){
+  const samples=clone(racks);
+  if(!samplePreview){
+   for(const r of racks){r.items=[];r.note='';}
+   status('ตู้ว่าง · เลือก Rack แล้วเพิ่มอุปกรณ์จาก Device Library');
+  }
+  try{
+   const raw=localStorage.getItem(key),saved=JSON.parse(raw);
+   if(saved?.racks){
+    const valid=validateRacks(saved.racks,known);validatePlan(valid,devices);
+    const removed=!samplePreview&&!saved.noSamples&&stripSamples(valid,samples);
+    racks.splice(0,racks.length,...valid);
+    status('โหลดการจัดวางที่บันทึกในเครื่องแล้ว');
+    if(removed){
+     history.push(saved.racks);
+     try{
+      const backup=key+'-before-sample-cleanup';
+      if(!localStorage.getItem(backup))localStorage.setItem(backup,raw);
+      persist();
+      status('ถอดอุปกรณ์ตัวอย่าง '+removed+' ชิ้นแล้ว · คืนผังเดิมได้ด้วย Undo');
+     }catch{status('พื้นที่บันทึกไม่พอ · เก็บข้อมูลผังเดิมไว้ในเครื่อง');}
+    }
+   }
+  }catch{status('ใช้ผังเริ่มต้น · ไม่สามารถโหลดข้อมูลที่บันทึกได้')}
  }
- if(!embedded){try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.racks){const valid=validateRacks(saved.racks,known);validatePlan(valid,devices);racks.splice(0,racks.length,...valid);status('โหลดการจัดวางที่บันทึกในเครื่องแล้ว')}}catch{status('ใช้ผังเริ่มต้น · ไม่สามารถโหลดข้อมูลที่บันทึกได้')}}
- function persist(){if(embedded){if(!connected)throw Error('ยังไม่ได้เชื่อมต่อ Project');parent.postMessage({type:'uts-dc-commit',revision,data:toBayface(racks,projectTitle,devices)},location.origin);}else localStorage.setItem(key,JSON.stringify({racks}));}
+ function persist(){if(embedded){if(!connected)throw Error('ยังไม่ได้เชื่อมต่อ Project');parent.postMessage({type:'uts-dc-commit',revision,data:toBayface(racks,projectTitle,devices)},location.origin);}else localStorage.setItem(key,JSON.stringify({racks,noSamples:true}));}
  async function update(next,message){if(busy)return;trimLinks(next);const checked=validateRacks(next,known);validatePlan(checked,devices);if(embedded&&!connected){status('กำลังเชื่อมต่อ Bayface');return;}busy=true;const old=clone(racks);try{history.push(old);if(history.length>60)history.shift();future=[];racks.splice(0,racks.length,...checked);persist();cancel();await rebuild();showRack(Math.min(getSelected(),racks.length-1),false);status(message+' · '+(embedded?'ส่งเข้า Project แล้ว':'บันทึกในเครื่องแล้ว'));return true;}catch(e){racks.splice(0,racks.length,...old);history.pop();status(e.message);return false;}finally{busy=false}}
- function thumbnail(m){const shown=rackDisplayModel(m),info=shown.images[interfaceSide(m)]||shown.images.front||shown.images.rear;if(!info)return '◇';const frame=info.frame||[0,0,info.width,info.height];return `<svg viewBox="${frame.join(' ')}" role="img" aria-label="ฝั่ง Interface"><image href="${esc(info.src)}" width="${info.width}" height="${info.height}"/></svg>`;}
- function library(){const q=$('librarySearch').value.toLowerCase(),cat=$('libraryFilter').value;const filtered=devices.filter(m=>(cat==='all'||(cat==='accessory'?m.accessory:cat==='pe'?!!m.interfacePreset:cat==='router'?m.category==='router'&&!m.interfacePreset:m.category===cat))&&(m.name+' '+m.brand).toLowerCase().includes(q));$('deviceLibraryItems').innerHTML=filtered.map(m=>`<button class="library-device" data-model="${esc(m.id)}" draggable="true"><span class="library-thumb">${thumbnail(m)}</span><span><strong>${esc(m.name)}</strong><small>${esc(m.brand)} · ${m.u}U</small></span></button>`).join('')||'<p class="small">ไม่พบอุปกรณ์</p>';}
+ let reversed=false;
+ function catalogCard(m){
+  const side=interfaceSide(m);
+  const face=reversed?(side==='front'?'rear':'front'):side;
+  const ports=new Set(interfaces(m,{}).map(p=>p.group||p.name)).size;
+  const type=m.interfacePreset?'PE':m.category;
+  const label=face==='front'?'หน้า':'หลัง';
+  return `<button type="button" class="library-device" data-model="${esc(m.id)}" draggable="true">
+   <span class="library-thumb"><img draggable="false" loading="lazy" decoding="async" src="assets/datacenter/library/${esc(m.id)}-${reversed?'flip':'rack'}.webp" alt="ด้าน${label}"></span>
+   <span class="library-spec"><strong>${esc(m.name)}</strong>
+    <small>${esc(type)} · ${m.u}U${ports?' · '+ports+' พอร์ต':''}</small>
+    <span class="library-aspect">ด้าน${label}</span>
+   </span></button>`;
+ }
+ $('libraryFlip').onclick=()=>{
+  reversed=!reversed;
+  $('libraryFlip').setAttribute('aria-pressed',String(reversed));
+  $('libraryFlip').textContent=reversed?'↻ ฝั่ง Interface':'↻ พลิกด้าน';
+  library();
+ };
+ function library(){const q=$('librarySearch').value.toLowerCase(),cat=$('libraryFilter').value;const filtered=devices.filter(m=>(cat==='all'||(cat==='accessory'?m.accessory:cat==='pe'?!!m.interfacePreset:cat==='router'?m.category==='router'&&!m.interfacePreset:m.category===cat))&&(m.name+' '+m.brand).toLowerCase().includes(q));
+  $('libraryCount').textContent=filtered.length+' / '+devices.length;
+  $('deviceLibraryItems').innerHTML=filtered.map(catalogCard).join('')||'<p class="small">ไม่พบอุปกรณ์</p>';}
  function toggle(id,button){const panel=$(id),visible=panel.hidden;if(visible)getScene()?.pauseWalkInput();panel.hidden=!visible;$(button).setAttribute('aria-expanded',String(visible));if(visible&&matchMedia('(max-width: 900px)').matches){const other=id==='deviceLibrary'?'inspector':'deviceLibrary';$(other).hidden=true;$(other==='inspector'?'toggleInspector':'toggleLibrary').setAttribute('aria-expanded','false')}window.dispatchEvent(new Event('uts-panel-layout'));}
  $('toggleLibrary').onclick=()=>toggle('deviceLibrary','toggleLibrary');$('closeLibrary').onclick=()=>toggle('deviceLibrary','toggleLibrary');$('toggleInspector').onclick=()=>toggle('inspector','toggleInspector');$('closeInspector').onclick=()=>toggle('inspector','toggleInspector');
  $('librarySearch').oninput=library;$('libraryFilter').onchange=library;

@@ -33,7 +33,7 @@ assert(!html.includes('<details class="rack-camera-menu">'),'popup is no longer 
 console.log('PASS Rack menu open/close, front/rear actions, automatic Device List on rack selection, explicit exit.');
 
 // Execute the actual editor shortcut listener, including typing/repeat/modifier guards.
-const editorKeys=[],editorDoc={...doc,addEventListener:(type,fn)=>{if(type==='keydown')editorKeys.push(fn);}},editorContext={document:editorDoc,window:{addEventListener(){},dispatchEvent(){}},location:{search:''},localStorage:{getItem:()=>null},URLSearchParams,Event,devices:[],racks:[],matchMedia:()=>({matches:false})};
+const editorKeys=[],editorDoc={...doc,addEventListener:(type,fn)=>{if(type==='keydown')editorKeys.push(fn);}},editorContext={document:editorDoc,window:{addEventListener(){},dispatchEvent(){}},location:{search:''},localStorage:{getItem:()=>null},URLSearchParams,Event,clone:structuredClone,devices:[],racks:[],matchMedia:()=>({matches:false})};
 vm.runInNewContext(fs.readFileSync('src/datacenter/simulator-editor.js','utf8').replace(/^import .*;\r?\n/gm,'').replace('export function setupEditor','function setupEditor'),editorContext);editorContext.setupEditor({getScene:()=>null});
 function pressL(extra={}){for(const fn of editorKeys)fn({code:'KeyL',key:'l',target:{closest:()=>null},preventDefault(){},...extra});}
 ids.get('deviceLibrary').hidden=false;pressL();assert(ids.get('deviceLibrary').hidden);pressL({repeat:true});assert(ids.get('deviceLibrary').hidden,'holding L never flickers the panel');pressL();assert(!ids.get('deviceLibrary').hidden);for(const extra of [{ctrlKey:true},{metaKey:true},{altKey:true},{target:{closest:()=>({})}}]){pressL(extra);assert(!ids.get('deviceLibrary').hidden);}

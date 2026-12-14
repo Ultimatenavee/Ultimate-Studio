@@ -7,7 +7,18 @@ import {interfaceSide,rackRotation,rackDisplayModel} from './device-orientation.
 import {fitDeviceCamera} from './viewer-fit.js';
 export function createViewerScene(host,{model,units=42,items=[],models=[],onPick=()=>{},onLanding=()=>{},rack=false}={}){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=rack?1.15:.9;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.append(renderer.domElement);
- const scene=new T.Scene();scene.background=new T.Color(rack?'#e4e9ed':'#303c48');
+ const scene=new T.Scene();
+ let studio;
+ if(rack)scene.background=new T.Color('#e4e9ed');
+ else{
+  // One static softbox backdrop. Keep the actual front and rear artwork color-neutral.
+  const c=document.createElement('canvas');c.width=1024;c.height=768;
+  const ctx=c.getContext('2d'),g=ctx.createRadialGradient(510,450,40,510,450,680);
+  const green=document.body.dataset?.year==='2126';
+  g.addColorStop(0,green?'#668577':'#577482');g.addColorStop(.6,green?'#243f3a':'#243d50');g.addColorStop(1,green?'#0c1d1a':'#0b1d2a');
+  ctx.fillStyle=g;ctx.fillRect(0,0,1024,768);
+  studio=new T.CanvasTexture(c);studio.colorSpace=T.SRGBColorSpace;scene.background=studio;
+ }
  const env=new RoomEnvironment(),pm=new T.PMREMGenerator(renderer),target=pm.fromScene(env,.04);scene.environment=target.texture;scene.environmentIntensity=rack?.8:.45;env.dispose();pm.dispose();
  scene.add(new T.HemisphereLight(0xffffff,0x495662,rack?2:.75));const key=new T.DirectionalLight(0xfffaf2,rack?3:1.5);key.position.set(2,4,3);scene.add(key);const fill=new T.DirectionalLight(rack?0xd5e9ff:0xe7eff7,rack?1.5:.6);fill.position.set(-2,1,-2);scene.add(fill);
  const camera=new T.PerspectiveCamera(35,1,.005,30),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;controls.minDistance=.08;controls.maxDistance=10;controls.maxPolarAngle=Math.PI;controls.enablePan=true;
@@ -36,7 +47,7 @@ export function createViewerScene(host,{model,units=42,items=[],models=[],onPick
  return {async capture(){
   let timeout;const loaded=await Promise.race([Promise.all(resources.map(r=>r.ready)),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('โหลดภาพ 3D นานเกินไป กรุณาลองอีกครั้ง')),20000)})]).finally(()=>clearTimeout(timeout));if(loaded.some(v=>v===false))throw Error('โหลดภาพอุปกรณ์ 3D ไม่ครบ กรุณาลองอีกครั้ง');resources.forEach(r=>r.refine?.());
   resize();camera.clearViewOffset();const reportCenter=new T.Vector3(0,units*.04445/2,0);camera.position.copy(rackCapturePosition(units,camera.aspect,camera.fov,reportCenter));controls.target.copy(reportCenter);controls.update();renderer.render(scene,camera);const image=renderer.domElement.toDataURL('image/png');if(autoFit)fit();return image;
- },view,fit,rotate(v){auto=v;prev=performance.now()},zoom(f){autoFit=false;camera.position.sub(controls.target).multiplyScalar(f).add(controls.target);controls.update();invalidate()},landing:project,ghost(u,height,valid=true){ghost.visible=u!==null;if(u!==null){ghost.scale.y=height;ghost.position.y=(u-1+height/2)*.04445;ghost.material.color.set(valid?0x2cba9a:0xe46161)}invalidate()},dispose(){if(!live)return;live=false;cancelAnimationFrame(raf);abort.abort();observer.disconnect();controls.dispose();resources.forEach(r=>r.dispose());extra.forEach(m=>{m.geometry.dispose();m.material.dispose()});target.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}};
+ },view,fit,rotate(v){auto=v;prev=performance.now()},zoom(f){autoFit=false;camera.position.sub(controls.target).multiplyScalar(f).add(controls.target);controls.update();invalidate()},landing:project,ghost(u,height,valid=true){ghost.visible=u!==null;if(u!==null){ghost.scale.y=height;ghost.position.y=(u-1+height/2)*.04445;ghost.material.color.set(valid?0x2cba9a:0xe46161)}invalidate()},dispose(){if(!live)return;live=false;cancelAnimationFrame(raf);abort.abort();observer.disconnect();controls.dispose();resources.forEach(r=>r.dispose());extra.forEach(m=>{m.geometry.dispose();m.material.dispose()});target.dispose();studio?.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}};
 }
 
 export function rackCapturePosition(units,aspect,fov=35,center=new T.Vector3(0,units*.04445/2,0)){const height=units*.04445,dir=new T.Vector3(.65,.25,1.8).normalize(),right=new T.Vector3().crossVectors(new T.Vector3(0,1,0),dir).normalize(),up=new T.Vector3().crossVectors(dir,right),tanV=Math.tan(fov*Math.PI/360),tanH=tanV*aspect;let distance=0;
