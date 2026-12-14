@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {ticketStorm} from './tokyo-life.js';
 import {futureCity} from './future-city.js';
 
 // WebGL adaptation of the lens / accretion disc and depth wave in Tokyo Platform
@@ -96,7 +97,7 @@ const fragment=`
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
  }`;
-export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisphere,invalidate,lite}){
+export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisphere,invalidate,lite,gallery=()=>null,onYear=()=>{}}){
  const {ceiling,fixtures,wall,liner,floor}=parts;
  let city,erosion,year=2026,run=null,loading=false,disposed=false,skip=false,lastWind=0;
  const originalFog=scene.fog.clone();
@@ -112,10 +113,20 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   hemisphere.intensity=green?1.13:1.06;
   fill.intensity=green?.39:.74;scene.environmentIntensity=green?.52:.88;
   scene.fog=green?new T.Fog(0xc4e6e9,7,42):originalFog.clone();
+  const hall=gallery();
+  if(hall){
+   hall.setYear(next);scene.fog=green?new T.Fog(0xc6e5de,12,52):new T.Fog(0x344353,38,125);
+   keyLight.position.set(green?6:2,12,green?-3:5);
+   keyLight.intensity=green?2.85:2.4;keyLight.color.setHex(green?0xffedca:0xfff8ed);
+   hemisphere.intensity=green?1.04:1.2;fill.intensity=green?.76:1.1;
+   scene.environmentIntensity=green?.52:.55;
+  }
+  onYear(next);
   renderer.shadowMap.needsUpdate=true;invalidate();
  }
  function restoreRoom(r){
   r.sky?.removeFromParent();
+  if(r.gallery)r.gallery.roof.visible=r.roofUp;
   ceiling.material=r.ceilingMaterial;
   r.fade.dispose();
   ceiling.visible=fixtures.visible=r.before===2026;
@@ -129,18 +140,19 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
    if(!disposed&&!error)setYear(r.next);
   }
   delete document.body.dataset.epochStage;
-  r.a.dispose();r.b.dispose();r.plane.geometry.dispose();r.plane.material.dispose();
+  r.clearPasses();r.a.dispose();r.b.dispose();r.plane.geometry.dispose();r.plane.material.dispose();
   if(error)r.reject(error);else r.done();
   invalidate();
  }
  async function travel(next,camera,instant){
   if(run||loading||next===year||disposed)return;
-  if(next===2126&&!city){
+  const hall=gallery();
+  if(next===2126&&(!city||hall)){
    loading=true;skip=false;
-   try{city=await futureCity(lite,parts);}
+   try{if(hall)await hall.prepare();city??=await futureCity(lite,parts);}
    finally{loading=false}
    if(disposed){city.dispose();return}
-   city.root.visible=false;root.add(city.root);
+   city.root.visible=false;if(!city.root.parent)root.add(city.root);
    instant ||= skip;
   }
   document.body.classList.remove('epoch-loading');
@@ -164,13 +176,14 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   }));
   plane.frustumCulled=false;
   const stage=new T.Scene();stage.add(plane);
+  const clearPasses=ticketStorm(stage,uniforms.clock,uniforms.aspect,lite);
   const ceilingMaterial=ceiling.material,fade=ceilingMaterial.clone();
   fade.transparent=true;fade.depthWrite=false;
   const sky=year===2026?city.sky.clone():null;
-  if(sky){sky.frustumCulled=false;root.add(sky)}
+  if(sky){sky.frustumCulled=false;scene.add(sky)}
   return new Promise((done,reject)=>{
    run={a,b,plane,stage,done,reject,camera:new T.Camera(),start:performance.now(),pose,eye,zenith,
-    next,before:year,ceilingMaterial,fade,sky,applied:false,lastLook:-1};
+    next,before:year,ceilingMaterial,fade,sky,clearPasses,gallery:hall,roofUp:hall?.roof.visible,applied:false,lastLook:-1};
    invalidate();
   });
  }
@@ -195,6 +208,7 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   if(sky){
    const aperture=T.MathUtils.smoothstep(look,.14,.76);
    sky.visible=aperture>0;
+   if(r.gallery)r.gallery.roof.visible=r.roofUp&&aperture<.38;
    ceiling.material=aperture?fade:r.ceilingMaterial;
    fade.opacity=1-aperture;ceiling.visible=aperture<1;
    fixtures.visible=aperture<.48;
@@ -222,5 +236,5 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   if(!city||year!==2126||!root.visible||!roof.visible||t-lastWind<(lite?100:48))return false;
   lastWind=t;city.update(t);return true;
  }
- return {travel,draw,animate,finish,dispose(){disposed=true;finish();erosion?.dispose();city?.dispose()},active:()=>!!run,year:()=>year,refresh:()=>setYear(year)};
+ return {travel,draw,animate,finish,step(x,z){if(year===2126)(gallery()||city)?.step(x,z)},dispose(){disposed=true;finish();erosion?.dispose();city?.dispose()},active:()=>!!run,year:()=>year,fish:()=>city?.pond?.fish||0,refresh:()=>setYear(year)};
 }

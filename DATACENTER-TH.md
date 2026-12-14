@@ -6,7 +6,9 @@
 
 ปี 2126 ใช้โมเดลสามมิติที่ส่งออกจาก [Tokyo Platform ของ norio](https://github.com/norio/tokyo-platform/tree/7108fac20b84eff79ce883fa3d9161f4b738f5e5) ตาม [MIT License](web/assets/datacenter/tokyo/LICENSE.txt) ต้นไม้ เถาวัลย์ เฟิร์น โครงเหล็ก และโคมไฟมาจาก wildTrees, overgrowth และ canopy ในไฟล์ `platform.glb` ส่วนเมืองรอบนอกเป็นภาพพาโนรามา 360° ที่เรนเดอร์จาก buildCity และ afterCity หลอดไฟและโครงเหล็กใช้วัสดุปรับตามฉาก ดูที่มาของพื้นผิวใน [CREDITS](web/assets/datacenter/CREDITS.md)
 
-ห้องทั้งสองโหลดไฟล์ Tokyo ครั้งแรกเมื่อเข้าปี 2126 หรือเข้าโถง Device Library และใช้พื้นผิวร่วมกัน
+กด **Library → เดินชม 3D** หรือ **พื้นที่ → Device Library 3D** เพื่อเดินชมอุปกรณ์ทั้งสองยุค กด **T** ในห้องใดก็ได้ ปีที่เลือกติดตามไปอีกห้องด้วย ปี 2026 ใช้แผ่นพื้นคอนกรีตจากโครงการ Tokyo Platform ร่วมกับลายรอยต่อพื้นอาคาร ส่วนปี 2126 เพิ่มพื้นสึก ผิวป่า มอส แอ่งน้ำ เงาไม้และระลอกคลื่นจากก้าวเดิน ห้องทั้งสองแบ่งปันโมเดลและพื้นผิวชุดเดียวกัน เมื่อเข้าใกล้เครื่องหรือเลือกอุปกรณ์จะเพิ่มรายละเอียดจากชุดโมเดลเดียวกับ Datacenter
+
+กระดาษหมุนรอบหลุมดำระหว่างข้ามปี กด **บ่อปลา** ในปี 2126 เพื่อไปที่ขอบบ่อของห้องปัจจุบัน มีปลาว่ายพร้อมการขยับหาง 17 ตัวหรือ 9 ตัวในโหมดเบา ดอกบัว กอพืชน้ำ ใบไม้ปลิว และแสงหักเหจากผิวน้ำ อิงโค้ด lift, windfall, fish, pond, rivergrass และ ripples ของสถานี ปุ่มลำโพงเปิดปิดเสียงเฉพาะแอปและจำค่าในเบราว์เซอร์ เสียงจะเริ่มหลังจากการโต้ตอบกับหน้าเว็บ เดินบนพื้นปกติจะได้ยินเสียงส้นและปลายเท้า ปี 2126 เพิ่มเสียงลุยน้ำ ลมและเสียงนก
 
 เมื่อกด 2126 ในห้อง กล้องเงยขึ้นจากตำแหน่งผู้เล่น เพดานเปิดให้เห็นท้องฟ้า วงแสงก่อตัวและยุบลงก่อนกล้องกลับมาที่มุมเดิม จากนั้นคลื่นแสงจะเปลี่ยนฉากจากไกลมาหาใกล้ ระบบใช้ระยะที่ใกล้กว่าของภาพปี 2026 และปี 2126 ในแต่ละพิกเซลร่วมกับลายจาก `patina.ts` และสมการใน `chronology.ts` ของ Tokyo Platform ระหว่างมองท้องฟ้าค้างไว้ ระบบใช้ภาพฉากเดิมซ้ำและขยับแสงใน shader เมื่อจบหรือกด Esc จะคืนทรัพยากรของภาพทั้งสองปี วัสดุคราบสนิมและตะไคร่มีผลเฉพาะโครงตู้ ตะแกรงและพื้น ป้าย U พอร์ต อุปกรณ์ และข้อมูลสายใช้ชุดเดิมตลอด
 
@@ -15,10 +17,12 @@
 - เปิด Datacenter โดยตรง เดินด้วยกล้องบุคคลที่หนึ่งทั้งสองห้อง สลับไปดูแผนผัง มุมจัด Rack และโมเดล 360° ได้ คงการโหลดผัง การย้ายของ การคำนวณไฟ การ์ด Huawei การเดินสายและป้ายสายไว้
 - ผังใหม่ R01–R24 ต้องว่างทุกตู้โดยไม่มีแผ่นปิด U ผังเก่าจะถอดเฉพาะอุปกรณ์ตัวอย่างที่ตรงกับตำแหน่ง ขนาด ชื่อและรุ่นเดิม เว้นอุปกรณ์ที่แก้ไขข้อมูล ต่อสาย หรือตั้งค่าไฟไว้ ตรวจสำเนาใน localStorage ชื่อเดิมต่อท้ายด้วย `-before-sample-cleanup` ได้ และกด Undo เพื่อคืนผังในเซสชันที่ย้ายข้อมูล ผังที่ฝังจาก Bayface จะใช้ข้อมูลจากโปรเจกต์โดยตรง
 - Device Library แสดงภาพเรนเดอร์จากโมเดลในตู้ 40 รุ่น เริ่มจากด้าน Interface กด **พลิกด้าน** เพื่อดูอีกด้าน คลิกเพื่อดูแบบหมุนได้หรือลากไปวาง ตัวเลขพอร์ตนับจากรายการเดินสาย รวมช่อง Combo ที่ใช้ร่วมกันเป็นหนึ่งและไม่นับ Console สำหรับ PE ใช้รายการเริ่มต้นจนกว่าจะจัดการ์ดในตู้
+- ตรวจสองห้องและเสียงด้วย `node scripts/verify-tokyo-library.cjs` และเก็บภาพตู้สี่รุ่นด้วย `node scripts/verify-pe-visuals.cjs after`
 - ใช้ `npm test`, `node scripts/verify-garden.cjs`, `node scripts/verify-epoch.cjs`, `node scripts/verify-hybrid-lab.cjs`, `node scripts/verify-patching.cjs`, `node scripts/verify-design-tools.cjs` และ `node scripts/verify-design-tools.cjs --touch` เพื่อตรวจผังเก่าและการย้อนกลับ ภาพทั้งสองด้าน การเดินชม การข้ามยุคและการเดินสาย การทดสอบหน้าเว็บใช้ Edge กับเซิร์ฟเวอร์ localhost พอร์ต 8080 และจำลองขนาดจอมือถือกับ iPad
+- สร้างหน้าการ์ดและส่วนประกอบฉากด้วย `node scripts/prepare-pe-plates.mjs` และ `node scripts/prepare-tokyo-life.mjs "<path-to-tokyo-platform>"` แล้วรัน `node scripts/build-datacenter.mjs`
 - เมื่อต้องการสร้างไฟล์ใหม่ ใช้ `node scripts/prepare-tokyo-garden.mjs "<path-to-tokyo-platform>"` กับต้นฉบับ 7108fac และ `node scripts/compare-equipment.cjs library` กับเว็บในเครื่อง การ build ปกติใช้ผลลัพธ์ที่เก็บใน Git ได้เลย
 
-ต้นทางเว็บใช้ `site.js` เลือกได้เฉพาะ Datacenter กับ Device Museum เดินชมทั้งสองห้องด้วยกล้องบุคคลที่หนึ่ง ตัวสร้าง GitHub Pages ตัดโฟลเดอร์ของอโยธยา มหานครศิริน และ Ragnarok ออกจากไฟล์เผยแพร่ เก็บซอร์สเก่าใน Git
+ต้นทางเว็บใช้ `site.js` เลือกได้เฉพาะ Datacenter กับ Device Library 3D เดินชมทั้งสองห้องด้วยกล้องบุคคลที่หนึ่ง ตัวสร้าง GitHub Pages ตัดโฟลเดอร์ของอโยธยา มหานครศิริน และ Ragnarok ออกจากไฟล์เผยแพร่ เก็บซอร์สเก่าใน Git
 
 ## ต่อสายและพิมพ์ป้าย
 
@@ -40,16 +44,37 @@
 
 คลิกที่ตัวเครื่อง Huawei PE แบบแยกการ์ดในตู้ เปิดแผงการ์ดด้านซ้ายหรือด้านล่างบนมือถือ เลือกการ์ดควบคุมหรือการ์ดพอร์ต ลากไปที่ช่องสีเขียวบนหน้าเครื่อง 3D หรือผังในแผง กดเลือกการ์ดแล้วแตะช่องแทนการลากได้ เลือกการ์ดที่ใส่แล้วเพื่อย้ายหรือกด **ถอด** บนมือถือกด **ย่อ** เพื่อเปิดพื้นที่เลือกเครื่อง การ์ดใบแรกเริ่มแผนสล็อตใหม่และปรับ Interface List ของเครื่องนั้นทันที ปุ่ม **คืน Interface List** คืนชุดอ้างอิง รวมถึงชุด X8A 109 พอร์ตที่มีอยู่ในโปรเจกต์ ระบบจะเตือนหากเปลี่ยนสล็อตแล้วทำให้พอร์ตที่ต่อสายหายไป
 
-| รุ่นอ้างอิง | สล็อตควบคุม | สล็อตบริการและการ์ดในโปรแกรม |
+| แชสซีที่ใช้ในโปรแกรม | สล็อตควบคุม | สล็อตบริการ |
 | --- | --- | --- |
-| [M8 DC](https://portal.dataprev.gov.br/sites/default/files/consultas_publicas/ata_consulta_publica_roteadores_concentracao_mpls.pdf#page=13) | IPU 9–10 | PIC 1–8 |
-| [M14 DC](https://portal.dataprev.gov.br/sites/default/files/consultas_publicas/ata_consulta_publica_roteadores_concentracao_mpls.pdf#page=14) | IPU 15–16 | PIC 1–14 |
-| [X4 AC/HVDC](https://support.huawei.com/enterprise/en/doc/EDOC1100382343/87d25189/chassis) | MPU 5–6 | LPU 1–4 · CR8D00EENBC1 20 × 100G ตามโปรไฟล์เดิม |
-| [NE40E-X8A DC](https://actfornet.com/ueditor/php/upload/file/20190108/1546893559640541.pdf#page=60) | [SRU 9–10](https://www.scribd.com/document/877207111/66) | LPU 1–8 · CR5D00LEXF76 20 × 10G หรือ CR5D0E2NC75 2 × 100G CFP |
+| [NetEngine 8000 M8 DC](https://portal.dataprev.gov.br/sites/default/files/consultas_publicas/ata_consulta_publica_roteadores_concentracao_mpls.pdf#page=13) | IPU 9–10 | PIC 1–8 |
+| [NetEngine 8000 M14 DC](https://portal.dataprev.gov.br/sites/default/files/consultas_publicas/ata_consulta_publica_roteadores_concentracao_mpls.pdf#page=14) | IPU 15–16 | PIC 1–14 |
+| [NetEngine 8000 X4 AC/HVDC](https://support.huawei.com/enterprise/en/doc/EDOC1100382343/87d25189/chassis) | MPU 5–6 | LPU 1–4 |
+| [NE40E-X8A DC](https://actfornet.com/ueditor/php/upload/file/20190108/1546893559640541.pdf#page=60) | SRU 9–10 | LPU 1–8 |
 
-M8/M14 ใช้ตัวอย่าง [IPU-480](https://data.nag.wiki/site/data-files/site/data-files/Huawei/Datasheet/NE8000/Boards.pdf#page=27) และ PIC [CR5D00LAXF91](https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=CR5D00LAXF91) 10 × GE/10GE, [CR5D00E4XM25](https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=03033BLK) 4 × 10/25GE และ [CR5D0E5XMF94](https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=CR5D0E5XMF94%2803033GDR%29) เลือกใช้โหมด 2 × 50GE, 1 × 100GE หรือ 40GE ที่พอร์ต 0 แยกกัน F1A ใช้พอร์ตคงที่ตามคลัง
+### รายการที่ตรวจรหัสกับคู่มือ Huawei
 
-รายการนี้เป็นชุดตัวอย่างตามคู่มือและโปรไฟล์ในโปรเจกต์ ข้อมูลบางส่วนมาจากสำเนาคู่มือผู้ผลิต แผนภาพแสดงตำแหน่งโดยประมาณ ระบบตรวจตระกูลแชสซีและชนิดสล็อต การรวมการ์ดหลายใบยังต้องตรวจ BOM, รุ่นซอฟต์แวร์, IPU, SFU, RTU, ความจุรวม และกำลังไฟของจริงก่อนสั่งซื้อ
+ชื่อการ์ดในตารางเปิดไปยังคู่มือผู้ผลิตหรือ Huawei Info-Finder เอกสาร M8/M14 ใช้ Hardware Description ฉบับ 04 วันที่ 30 เมษายน 2020 เอกสาร X ใช้ [NetEngine 8000 X Series Hardware Guide ฉบับ 06](https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF) ตาราง 3-95, 3-98 และ 3-263 เอกสาร NE40E ใช้ Hardware Description บท 9 บางลิงก์เป็นสำเนาบนเว็บไซต์ภายนอก เลขหน้า PDF นับจากไฟล์ที่ลิงก์ไว้
+
+| รุ่น | รหัสการ์ด | BOM | หน้าที่และขอบเขตที่จำลอง |
+| --- | --- | --- | --- |
+| M8 | [CR8DIPU480C1](https://data.nag.wiki/Huawei/Datasheet/NE8000/M8_M14_Boards.pdf#page=27) | 03033GLB | IPU-480 เริ่ม V800R012C00 |
+| M8 | [CR8DIPU1T2C1](https://data.nag.wiki/Huawei/Datasheet/NE8000/M8_M14_Boards.pdf#page=21) | 03033FXD | IPU-1T2 เริ่ม V800R011C10 |
+| M14 | [CR8DIPU1T2C3](https://data.nag.wiki/Huawei/Datasheet/NE8000/M8_M14_Boards.pdf#page=15) | 03033GRW | IPU-1T2 เริ่ม V800R012C00 |
+| M14 | [CR8D0IPU2TC1](https://data.nag.wiki/Huawei/Datasheet/NE8000/M8_M14_Boards.pdf#page=8) | 03033FPV | IPU-2T เริ่ม V800R012C00 |
+| M8 และ M14 | [CR5D00LAXF91](https://data.nag.wiki/Huawei/Datasheet/NE8000/M8_M14_Boards.pdf#page=48) | 03033BLN | 10 × 1/10GE SFP+ |
+| M8 และ M14 | [CR5D00E4XM25](https://data.nag.wiki/Huawei/Datasheet/NE8000/M8_M14_Boards.pdf#page=51) | 03033BLK | 4 × 10/25GE SFP28 |
+| M8 และ M14 | [CR5D0E5XMF94](https://data.nag.wiki/Huawei/Datasheet/NE8000/M8_M14_Boards.pdf#page=55) | 03033GDR | 2 × 50GE หรือ 1 × 40/100GE ที่พอร์ต 0 |
+| X4 | [CR8D0MPUA1C0](https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=03059123&productModel=CR8D0MPUA1C0#matchRelation) | 03059123 | MPUA1 มีพอร์ตจัดการและสัญญาณนาฬิกา |
+| X4 | [CR8D00EENBC1](https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=03050BDG&productModel=CR8D00EENBC1#matchRelation) | 03050BDG | LPUI-2T-CM 20 × 100GE QSFP28 |
+| X8A | [CR5D0SRUA870](https://actfornet.com/ueditor/php/upload/file/20190108/1546893559640541.pdf#page=238) | 03056097 | SRUA-480-A เริ่ม V800R006C20 |
+| X8A | [CR5D00LEXF76](https://actfornet.com/ueditor/php/upload/file/20190108/1546893559640541.pdf#page=60) | 03056863 | LPUI-200 20 × 10GE SFP+ |
+| X8A | [CR5D0E2NC75](https://actfornet.com/ueditor/php/upload/file/20190108/1546893559640541.pdf#page=60) | 03056865 | LPUI-200-L 2 × 100GE CFP |
+
+- การ์ดควบคุมแสดงพอร์ตจัดการบนโมเดล รายการเดินสายใช้เฉพาะพอร์ตบริการของ PIC/LPU รุ่น F1A ใช้พอร์ตคงที่ตามคลังเดิม
+- [ข้อกำหนด CR5D0E5XMF94](https://data.nag.wiki/Huawei/Datasheet/NE8000/M8_M14_Boards.pdf#page=57) อนุญาตให้ใช้พอร์ต 1 เมื่อพอร์ต 0 อยู่ในโหมด 50GE โปรแกรมแยกโหมดด้วยรหัสภายในที่ลงท้าย -40 และ -50 รหัสสั่งซื้อจริงใช้ CR5D0E5XMF94 เหมือนกัน โหมดแยกสายย่อยยังอยู่นอกขอบเขตการจำลอง
+- ผังเดิมที่เคยใส่ IPU-480 ใน M14 เปิดดูได้พร้อมคำเตือน ถอดออกแล้วจะเลือกกลับเข้า M14 อีกไม่ได้ IPU-1T2 ของ M8 กับ M14 ใช้คนละรหัส ระบบตรวจรหัสกับรุ่นและประเภทสล็อตทุกครั้งที่เปลี่ยน
+- ตู้, มุมมอง 360°, เมนูและ Bayface ใช้ไฟล์ผิวแผงเดียวกันสำหรับการ์ดที่ติดตั้งเอง ตำแหน่งหัวสายยึดจุดอ้างอิงเดียวกับช่องเสียบในโมเดล ส่วน Interface List เริ่มต้นยังคงภาพอ้างอิงและพอร์ตเดิม รูปทรงและตำแหน่งเป็นภาพจำลองตามคู่มือ ไม่ใช่ CAD สำหรับการผลิต
+- รายการนี้ใช้วางแผนเบื้องต้น ตรวจสอบการจับคู่ X4 กับรุ่นซอฟต์แวร์และ SFU ตามตลาดจำหน่ายใน Huawei Info-Finder อีกครั้ง เพราะตารางจับคู่ในคู่มือย้ายไปอยู่ในระบบผู้ผลิตแล้ว ตรวจ BOM ชุดควบคุมสำรอง RTU ความจุรวม กำลังไฟ และโมดูลแสงของเครื่องจริงก่อนสั่งซื้อ
 
 ## ภาพอุปกรณ์และการตรวจสอบ
 

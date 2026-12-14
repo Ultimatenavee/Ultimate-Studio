@@ -1,5 +1,5 @@
 import {devices,racks} from './data.js';
-import {frames,cards,slotPosition} from './pe-boards.js';
+import {frames,cards,bom,slotPosition,plateFile,legacyBoard} from './pe-boards.js';
 import {inventory,links,resolveEnd,media,compatible,rate,mediumIssue,connectionIssue,changeBoards,validatePlan,editLink} from './patch-plan.js';
 import {exportScope} from './rack-export.js';
 
@@ -9,11 +9,7 @@ const title=u=>u.rack.id+' · U'+u.item.u+' · '+u.item.name;
 const rackOptions=index=>racks.map((r,i)=>opt(i,r.id+' · '+r.name,i===index)).join('');
 const slotName=(f,n)=>(n>=f.count?'RP / '+f.control:f.family)+' '+(n+1);
 const role=sku=>sku.split('-')[0];
-const preview=(sku)=>{
- const c=cards[sku],n=c.count??0;
- return '<span aria-hidden="true" class="dc-pcb '+(n?'':'control')+'">'+
-  (n?'<i></i>'.repeat(n):'<b>RP</b><i></i><i></i>')+'</span>';
-};
+const preview=sku=>'<span aria-hidden="true" class="dc-pcb pe-photo '+(sku.startsWith('CR5D0SRU')||sku==='CR5D00LEXF76'||sku==='CR5D0E2NC75'?'tall':'')+'"><img src="'+plateFile(sku)+'" draggable="false" alt=""></span>';
 
 export function mountDesignTools({editor,getScene,selected,showRack,inspect,hidePanels}){
  const $=id=>document.getElementById(id),stage=$('stage'),host=$('viewport');
@@ -117,23 +113,26 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
    const pos=slotPosition(item.model,i),rp=i>=f.count;
    return `<button data-pe-slot="${i}" class="dc-slot ${rp?'rp':''}" style="left:${(pos.x-pos.w/2)*100}%;top:${(pos.y-pos.h/2)*100}%;width:${pos.w*100}%;height:${pos.h*100}%" title="${slotName(f,i)} · ${sku?cards[sku].label:'ว่าง'}" aria-label="${slotName(f,i)} ${sku?role(sku):'ว่าง'}" draggable="${!!sku}"><b>${i+1}</b>${sku?preview(sku):rp?f.control:''}</button>`;
   };
-  const asset=sku=>`<button class="dc-board" data-pe-card="${sku}" draggable="true" aria-pressed="false">${preview(sku)}<span><strong>${cards[sku].label}</strong><small>${role(sku)}</small></span><b>+</b></button>`;
+  const asset=sku=>`<button class="dc-board" data-pe-card="${sku}" draggable="true" aria-pressed="false">${preview(sku)}<span><strong>${cards[sku].label}</strong><small>${role(sku)} · ${bom[role(sku)]}</small></span><b>+</b></button>`;
   body.innerHTML=`<div class="dc-line"><span>${esc(title(u))}</span><button data-action="inspect">360°</button></div>
    <div class="dc-line"><b>${u.ports.length} พอร์ต</b><span>${item.boards?installed.filter(Boolean).length+' การ์ด':'Interface List เดิม'}</span><button data-action="wire">ต่อสาย</button></div>
+   ${f.control==='MPU'?'<div class="dc-note">X4 · ตรวจเวอร์ชันและชุด SFU ใน Huawei Info-Finder ก่อนใช้กับเครื่องจริง</div>':''}
    <div class="dc-chassis" data-model="${item.model}">${installed.map(slot).join('')}</div>
    <div class="dc-drop" id="peRemove"><span id="peSelected">ลากการ์ดมาที่นี่เพื่อถอด</span><button data-action="remove">ถอด</button></div>
    <div class="dc-line"><b>RP · ${f.control}</b><span>${installed.slice(f.count).filter(Boolean).length} / 2</span></div>
-   ${asset(f.processor)}
+   ${f.processors.map(asset).join('')}
    <div class="dc-line"><b>Interface · ${f.family}</b><span>${installed.slice(0,f.count).filter(Boolean).length} / ${f.count}</span></div>
    ${f.options.map(asset).join('')}
    <div class="dc-line"><button data-action="preset">คืน Interface List</button><a href="${f.source}" target="_blank" rel="noopener">อ้างอิงสล็อต ↗</a></div>
+   <details><summary>รุ่นและเอกสาร Huawei ↗</summary><p>ตรวจรุ่นซอฟต์แวร์และชุดควบคุมก่อนสั่งซื้อ</p>${[...new Set([...f.processors,...f.options].map(role))].map(sku=>`<a target="_blank" rel="noopener" href="${cards[sku].url}">${sku} ↗</a>`).join(' · ')}</details>
    <div class="dc-note">ลากหรือแตะการ์ดแล้วเลือกช่องในผังหรือบนตู้ 3D</div>`;
   updateSlots();
-  if(item.boards&&!installed.slice(f.count).some(Boolean))tell('ยังไม่มีการ์ดควบคุม '+f.control+' · ผังนี้เป็นแบบร่าง');
+  if(installed.some(sku=>legacyBoard(item.model,sku)))tell('ผังเดิมมี IPU-480 สำหรับ M8 · ถอดและเลือก IPU-2T สำหรับ M14',true);
+  else if(item.boards&&!installed.slice(f.count).some(Boolean))tell('ยังไม่มีการ์ดควบคุม '+f.control+' · ผังนี้เป็นแบบร่าง');
  }
  function canPlace(i){
   const item=map.get(unitID)?.item,f=frames[item?.model];
-  return !!f&&!!held&&!item.boards?.[i]&&(i<f.count?f.options:[f.processor]).includes(held.sku);
+  return !!f&&!!held&&!item.boards?.[i]&&(i<f.count?f.options:f.processors).includes(held.sku);
  }
  function updateSlots(){
   const item=map.get(unitID).item,f=frames[item.model],sku=item.boards?.[picked];

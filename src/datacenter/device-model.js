@@ -45,12 +45,24 @@ export function createDeviceModel(model,{invalidate=()=>{},detail=true,boards=nu
  // Only declared/verified socket anchors become selectable 3D connectors.
  for(const a of model.physical?.anchors||[]){if(!a.verified)continue;const m=new T.MeshStandardMaterial({color:a.kind==='power'?0x22282b:0x254348,metalness:.6,roughness:.3});materials.add(m);const socket=box(a.width||.014,a.height||.01,.004,a.x,a.y,a.z,m);socket.userData.anchor=a;}
  if(detail&&dim.verified&&model.physical?.rackMount===true&&model.id!=='cisco-asr-1001-x'){for(const side of [-1,1]){box(.016,h,.002,side*(w/2+.008),0,d/2-.003);for(const y of [-h*.32,h*.32]){const geo=new T.CylinderGeometry(.002,.002,.0018,10);geometries.add(geo);const screw=new T.Mesh(geo,seam);screw.rotation.x=Math.PI/2;screw.position.set(side*(w/2+.008),y,d/2-.001);group.add(screw)}}}
+ // Each card type shares one small map per rack scene. Its UVs and mesh
+ // are independent of mutable labels, connections and the base chassis image.
+ function panelMap(file){
+  let tex=textureCache?.get(file);
+  if(!tex){
+   let done;pending.push(new Promise(resolve=>{done=resolve}));
+   tex=loader.load(file,()=>{done(true);if(!disposed||textureCache)invalidate()},undefined,()=>{done(false);invalidate()});
+   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+   if(textureCache)textureCache.set(file,tex);else textures.add(tex);
+  }
+  return tex;
+ }
  let hardware;
  function setClose(visible){
   if(!detail&&!hasAssembly(model.id))return;
   if(boards)visible=true;
   if(visible&&!hardware&&!disposed){
-   hardware=buildHardware(model.id,dim,detail,boards);
+   hardware=buildHardware(model.id,dim,detail,boards,panelMap);
    group.add(hardware.root);
   }
   if(hardware)hardware.root.visible=visible;

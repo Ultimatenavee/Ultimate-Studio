@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {waveTexture} from './tokyo-primitives.js';
+import {waterGarden} from './tokyo-life.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // Original station geometry, leaf atlases and afterCity panorama by norio (MIT).
@@ -9,7 +11,10 @@ vec2 skyUV(vec3 d) {
 }`;
 const ground=`
  varying vec3 gardenPos;
- uniform sampler2D forestMap,mossMap,skyMap,leafMap;
+ uniform sampler2D forestMap,mossMap,skyMap,leafMap,wornMap;
+ uniform float isGallery,pondTime;
+ uniform vec3 footfalls[3];
+ uniform sampler2D slopes;
  ${panorama}
  // Wet, intact access flooring along the traffic lanes, with vegetation in the seams.
  void surface(vec2 q, inout vec3 color, out float wet) {
@@ -20,6 +25,13 @@ const ground=`
   float lane=1.-smoothstep(.35,1.26,min(edge,abs(q.y)));
   float distanceToCab=length(max(abs(vec2(mod(q.x,1.6)-.8,edge-1.8))-vec2(.365,.6),vec2(0.)));
   float beds=(1.-smoothstep(.05,.74,distanceToCab))*(1.-smoothstep(4.3,5.2,abs(q.x)));
+  if(isGallery>.5){
+   beds=smoothstep(13.4,16.8,abs(q.x+26.))+smoothstep(9.7,12.,abs(q.y));
+   lane=max(1.-smoothstep(.4,1.45,abs(q.x+39.)),1.-smoothstep(.6,2.,abs(q.y)));
+  }
+  vec3 concrete=texture2D(wornMap,q*.326).rgb;
+  color*=.47+min(vec3(1.16),concrete*2.5);
+  color*=.86+.32*texture2D(wornMap,q*.095).r;
   vec2 tile=abs(fract(q/.6)-.5);
   float seam=smoothstep(.474,.5,max(tile.x,tile.y));
   float growth=smoothstep(.26,.58,pattern*.85+grass.g*.85+dirt.g+seam*.11+beds*.42-lane*.17);
@@ -31,11 +43,11 @@ const ground=`
  }
 `;
 
-function floodedFloor(floor,maps){
+function floodedFloor(floor,maps,gallery,clock,steps){
  const material=new T.MeshStandardMaterial({map:floor.material.map,normalMap:floor.material.normalMap,
   normalScale:new T.Vector2(.32,.32),roughness:.68,metalness:.06});
  material.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{forestMap:{value:maps.forest},mossMap:{value:maps.moss},skyMap:{value:maps.skyline},leafMap:{value:maps.crown}});
+  Object.assign(shader.uniforms,{pondTime:clock,footfalls:{value:steps},slopes:{value:maps.slopes},forestMap:{value:maps.forest},mossMap:{value:maps.moss},skyMap:{value:maps.skyline},leafMap:{value:maps.crown},wornMap:{value:maps.worn},isGallery:{value:gallery?1:0}});
   shader.vertexShader='varying vec3 gardenPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n gardenPos=(modelMatrix*vec4(position,1.)).xyz;');
   shader.fragmentShader=ground+shader.fragmentShader
@@ -43,7 +55,15 @@ function floodedFloor(floor,maps){
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(.76,.15,wet);')
    .replace('#include <opaque_fragment>',`
     vec3 eye=normalize(gardenPos-cameraPosition);
-    vec2 waves=texture2D(forestMap,gardenPos.xz*.21).gr-.08;
+    vec2 waves=(texture2D(slopes,gardenPos.xz*.56+vec2(.011,-.017)*pondTime).rg-.5)*.28;
+    for(int i=0;i<3;i++){
+     float age=pondTime-footfalls[i].z;
+     vec2 d=gardenPos.xz-footfalls[i].xy;
+     float r=length(d);
+     float u=r-.57*age;
+     float band=exp(-abs(u)*11.)+.44*exp(-abs(u+.19)*6.);
+     waves+=d/max(r,.014)*cos(u*59.)*band*.5*smoothstep(0.,.09,age)*(1.-smoothstep(.17,1.68,age));
+    }
     vec3 mirror=reflect(eye,normalize(vec3(waves.x*.24,1.,waves.y*.32)));
     vec3 sky=texture2D(skyMap,skyUV(mirror)).rgb;
     outgoingLight=mix(outgoingLight,sky*vec3(.60,.84,.89),wet*(.17+.45*pow(1.-abs(eye.y),3.)));
@@ -61,7 +81,7 @@ function floodedFloor(floor,maps){
     #include <opaque_fragment>`);
  };
  const plane=new T.Mesh(floor.geometry,material);
- plane.rotation.copy(floor.rotation);plane.receiveShadow=true;
+ plane.position.copy(floor.position);plane.rotation.copy(floor.rotation);plane.receiveShadow=true;
  return plane;
 }
 
@@ -136,12 +156,12 @@ export function stationPool(lite){
 }
 async function loadStation(lite){
  const path='assets/datacenter/tokyo/',loader=new T.TextureLoader(),maps={};
- const keys=['skyline','crown','groundcover','bark','moss','forest','oxide'];
- const [pack,...images]=await Promise.allSettled([new GLTFLoader().loadAsync(path+'platform.glb'),
+ const keys=['skyline','crown','groundcover','bark','moss','forest','oxide','worn'];
+ const [pack,slopes,...images]=await Promise.allSettled([new GLTFLoader().loadAsync(path+'platform.glb'),waveTexture(lite),
   ...keys.map(key=>loader.loadAsync(path+key+'.webp'))]);
- const failure=[pack,...images].find(entry=>entry.status==='rejected');
+ const failure=[pack,slopes,...images].find(entry=>entry.status==='rejected');
  if(failure){
-  for(const r of images)r.value?.dispose();
+  for(const r of [slopes,...images])r.value?.dispose();
   pack.value?.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
   throw failure.reason;
  }
@@ -149,7 +169,7 @@ async function loadStation(lite){
   maps[keys[i]]=t;t.colorSpace=T.SRGBColorSpace;t.anisotropy=lite?2:4;
   if(i>=3)t.wrapS=t.wrapT=T.RepeatWrapping;
  }
- return {maps,pack:pack.value.scene};
+ maps.slopes=slopes.value;return {maps,pack:pack.value.scene};
 }
 
 export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat}){
@@ -157,7 +177,9 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
  const root=new T.Group(),canopy=new T.Group(),growth=new T.Group();
  canopy.add(growth);
  root.name='Tokyo Platform | 2126';const sky=horizon(maps.skyline);root.add(canopy,sky);
- if(!gallery)root.add(floodedFloor(floor,maps));
+ const pond=waterGarden(root,maps,gallery,lite);
+ const steps=Array.from({length:3},()=>new T.Vector3(0,0,-5));let toe=0;
+ if(floor)root.add(floodedFloor(floor,maps,gallery,pond.clock,steps));
  const pose=new T.Object3D(),placements={};
  let state=2126;
  const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
@@ -195,6 +217,14 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
   for(const x of [-41,-35,-28,-19,-12]){
    add('track',x,-.75,x===-35?14.76:-15.28,rand()*4,.81);
    for(const z of [-7.42,0,7.42])add('ivy',x,5.31,z,half,1.26,1.27,2.5);
+  }
+  for(let i=0;i<10;i++){
+   for(const x of [-42.69,-9.47])add('garden',x,0,-10+2.23*i,half,1.74,1.27,.81);
+   for(const z of [-11.62,11.63])add('garden',-34.1+i*2.68,0,z,0,1.63,1.01,.72);
+  }
+  for(const sign of [-1,1])for(const z of [-7.3,1.8,7.95]){
+   add('truss',-26+sign*6,1.16,z,half,1.08,1,1);
+   add('garden',-26+sign*6,4.85,z,half,1.06,.77,.92);
   }
   wetKeys.add('ivy');
  }
@@ -283,8 +313,8 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
  const dust=new T.Points(motes,new T.PointsMaterial({color:0xfff5b4,size:.012,opacity:.62,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
  if(gallery)growth.add(dust);else canopy.add(dust);
  root.traverse(o=>{o.userData.cameraIgnore=true;o.raycast=()=>{}});
- return {root,sky,canopy,growth,weather:gallery?null:weathering(maps,skin,ventMat),update(t){
-  wind.value=t*.00135;dust.position.set(Math.cos(t*.00073)*.19,.16*Math.sin(t*.00079),Math.sin(t*.00058)*.23);
+ return {root,sky,pond,canopy,growth,step(x,z){steps[toe++%steps.length].set(x,z,pond.clock.value)},weather:gallery?null:weathering(maps,skin,ventMat),update(t){
+  pond.tick(t*.001);wind.value=t*.00135;dust.position.set(Math.cos(t*.00073)*.19,.16*Math.sin(t*.00079),Math.sin(t*.00058)*.23);
  },dispose(){
   root.removeFromParent();
   root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry!==floor?.geometry)o.geometry?.dispose();o.material?.dispose()});

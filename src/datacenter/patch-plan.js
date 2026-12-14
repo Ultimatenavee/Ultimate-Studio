@@ -1,4 +1,4 @@
-import {cardInterfaces,checkBoards} from './pe-boards.js';
+import {cardInterfaces,checkBoards,legacyBoard} from './pe-boards.js';
 
 export const media={
  cat6a:{name:'Cat 6A · RJ45',copper:true,color:'#418bf1'},
@@ -65,7 +65,7 @@ export function validatePlan(racks,models){
  const occupied=new Set(),labels=new Set(),ids=new Set();
  const map=inventory(racks,models);
  for(const r of racks)for(const item of r.items){
-  checkBoards(item.model,item.boards);
+  checkBoards(item.model,item.boards,true);
   if(item.patchLeads!==undefined&&!Array.isArray(item.patchLeads))throw Error('รายการสายไม่ถูกต้อง');
   for(const l of item.patchLeads||[]){
    if(l.a?.device!==item.id||!l.id||typeof l.id!=='string'||ids.has(l.id))throw Error('รหัสสายไม่ถูกต้อง');
@@ -103,7 +103,7 @@ export function trimLinks(racks){
 export function changeBoards(racks,models,device,boards){
  const item=racks.flatMap(r=>r.items).find(i=>i.id===device);
  if(!item)throw Error('ไม่พบอุปกรณ์ในตู้');
- checkBoards(item.model,boards);
+ checkBoards(item.model,boards,!!boards?.every((sku,i)=>!legacyBoard(item.model,sku)||sku===item.boards?.[i]));
  const model=models.find(m=>m.id===item.model);
  const available=new Set(interfaces(model,{...item,boards}).map(p=>p.id));
  const blocked=links(racks).filter(l=>[l.a,l.b].some(e=>e.device===device&&!available.has(e.port)));

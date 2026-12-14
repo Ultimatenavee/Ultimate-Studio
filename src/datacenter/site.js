@@ -1,3 +1,4 @@
+import {createFootsteps} from './tokyo-audio.js';
 import {createScene as createInterior} from './scene.js';
 import {createWalkTools} from './walk-tools.js';
 import {roomMap} from './room-map.js';
@@ -18,13 +19,19 @@ export async function createScene(host,opts){
 
  const tools=document.createElement('div');
  tools.className='dc-tools';
- tools.innerHTML='<button type="button" id="epochToggle" title="ข้ามเวลาระหว่างปี 2026 และ 2126 · T" aria-pressed="false">◉ 2126 · T</button><button type="button" id="cablingOpen" aria-expanded="false">⌁ เดินสาย</button><button type="button" id="designExport" title="ส่งผังตู้ไป Bayface">Bayface ↗</button>';
+ tools.innerHTML='<button type="button" id="epochToggle" title="ข้ามเวลาระหว่างปี 2026 และ 2126 · T" aria-pressed="false">◉ 2126 · T</button><button type="button" id="cablingOpen" aria-expanded="false">⌁ เดินสาย</button><button type="button" id="designExport" title="ส่งผังตู้ไป Bayface">Bayface ↗</button><button type="button" id="visitPond" hidden title="เดินไปที่ขอบบ่อปลา">บ่อปลา</button><button type="button" id="dcAudio"></button>';
  host.append(tools);
  tools.querySelector('#cablingOpen').onclick=()=>opts.onCabling?.();
  tools.querySelector('#designExport').onclick=()=>opts.onDesignExport?.();
- const epoch=tools.querySelector('#epochToggle');
+ const epoch=tools.querySelector('#epochToggle'),pond=tools.querySelector('#visitPond');
+ const sound=createFootsteps(tools.querySelector('#dcAudio'),postureInput.signal);
+ pond.onclick=()=>{setSit(false);interior.viewPond()};
+ function syncTools(){
+  for(const id of ['#cablingOpen','#designExport'])tools.querySelector(id).hidden=area!=='datacenter';
+  pond.hidden=interior.year()!==2126;
+ }
  async function changeYear(year,instant=false){
-  if(epoch.disabled||area!=='datacenter'||!interior)return;
+  if(epoch.disabled||!interior)return;
   epoch.disabled=true;document.body.classList.add('time-travel');
   indoorHost.inert=true;
   if(year===2126)document.body.classList.add('epoch-loading');
@@ -39,7 +46,7 @@ export async function createScene(host,opts){
   }finally{
    document.body.dataset.year=String(interior.year());
    document.body.classList.remove('epoch-loading');
-   indoorHost.inert=false;epoch.disabled=false;
+   indoorHost.inert=false;epoch.disabled=false;syncTools();
    epoch.setAttribute('aria-pressed',String(interior.year()===2126));
    if(interior.year()===year)epoch.textContent=interior.year()===2126?'◉ 2026 · T':'◉ 2126 · T';
    document.body.classList.remove('time-travel');
@@ -51,12 +58,12 @@ export async function createScene(host,opts){
    if(e.code==='Escape'){e.preventDefault();interior.finishEpoch()}
    e.stopImmediatePropagation();return;
   }
-  if(!interior||area!=='datacenter'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;
+  if(!interior||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;
   if(e.code==='KeyT'){e.preventDefault();epoch.click();}
  },{capture:true,signal:postureInput.signal});
  function portal(x,z){return area==='museum'?z>10.85&&Math.abs(x+39)<1.45:z>9.35&&Math.abs(x)<1.45;}
  function announce(){
-  host.dataset.area=area;tools.hidden=area!=='datacenter';
+  host.dataset.area=area;syncTools();
   opts.onArea?.(area,{});
   walkTools?.refresh();
  }
@@ -68,7 +75,7 @@ export async function createScene(host,opts){
   if(busy)return false;
   busy=true;
   try{
-   if(next==='museum')await interior.ensureMuseum();
+   if(next==='museum'){const hall=await interior.ensureMuseum();if(interior.year()===2126)await hall?.prepare?.()}
    switchRoom(next);
    await interior.visitZone(zone||(area==='museum'?'welcome':'datacenter'),walking);
    opts.onMuseumZone?.(area==='museum'?(zone||'welcome'):'datacenter');
@@ -76,7 +83,7 @@ export async function createScene(host,opts){
    return true;
   }finally{busy=false;}
  }
- interior=await createInterior(indoorHost,{...opts,indoorOnly:true,eyeHeight:1.5,stopAtPortal:portal,
+ interior=await createInterior(indoorHost,{...opts,indoorOnly:true,eyeHeight:1.5,stopAtPortal:portal,onStride:sound.stride,onSeason:sound.season,
   onPosition(x,z,yaw){
    opts.onPosition?.(x,z,yaw);walkTools?.position(x,z,yaw);
    if(!busy&&portal(x,z))travel(area==='museum'?'datacenter':'museum',true);
@@ -85,7 +92,7 @@ export async function createScene(host,opts){
  });
  const ensureHall=()=>{if(area!=='datacenter')switchRoom('datacenter');};
  const api=new Proxy({
-  currentArea:()=>area,mapView:()=>roomMap(area,interior.mapObstacles?.()),
+  currentArea:()=>area,soundStats:sound.stats,mapView:()=>roomMap(area,interior.mapObstacles?.()),
   visitCampus:(id,walking=false)=>travel(id==='museum'?'museum':'datacenter',walking),
   visitZone:(id,walking=true)=>travel(id==='datacenter'?'datacenter':'museum',walking,id),
   async focusExhibit(id){if(area!=='museum')await travel('museum',true);return interior.focusExhibit(id);},
@@ -104,7 +111,7 @@ export async function createScene(host,opts){
   async restore(v){
    if(!v)return;
    const next=v.area==='museum'?'museum':'datacenter';
-   if(next!==area)switchRoom(next);
+   if(next!==area){if(next==='museum')await interior.ensureMuseum();switchRoom(next)}
 
    await interior.restore(v.interior||v);if(v.year&&v.year!==interior.year())await changeYear(v.year,true);
    setSit(v.sitting&&interior.isWalking());announce();

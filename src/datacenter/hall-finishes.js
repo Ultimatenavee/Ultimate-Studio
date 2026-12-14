@@ -98,6 +98,7 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(repeatX,repeatY);tex.anisotropy=4;
   textures.push(tex);return tex;
  };
+ const concrete=load('tokyo/concrete.webp',6,7);concrete.colorSpace=T.SRGBColorSpace;
  const rough=load('floor-roughness.jpg',6,7);
  const normal=load('floor-normal.webp',6,7);
  const alloy=load('alloy.webp',1,2);
@@ -113,12 +114,15 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
  const floorMat=new T.MeshStandardMaterial({map:floorMap,roughnessMap:rough,roughness:.79,normalMap:normal,normalScale:new T.Vector2(.15,.15),metalness:.14});
  // Approximate the long strips reflected in a satin floor. One floor pass, no reflection camera.
  floorMat.onBeforeCompile=shader=>{
+  shader.uniforms.stationMap={value:concrete};
   shader.vertexShader='varying vec3 dcPos;\n'+shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n dcPos=(modelMatrix*vec4(transformed,1.)).xyz;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    diffuseColor.rgb*=.92+.16*texelRoughness.r;
+    vec3 station=texture2D(stationMap,dcPos.xz*.3125).rgb;
+    diffuseColor.rgb*=.57+.64*min(station*2.4,vec3(1.12));
+    diffuseColor.rgb*=.82+.24*texelRoughness.r;
    `);
-  shader.fragmentShader='varying vec3 dcPos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.fragmentShader='uniform sampler2D stationMap; varying vec3 dcPos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 dcRay=normalize(dcPos-cameraPosition);
    vec2 dcHit=dcPos.xz+dcRay.xz*3.92/max(.1,-dcRay.y);
    vec2 dcGap=abs(mod(dcHit+vec2(0.,2.05),vec2(3.,4.1))-vec2(1.5,2.05));
@@ -208,5 +212,5 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
  // Architectural exit at the existing warp point, no new collision or picking volume.
  for(const x of [-1.58,1.58])box(.044,3.24,.08,x,1.64,9.83,stripe,frontWall);
  box(3.18,.045,.08,0,3.25,9.83,stripe,frontWall);
- return {westWall,wall:glass,sparkle,liner,ceiling,fixtures,floor,ventMat,skin:cabinetKit.skin};
+ return {westWall,wall:glass,sparkle,liner,ceiling,fixtures,floor,concrete,ventMat,skin:cabinetKit.skin};
 }

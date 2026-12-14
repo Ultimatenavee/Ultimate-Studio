@@ -1,13 +1,13 @@
 import {importRackIntoStudio} from './rack-import.js';
 window.NOAH_BAYFACE_REPORT={powerSlides:async(pptx,project,options)=>{const [{appendPowerSlides},{default:models}]=await Promise.all([import('./ppt-power-report.js'),import('./devices.json',{with:{type:'json'}})]);return appendPowerSlides(pptx,project,models,options);},export:async project=>(await import('./bayface-report.js')).exportBayfaceReport(project)};
 import {openDeviceViewer} from './viewer-ui.js';
-import {cards,frames,slotPosition,socketPosition,checkBoards} from './pe-boards.js';
+import {cards,frames,slotPosition,plateFile,checkBoards} from './pe-boards.js';
 
 // Match the normalized faceplate footprints used by the 3D card picker.
 function pePlates(item,box){
  if(!item?.boards||!Object.hasOwn(frames,item.modelId))return '';
  const id=item.modelId;
- try{checkBoards(id,item.boards)}catch{return ''}
+ try{checkBoards(id,item.boards,true)}catch{return ''}
  const [x0,y0,W,H]=box;
  const pad=Math.min(W*.002,H*.009);
  const plate=(x,y,w,h,c)=>'<rect x="'+(x0+x*W-w/2)+'" y="'+(y0+y*H-h/2)+'" width="'+w+'" height="'+h+'" rx="'+pad+'" fill="'+c+'"/>';
@@ -16,13 +16,7 @@ function pePlates(item,box){
   const width=w*W-2*pad,height=h*H-2*pad,card=cards[sku];
   let shape=plate(x,y,width,height,'#182634');
   if(!card)return shape;
-  shape+=plate(x,y,width-pad*2,height-pad*2,card.count?'#96aeb6':'#ceab6b');
-  const count=card.count||3,rows=count>10?2:1,cols=Math.ceil(count/rows);
-  const along=Math.min((vertical?height:width)*.65/Math.max(4,cols),(vertical?width:height)*.72/rows);
-  for(let k=0;k<count;k++){
-   const pt=socketPosition(id,n,k,count);
-   shape+=plate(pt.x,pt.y,along,along*.85,'#081421');
-  }
+  shape+='<image href="'+plateFile(sku)+'" x="'+(x0+x*W-width/2)+'" y="'+(y0+y*H-height/2)+'" width="'+width+'" height="'+height+'" preserveAspectRatio="none"/>';
   return '<g data-board-slot="'+(n+1)+'"><title>'+sku+'</title>'+shape+'</g>';
  }).join('')+'</g>';
 }

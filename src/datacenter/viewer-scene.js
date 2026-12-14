@@ -5,7 +5,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createDeviceModel} from './device-model.js';
 import {interfaceSide,rackRotation,rackDisplayModel} from './device-orientation.js';
 import {fitDeviceCamera} from './viewer-fit.js';
-export function createViewerScene(host,{model,units=42,items=[],models=[],onPick=()=>{},onLanding=()=>{},rack=false}={}){
+export function createViewerScene(host,{model,boards,units=42,items=[],models=[],onPick=()=>{},onLanding=()=>{},rack=false}={}){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=rack?1.15:.9;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.append(renderer.domElement);
  const scene=new T.Scene();
  let studio;
@@ -26,10 +26,10 @@ export function createViewerScene(host,{model,units=42,items=[],models=[],onPick
  const invalidate=()=>{dirty=true};controls.addEventListener('change',invalidate);controls.addEventListener('start',()=>{interacting=true;autoFit=false});controls.addEventListener('end',()=>{interacting=false;prev=performance.now()});
  function solid(w,h,d,x,y,z,color){const geo=new T.BoxGeometry(w,h,d),mat=new T.MeshStandardMaterial({color,roughness:.4,metalness:.6}),m=new T.Mesh(geo,mat);m.position.set(x,y,z);scene.add(m);extra.push(m);return m;}
  const ghost=solid(.482,.04445,.025,0,0,.62,0x38b8a6);ghost.material.transparent=true;ghost.material.opacity=.45;ghost.visible=false;
- if(!rack){const object=createDeviceModel(rackDisplayModel(model),{invalidate,preserveFaceColors:true});resources.push(object);scene.add(object.group);}
+ if(!rack){const object=createDeviceModel(rackDisplayModel(model),{invalidate,preserveFaceColors:true,boards});resources.push(object);scene.add(object.group);}
  else{const height=units*.04445;center.y=height/2;for(const x of [-.27,.27])solid(.025,height+.1,.04,x,height/2,.56,0x606e79);for(const y of [-.035,height+.035])solid(.58,.035,1.12,0,y,0,0x273640);for(const x of [-.3,.3])solid(.02,height+.1,1.12,x,height/2,0,0x29353e);
   for(let u=1;u<=units;u++)solid(.52,.001,.01,0,(u-1)*.04445,.57,0x93a1ac);
-  for(const item of items){const m=models.find(m=>m.id===(item.modelId||item.accessoryId));if(m){const object=createDeviceModel(rackDisplayModel(m),{invalidate,detail:false});resources.push(object);object.group.rotation.y=rackRotation(m);object.group.position.set(0,(item.u-1+item.height/2)*.04445,.55-object.dimensions.depth/2);object.group.userData.itemId=item.id;object.group.traverse(o=>{if(o.isMesh){o.userData.itemId=item.id;pickables.push(o)}});scene.add(object.group)}else{const block=solid(.48,item.height*.04445-.003,.05,0,(item.u-1+item.height/2)*.04445,.525,0x34434c);block.userData.itemId=item.id;pickables.push(block)}}
+  for(const item of items){const m=models.find(m=>m.id===(item.modelId||item.accessoryId));if(m){const object=createDeviceModel(rackDisplayModel(m),{invalidate,detail:false,boards:item.boards});resources.push(object);object.group.rotation.y=rackRotation(m);object.group.position.set(0,(item.u-1+item.height/2)*.04445,.55-object.dimensions.depth/2);object.group.userData.itemId=item.id;object.group.traverse(o=>{if(o.isMesh){o.userData.itemId=item.id;pickables.push(o)}});scene.add(object.group)}else{const block=solid(.48,item.height*.04445-.003,.05,0,(item.u-1+item.height/2)*.04445,.525,0x34434c);block.userData.itemId=item.id;pickables.push(block)}}
  }
  const fitBounds=new T.Box3();scene.updateMatrixWorld(true);for(const resource of resources)fitBounds.union(new T.Box3().setFromObject(resource.group));for(const mesh of extra)if(mesh!==ghost)fitBounds.union(new T.Box3().setFromObject(mesh));
  center.copy(fitBounds.getCenter(new T.Vector3()));controls.minDistance=Math.max(.003,fitBounds.getSize(new T.Vector3()).length()*.08);controls.maxDistance=Math.max(10,fitBounds.getSize(new T.Vector3()).length()*12);

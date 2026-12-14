@@ -1,4 +1,5 @@
-import {cards,slotPosition,socketPosition,checkBoards} from './pe-boards.js';
+import {panelLayout} from './pe-panels.js';
+import {plateFile,slotPosition,checkBoards} from './pe-boards.js';
 import {profiles} from './equipment-profiles.js';
 import * as T from 'three';
 
@@ -9,8 +10,8 @@ const units=new Set(['cisco-c1121-8pltep','cisco-asr-1001-x','fortinet-fortigate
  'huawei-ne40e-x8a','huawei-ne8000-m8','huawei-s6730-h24x6c']);
 export function hasAssembly(id){return units.has(id)||Object.hasOwn(profiles,id);}
 
-export function buildHardware(id,dim,full,boards){
- checkBoards(id,boards);
+export function buildHardware(id,dim,full,boards,panelMap){
+ checkBoards(id,boards,true);
  const sockets=[];
  const root=new T.Group();
  root.name='visual-hardware';
@@ -41,8 +42,12 @@ export function buildHardware(id,dim,full,boards){
  const block=new T.BoxGeometry(),round=new T.CylinderGeometry(.5,.5,1,16).rotateX(Math.PI/2);
  const nut=new T.CylinderGeometry(.5,.5,1,6).rotateX(Math.PI/2);
  const materialSet=new Set([metal,polymer]),geometries=new Set([block,round,nut]);
- let side=1;
+ let side=1,installing=false;
+ const slots=boards?.map((_,i)=>slotPosition(id,i));
+ const replaced=(x,y)=>slots?.some(s=>Math.abs(x/W-s.x)<=s.w*.505&&Math.abs(y/H-s.y)<=s.h*.518);
+
  function part(geometry,x,y,z,w,h,d,color,rz=0,material=metal,ry=0,rx=0){
+  if(side===1&&!installing&&z>0&&replaced(x,y))return;
   const key=geometry.uuid+material.uuid;
   if(!groups.has(key))groups.set(key,{geometry,material,list:[]});
   quaternion.setFromEuler(new T.Euler(rx,ry,rz,'ZYX'));
@@ -98,6 +103,7 @@ export function buildHardware(id,dim,full,boards){
   disk(x,y,z+1.18,size*.37,.8,0x171f25,polymer);disk(x,y,z+1.63,size*.24,.18,slate);
  }
  function port(x,y,kind='rj',z=1.7,w=15.2,h=12.4){
+  if(side===1&&!installing&&replaced(x,y))return;
   if(kind!=='usb')sockets.push({x:x/W,y:y/H,side,kind});
   const copper=kind==='rj',usb=kind==='usb';
   // Recessed metal cage, polymer inner block, latch key and gold fingers.
@@ -415,27 +421,81 @@ export function buildHardware(id,dim,full,boards){
   });
  }
  if(boards){
-  // Cover reference cards with individually removable carriers, preserving the backplane and fans.
-  side=1;
+  // The photographic reference stays on the fixed chassis. Replace only its
+  // carrier openings. The same footprints are used by the ports and cabling.
+  side=1;installing=true;
+  const coatings=new Map();
   boards.forEach((sku,i)=>{
-   const slot=slotPosition(id,i),x=slot.x*W,y=slot.y*H,w=slot.w*W,h=slot.h*H;
-   const card=cards[sku],rp=card&&!card.count,vert=slot.vertical;
-   const z=vert?23:10;
-   box(x,y,z*.5,w,h,z,0x1b2731,0,polymer);
-   box(x,y,z+.4,w-1,h-1,1.1,card?(rp?0x346076:0x8e999d):0x343e47);
-   frame(x,y,z+1.1,w-1,h-1,1.05,0x4e585e);
-   for(const t of [-1,1]){
-    const cx=x+(vert?0:(w/2-5)*t),cy=y+(vert?(h/2-6)*t:0);
-    screw(cx,cy,z+1.3,4.6);
-    if(card)box(cx+(vert?0:-6*t),cy+(vert?-10*t:0),z+3,vert?15:3.1,vert?4:h*.65,4,rp?0x53c7cf:0x253340);
+   const {slot,holes,cages,lamps,levers,tall}=panelLayout(id,i,sku);
+   const w=slot.w*W,h=slot.h*H,x=slot.x*W,y=slot.y*H,z=tall?9:6.7;
+   const X=u=>x+(u-.5)*w,Y=v=>y+(v-.5)*h;
+   box(x,y,z*.5,w,h,z,0x101719,0,polymer);
+   // Empty card bays have an inner shadow, guide rails and a recessed backplane.
+   if(!sku){
+    box(x,y,z+.23,w-1.4,h-1.4,.42,0x182125,0,polymer);
+    frame(x,y,z+1.1,w-.45,h-.5,.85,0x666f71,2.3);
+    for(const t of [-1,1]){
+     box(x+(tall?0:t*w*.445),y+(tall?t*h*.465:0),z+.96,tall?w*.78:1.45,tall?1.56:h*.71,.9,slate);
+    }
+    box(x,y,z+.51,tall?5:w*.34,tall?h*.29:4.3,.38,0x0d1113,0,polymer);
+    for(let j=-7;j<=7;j++)box(x+(tall?0:j*2.4),y+(tall?j*4:0),z+.82,tall?1.86:.4,tall?.47:1.97,.25,0x6c6451);
+    return;
    }
-   if(rp){
-    for(let k=0;k<3;k++)port(x+(vert?0:17*k),y+(vert?25*k:0),'rj',z+1.4);
-    for(let k=0;k<6;k++)disk(x+(vert?0:-20-5*k),y+(vert?-20-5*k:0),z+1.7,2.4,1.2,0x4cee98,polymer);
+   box(x,y,z+.69,w-.78,h-.65,1.42,0xa7b1b8);
+   const file=plateFile(sku);
+   if(panelMap){
+    if(!coatings.has(file)){
+     const map=panelMap(file),paint=new T.MeshStandardMaterial({map,metalness:.28,roughness:.41,envMapIntensity:.37,toneMapped:false});
+     paint.onBeforeCompile=s=>{
+      s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+       vec3 tint=diffuseColor.rgb;
+       float silver=smoothstep(.01,.60,tint.g);
+       outgoingLight=tint*(.704+.08*vMapUv.y)+min(vec3(1.2),outgoingLight)*(.035+.117*silver);
+       #include <opaque_fragment>`);
+     };
+     coatings.set(file,paint);materialSet.add(paint);
+    }
+    part(sheet,x,y,z+1.48,w-.65,h-.48,1,0xffffff,0,coatings.get(file));
    }
-   for(let k=0;k<(card?.count||0);k++){
-    const p=socketPosition(id,i,k,card.count),qs=card.connector.startsWith('Q'),cfp=card.connector==='CFP';
-    port(p.x*W,p.y*H,'sfp',z+1.5,vert?11:qs?17:13.4,cfp?56:vert?15.5:10.4);
+   for(const [u,v] of holes){
+    const cx=X(u),cy=Y(v);
+    disk(cx,cy,z+1.84,6.63,.96,0x303538,polymer);
+    disk(cx,cy,z+2.41,5.75,1.12,0xb3babe);
+    disk(cx,cy,z+3,4.8,.52,0xdce2e4);
+    for(const a of [.44,2.01])box(cx,cy,z+3.34,3.12,.54,.19,ink,a+i*.71,polymer);
+   }
+   for(const [u,v,length] of levers){
+    const cx=X(u),cy=Y(v);
+    const span=length*(tall?h:w);
+    for(const t of [-1,1])box(cx+(tall?0:t*(span/2-1)),cy+(tall?t*(span/2-1):0),z+3.31,tall?5:2,tall?2:1.61,3.56,slate);
+    box(cx,cy,z+5,tall?5:span,tall?span:1.51,2,0xa5acaf);
+    box(cx,cy,z+6.17,tall?5.2:span*.26,tall?span*.71:1.47,.52,tall?0x9dba45:0x535d65);
+   }
+   for(const [u,v,k] of lamps){
+    box(X(u),Y(v),z+1.76,1.64,2.14,.43,ink,0,polymer);
+    box(X(u),Y(v),z+2,1.19,1.54,.4,k===0?0x6bce74:k===1?0x54624c:0x474e4b,0,polymer);
+   }
+   for(const cage of cages){
+    const {w:cw,h:ch,kind,control}=cage,cx=X(cage.x),cy=Y(cage.y),base=z+1.71;
+    if(kind==='cap'){
+     box(cx,cy,base+1.4,cw,ch,2.77,0x161c1f,0,polymer);
+     box(cx,cy,base+3,cw-1.5,ch-1.4,.82,0x2c3032,0,polymer);
+     box(cx,cy+.31,base+3.8,cw*.57,1.58,1,0x181b1e,0,polymer);
+    }else if(kind==='coax'){
+     disk(cx,cy,base+1,7.5,2,slate);part(nut,cx,cy,base+2.6,7,7,2,brass);
+     disk(cx,cy,base+4,5,3,brass);disk(cx,cy,base+5.58,3,.6,ink,polymer);disk(cx,cy,base+6,.8,.59,brass);
+    }else{
+     port(cx,cy,kind,base,cw,ch);
+     if(control&&kind!=='usb')sockets.pop();
+     if(kind==='sfp'){
+      for(const t of [-1,1])box(cx+t*cw*.41,cy,base+1.72,.55,ch*.65,1.78,0x4d5655);
+      box(cx,cy+ch*.29,base+1.83,cw*.62,.86,.7,0x343e40);
+      for(const t of [-1,0,1])box(cx+t*cw*.18,cy+ch*.29,base+2.28,.41,.67,.3,brass);
+      box(cx,cy-ch*.42,base+3.02,cw*.32,.89,.32,slate);
+      const lampX=tall?cx-2:cx-cw*.24;
+      box(lampX,cy+ch*.445,base+3.1,1.73,.77,.32,0x627256,0,polymer);
+     }
+    }
    }
   });
  }
@@ -451,7 +511,7 @@ export function buildHardware(id,dim,full,boards){
   root.removeFromParent();
   for(const obj of root.children)obj.dispose();
   for(const g of geometries)g.dispose();
-  for(const mat of materialSet){mat.map?.dispose();mat.dispose();}
+  for(const mat of materialSet){if(!mat.isMeshStandardMaterial)mat.map?.dispose();mat.dispose();}
  }};
 }
 const tint=new T.Color();

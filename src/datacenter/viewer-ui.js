@@ -16,7 +16,7 @@ export async function openDeviceViewer(modelOrId,{onPlace,placeLabel='เลื�
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)d.querySelector('[data-rotate]').checked=false;bindViews(d,()=>viewer);d.querySelector('[data-rotate]').onchange=e=>viewer?.rotate(e.target.checked);
  d.querySelectorAll('[data-viewer-action]').forEach(b=>b.onclick=()=>{d.close();Promise.resolve(actions[+b.dataset.viewerAction].run(model)).catch(e=>console.warn('Device action:',e.message))});
  d.querySelector('.dv-place')?.addEventListener('click',()=>{d.close();onPlace(model)});
- try{const {createViewerScene}=await import('./viewer-scene.js');if(closed)return;viewer=createViewerScene(d.querySelector('.dv-canvas'),{model});if(initialView){d.querySelector('[data-rotate]').checked=false;viewer.view(initialView);}viewer.rotate(d.querySelector('[data-rotate]').checked);d.querySelector('.dv-status').textContent='ลากเพื่อหมุน · เลือกมุมมองหรือหยุดหมุนได้';}catch(e){if(!closed)d.querySelector('.dv-status').textContent='เปิด 3D ไม่สำเร็จบนอุปกรณ์นี้ ข้อมูลและปุ่มเลือกวางยังใช้งานได้';}
+ try{const {createViewerScene}=await import('./viewer-scene.js');if(closed)return;viewer=createViewerScene(d.querySelector('.dv-canvas'),{model,boards:item?.boards});if(initialView){d.querySelector('[data-rotate]').checked=false;viewer.view(initialView);}viewer.rotate(d.querySelector('[data-rotate]').checked);d.querySelector('.dv-status').textContent='ลากเพื่อหมุน · เลือกมุมมองหรือหยุดหมุนได้';}catch(e){if(!closed)d.querySelector('.dv-status').textContent='เปิด 3D ไม่สำเร็จบนอุปกรณ์นี้ ข้อมูลและปุ่มเลือกวางยังใช้งานได้';}
  return d;
 }
 export async function openRackDesigner(adapter,{rackId,initialModel}={}){

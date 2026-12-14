@@ -41,12 +41,14 @@ try{
    ctx.putImageData(v,0,0);
    return canvas.toDataURL('image/'+type,.92).split(',')[1];
   }
+  const paving=map(i=>[data[0][i],data[0][i+1],data[0][i+2]]);
+  const worn=map(i=>[data[3][i],data[3][i+1],data[3][i+2]]);
   const floor=map(i=>[data[0][i]*.68+data[3][i]*.32,110+data[2][i]*.28+data[5][i]*.16,128+data[4][i+1]*.4-51],'jpeg');
   const normal=map(i=>[0,1,2].map(k=>data[1][i+k]*.7+data[4][i+k]*.3));
   const metal=map(i=>[data[6][i],169+data[8][i]*.25,data[7][i+1]]);
   canvas.width=128;canvas.height=32;
   const glow=map(i=>[0,1,2].map(k=>(skies[0][i*.75+k]+skies[1][i*.75+k])*.5));
-  return {'floor-roughness.jpg':floor,'floor-normal.webp':normal,'alloy.webp':metal,'glass-light.webp':glow};
+  return {'tokyo/concrete.webp':paving,'tokyo/worn.webp':worn,'floor-roughness.jpg':floor,'floor-normal.webp':normal,'alloy.webp':metal,'glass-light.webp':glow};
  },{inputs:inputs.map(name=>'data:image/jpeg;base64,'+source('surfaces/'+name+'.jpg').toString('base64')),skies});
  for(const [file,b64] of Object.entries(maps)){
   const b=Buffer.from(b64,'base64');fs.writeFileSync(output+file,b);console.log(file,b.length);

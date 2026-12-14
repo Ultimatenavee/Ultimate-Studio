@@ -1,5 +1,5 @@
 import {devices,racks} from './data.js';
-import {cards,frames,cardInterfaces} from './pe-boards.js';
+import {cards,frames,cardInterfaces,legacyBoard} from './pe-boards.js';
 import {media,rate,compatible,connectionIssue,changeBoards,inventory,links,editLink,resolveEnd,describe,validatePlan} from './patch-plan.js';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -105,9 +105,9 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
   const f=frames[item.model],slots=f.count+2;
   selectedPE=item.id;
   const choices=Array.from({length:slots},(_,i)=>{
-   const rp=i>=f.count,options=rp?[f.processor]:f.options;
+   const old=item.boards?.[i],rp=i>=f.count,options=rp?f.processors:f.options;
    return `<label class="${rp?'rp':''}">${rp?'RP / '+f.control:f.family} · Slot ${i+1}
-    <select data-slot="${i+1}">${option('','ว่าง')}${options.map(sku=>option(sku,code(sku)+' · '+cards[sku].label,item.boards?.[i]===sku)).join('')}</select></label>`;
+    <select data-slot="${i+1}">${option('','ว่าง')}${legacyBoard(item.model,old)?option(old,'IPU-480 · รุ่นเดิมของ M8 กรุณาถอด',true):''}${options.map(sku=>option(sku,code(sku)+' · '+cards[sku].label,item.boards?.[i]===sku)).join('')}</select></label>`;
   });
   article.innerHTML=`<label>Chassis<select id="peDevice">${units.map(u=>option(u.item.id,title(u),u===unit)).join('')}</select></label>
    <p>${esc(model.name)} · ${f.family==='PIC'?'DC · ':''}${esc(item.boards?'การ์ดที่ออกแบบเอง':'Interface List เดิม · '+unit.ports.length+' พอร์ต')}</p>
@@ -117,7 +117,7 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
    <div class="patch-actions"><b id="slotCount"></b><button id="peApply" class="action">บันทึกการ์ด</button></div>
    <details><summary>ตรวจ Interface List ตามการ์ด</summary><div id="slotPreview"></div></details>
    <p>จำลองสล็อตเพื่อวางแผน สามารถเว้นช่องควบคุมระหว่างออกแบบได้ ตรวจเวอร์ชัน VRP, IPU, SFU, ไฟเลี้ยง, RTU และข้อจำกัดแบนด์วิดท์รวมตาม BOM จริงอีกครั้ง ค่าไฟไม่เปลี่ยนอัตโนมัติ</p>
-   <details><summary>อ้างอิงทางเทคนิค</summary>${source(f.source,'Slot layout')} · ${[f.processor,...new Set(f.options.map(code))].map(s=>source(cards[s].url,s)).join(' · ')}</details>`;
+   <details><summary>อ้างอิงทางเทคนิค</summary>${source(f.source,'Slot layout')} · ${[...f.processors,...new Set(f.options.map(code))].map(s=>source(cards[s].url,s)).join(' · ')}</details>`;
   const selectors=[...article.querySelectorAll('[data-slot]')].sort((a,b)=>+a.dataset.slot- +b.dataset.slot);
   function update(){
    const boards=selectors.map(s=>s.value),ports=cardInterfaces({...item,boards}),rp=boards.slice(f.count).filter(Boolean).length;

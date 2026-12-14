@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {frames,cardInterfaces,checkBoards} from '../src/datacenter/pe-boards.js';
-import {interfaces,compatible,inventory,validatePlan,links,trimLinks} from '../src/datacenter/patch-plan.js';
+import {frames,bom,cards,cardInterfaces,checkBoards,slotPosition,plateFile} from '../src/datacenter/pe-boards.js';
+import {interfaces,compatible,inventory,changeBoards,validatePlan,links,trimLinks} from '../src/datacenter/patch-plan.js';
 import {fromBayface,toBayface} from '../src/datacenter/rack-placement.js';
 import {hasAssembly,buildHardware} from '../src/datacenter/equipment-parts.js';
 import {dimensions} from '../src/datacenter/device-model.js';
@@ -28,11 +28,26 @@ for(const d of models){
 }
 const speeds=new Set();
 for(const [model,f] of Object.entries(frames)){
+ for(const sku of f.processors){
+  const boards=Array(f.count).fill('').concat([sku,sku]);
+  assert.equal(cardInterfaces({model,boards}).length,0);
+  assert(fs.existsSync('web/'+plateFile(sku)));
+  assert.throws(()=>checkBoards(model,[sku,...boards.slice(1)]));
+ }
+ for(const sku of [...f.processors,...f.options]){
+  assert(bom[sku.split('-')[0]]&&cards[sku].url.startsWith('https://'));
+ }
  for(const sku of f.options){
   const boards=Array(f.count).fill(sku).concat([f.processor,f.processor]);
   const list=cardInterfaces({model,boards});assert(list.length);
   list.forEach(l=>l.speeds.forEach(s=>speeds.add(s)));
   assert.equal(new Set(list.map(p=>p.id)).size,list.length);
+  assert(fs.existsSync('web/'+plateFile(sku))&&fs.existsSync('web/'+plateFile(f.processor)));
+  for(const p of list){
+   const slot=slotPosition(model,p.slot-1);
+   assert(Math.abs(p.position.x-slot.x)<slot.w/2&&Math.abs(p.position.y-slot.y)<slot.h/2,p.id);
+  }
+  assert.equal(new Set(list.map(p=>JSON.stringify(p.position))).size,list.length);
   const geometry=buildHardware(model,dimensions(find(model)),false,boards);
   assert(geometry.root.children.every(m=>m.instanceMatrix.array.every(Number.isFinite)));geometry.dispose();
   boards[0]=f.processor;assert.throws(()=>checkBoards(model,boards));
@@ -41,6 +56,23 @@ for(const [model,f] of Object.entries(frames)){
 }
 for(const rate of [1000,10000,25000,40000,50000,100000])assert(speeds.has(rate));
 assert.throws(()=>checkBoards('huawei-ne8000-f1a',[]));
+// IPU-480 was erroneously offered for M14. Preserve old plans without
+// letting that card move to the spare slot or return after replacement.
+const m14='huawei-ne8000-m14',device14={model:m14,id:'M14',boards:Array(14).fill('').concat(['CR8DIPU480C1',''])};
+const legacy=device14.boards.slice(),testRacks=[{items:[device14]}];
+assert.throws(()=>checkBoards(m14,legacy));
+assert.throws(()=>checkBoards(m14,Array(14).fill('').concat(['CR8DIPU1T2C1',''])));
+assert.throws(()=>checkBoards('huawei-ne8000-m8',Array(8).fill('').concat(['CR8DIPU1T2C3',''])));
+assert.doesNotThrow(()=>checkBoards(m14,legacy,true));
+assert.equal(cardInterfaces(device14).length,0);
+const active=legacy.slice();active[0]='CR5D0E5XMF94';
+changeBoards(testRacks,models,'M14',active);
+assert.equal(cardInterfaces(device14).length,1);
+active[15]='CR8DIPU480C1';assert.throws(()=>changeBoards(testRacks,models,'M14',active));
+active[15]='';active[14]='CR8D0IPU2TC1';active[0]='CR5D0E5XMF94-50';
+changeBoards(testRacks,models,'M14',active);
+assert.equal(cardInterfaces(device14).length,2);
+assert.throws(()=>changeBoards(testRacks,models,'M14',legacy));
 const x8a=find('huawei-ne40e-x8a');
 assert.equal(interfaces(x8a,{model:x8a.id}).length,109);
 const pe={id:'PE01',name:'PE',model:'huawei-ne8000-m8',u:2,size:3,boards:['CR5D00LAXF91','','','','','','','','CR8DIPU480C1','']};
