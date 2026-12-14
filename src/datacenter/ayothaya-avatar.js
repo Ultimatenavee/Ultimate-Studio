@@ -2,7 +2,7 @@ import * as T from 'three';
 
 // The original camera remains the player's collision/interaction pose. This separate
 // render camera follows it, so changing perspective cannot teleport or alter a warp.
-export async function createRagnarokAvatar(scene,{blockers=()=>[]}={}){
+export async function createRagnarokAvatar(scene,{blockers=()=>[],technician=null,useTechnician=()=>false}={}){
  let [meta,map]=await Promise.all([fetch('assets/ayothaya/avatar/novice.json').then(r=>{if(!r.ok)throw Error('Avatar metadata unavailable');return r.json();}),new T.TextureLoader().loadAsync('assets/ayothaya/avatar/novice.png')]);
  map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.NearestFilter;map.magFilter=T.NearestFilter;map.repeat.set(1/meta.columns,1/meta.rows);
  const material=new T.SpriteMaterial({map,transparent:true,alphaTest:.1,depthWrite:false,toneMapped:false});
@@ -17,7 +17,7 @@ export async function createRagnarokAvatar(scene,{blockers=()=>[]}={}){
   nextMap.colorSpace=T.SRGBColorSpace;nextMap.generateMipmaps=false;nextMap.minFilter=nextMap.magFilter=T.NearestFilter;nextMap.repeat.set(1/nextMeta.columns,1/nextMeta.rows);
   map.dispose();map=nextMap;meta=nextMeta;material.map=map;material.needsUpdate=true;avatar.center.set(...(meta.anchor||[.5,2/meta.height]));appearanceBase=base;elapsed=0;
  }
- function setMode(value){mode=value==='third'?'third':'first';initialized=false;avatar.visible=shadow.visible=false;}
+ function setMode(value){technician?.hide();mode=value==='third'?'third':'first';initialized=false;avatar.visible=shadow.visible=false;}
  function update(camera,{walking,time=0,eyeHeight=1.5,ground=0,motion=true,crouching=false,sitting=false}={}){
   const dt=lastTime&&time>=lastTime?Math.min((time-lastTime)/1000,.08):0;if(time>lastTime)lastTime=time;
   const dx=camera.position.x-previous.x,dz=camera.position.z-previous.z;
@@ -25,7 +25,7 @@ export async function createRagnarokAvatar(scene,{blockers=()=>[]}={}){
   if(!initialized||Math.hypot(dx,dz)>=1)heading=camera.rotation.y;else if(moving)heading=Math.atan2(-dx,-dz);
   previous.copy(camera.position);initialized=true;
   avatar.visible=shadow.visible=walking&&mode==='third';renderCamera=camera;
-  if(!avatar.visible)return camera;
+  technician?.hide();if(!avatar.visible)return camera;
   const height=eyeHeight*1.04*(!sitting&&crouching?.68:1),base=sitting?ground:Math.max(ground,camera.position.y-eyeHeight*(crouching?.65:1));
   avatar.position.set(camera.position.x,base+.018,camera.position.z);const pixels=meta.bodyHeight||meta.height;avatar.scale.set(height*meta.width/pixels,height*meta.height/pixels,1);
   shadow.position.set(camera.position.x,ground+.025,camera.position.z);shadow.scale.setScalar(eyeHeight/1.5);
@@ -42,7 +42,11 @@ export async function createRagnarokAvatar(scene,{blockers=()=>[]}={}){
   const hit=ray.intersectObjects(blockers(),false).find(h=>{const m=h.object.material;return h.object.visible&&(!m?.transparent||m.opacity>.35)&&!h.object.userData.cameraIgnore;});
   distance=hit?Math.max(.18,hit.distance-.22):length;
   follow.copy(camera,false);follow.position.copy(target).addScaledVector(offset.normalize(),distance);follow.position.y=Math.max(ground+.25,follow.position.y);follow.lookAt(target.clone().add(new T.Vector3(0,height*.32,0)));follow.updateMatrixWorld(true);
-  avatar.material.opacity=T.MathUtils.smoothstep(distance,.25,.8);shadow.visible=avatar.material.opacity>.2;renderCamera=follow;return follow;
+  avatar.material.opacity=T.MathUtils.smoothstep(distance,.25,.8);shadow.visible=avatar.material.opacity>.2;if(technician&&useTechnician()){
+   avatar.visible=false;
+   technician.pose(avatar.position,heading,height,moving?Math.sin(time*.011):0,sitting,crouching&&!sitting,distance);
+  }
+  renderCamera=follow;return follow;
  }
- return {setMode,update,appearance,zoom(f){if(Number.isFinite(f)&&f>0)zoomScale=T.MathUtils.clamp(zoomScale*f,.4,3);},camera:()=>renderCamera,mode:()=>mode,stats:()=>({mode,visible:avatar.visible,action,frame,moving,sitting:action>=16,distance,zoomScale,height:avatar.scale.y*(meta.bodyHeight||meta.height)/meta.height,appearance:appearanceBase,position:avatar.position.toArray()}),dispose(){disposed=true;loadRevision++;avatar.removeFromParent();shadow.removeFromParent();map.dispose();material.dispose();shadow.geometry.dispose();shadow.material.dispose();}};
+ return {setMode,update,appearance,zoom(f){if(Number.isFinite(f)&&f>0)zoomScale=T.MathUtils.clamp(zoomScale*f,.4,3);},camera:()=>renderCamera,mode:()=>mode,stats:()=>({mode,visible:avatar.visible||!!technician?.visible,action,frame,moving,sitting:action>=16,distance,zoomScale,height:avatar.scale.y*(meta.bodyHeight||meta.height)/meta.height,appearance:appearanceBase,position:avatar.position.toArray()}),dispose(){technician?.dispose();disposed=true;loadRevision++;avatar.removeFromParent();shadow.removeFromParent();map.dispose();material.dispose();shadow.geometry.dispose();shadow.material.dispose();}};
 }

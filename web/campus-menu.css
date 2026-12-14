@@ -13,3 +13,157 @@
 /* Rack popup is a stage sibling, outside the horizontally scrolling toolbar. */
 #rackCameraMenu{position:absolute;z-index:30;right:12px;bottom:110px;display:grid;gap:6px;width:min(260px,calc(100% - 24px));max-height:calc(100% - 125px);overflow:auto;padding:14px;border:1px solid #b8cdd9;border-radius:16px;background:#f1f7fbfa;color:#17394c;box-shadow:0 12px 35px #17394c35;font-size:14px}
 #rackCameraMenu[hidden]{display:none!important}#rackCameraMenu button{font:inherit;text-align:left;min-height:44px;padding:9px;border:1px solid #c5d6df;border-radius:10px;background:#fff;color:#17394c;cursor:pointer}#rackCameraMenu button:hover{background:#e0eef5}#rackCameraMenu strong{padding:3px 4px 7px}
+
+/* Keep other campuses and the global navigation untouched. */
+.stage:not(:has(#viewport[data-area="datacenter"])) .dc-quick { display:none!important }
+#viewport[data-area="datacenter"] :is(.ayothaya-wardrobe-toggle,.ayothaya-sky-toggle) { display:none!important }
+#viewport[data-area="datacenter"] .ayothaya-place { border:1px solid #98ced046; background:#0e2031ef; border-radius:12px }
+#viewport[data-area="datacenter"] .ayothaya-camera-modes button[aria-pressed="true"] { background:#9fe9eb;color:#0b2736 }
+.stage:has(#viewport[data-area="datacenter"]) {
+ --dc-ink:#14354c;
+ --dc-focus:#9fe9eb;
+ --dc-border:#97c0ce65;
+}
+.stage:has(#viewport[data-area="datacenter"]) :is(.scene-controls,.layer-toolbar,#rackCameraMenu,#walkMenu){
+ background:#0b2134f5; color:#f2faff; border:1px solid var(--dc-border);border-radius:14px;
+ box-shadow:0 5px 22px #00102640;
+}
+.stage:has(#viewport[data-area="datacenter"]) :is(.scene-controls,.layer-toolbar,#rackCameraMenu,#walkMenu) :is(button,select){
+ border:1px solid #9cc7dd38;background:#1a364b;color:#eef9ff;
+ font-size:13px;min-height:42px;border-radius:9px;
+}
+.stage:has(#viewport[data-area="datacenter"]) .layer-toolbar label{color:white}
+.stage:has(#viewport[data-area="datacenter"]) :is(.scene-controls,.layer-toolbar,#rackCameraMenu,#walkMenu) button:is(:hover,:focus-visible,[aria-expanded=true],#walkMode,#rackLayout){
+ background:var(--dc-focus);color:#10283a;
+}
+.stage:has(#viewport[data-area="datacenter"]) button:focus-visible {outline:3px solid #66cfec;outline-offset:2px}
+.stage:has(#viewport[data-area="datacenter"]) .scene-controls{gap:5px;padding:7px;max-width:calc(100% - 18px)}
+.stage:has(#viewport[data-area="datacenter"]) .scene-controls #rackCameraToggle{order:-1}
+.stage:has(#viewport[data-area="datacenter"]) .scene-controls #walkMode{order:-2}
+.stage:has(#viewport[data-area="datacenter"]) .scene-controls #overview{order:-3}
+.stage:has(#viewport[data-area="datacenter"]) #rackCameraMenu {
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr); width:min(330px,calc(100% - 24px));
+ padding:14px;right:12px;bottom:114px;max-height:calc(100% - 124px);overscroll-behavior:contain;
+}
+.stage:has(#viewport[data-area="datacenter"]) #rackCameraMenu :is(strong,label,select,#rackLayout,#exitRackView){grid-column:1/-1}
+.stage:has(#viewport[data-area="datacenter"]) #rackCameraMenu label{color:#bfd5e3;font-size:12px}
+.stage:has(#viewport[data-area="datacenter"]) #rackCameraMenu :is(button,select){padding:7px 10px;text-align:center;width:100%;min-width:0}
+.stage:has(#viewport[data-area="datacenter"]) #walkMenu:not([hidden]){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(370px,calc(100% - 20px));
+ padding:10px;height:auto;overflow:auto;max-height:calc(100% - 90px);z-index:40;overscroll-behavior:contain;
+}
+.stage:has(#viewport[data-area="datacenter"]) #walkMenu button{white-space:normal;width:100%;padding:6px;margin:0}
+.stage:has(#viewport[data-area="datacenter"]) #walkMenu [data-aisle]{order:-2;color:#a3f5fd}
+.stage:has(#viewport[data-area="datacenter"]) #walkMenu [data-aisle]:hover{color:#0d2333}
+.stage:has(#viewport[data-area="datacenter"]) :is(#undoPlacement,#redoPlacement):disabled{opacity:.55}
+@media(max-width:900px),(max-height:600px){
+ .stage:has(#viewport[data-area="datacenter"]) .scene-controls{width:calc(100% - 18px);overflow-x:auto;justify-content:flex-start}
+ .stage:has(#viewport[data-area="datacenter"]) :is(.scene-controls,.layer-toolbar) :is(button,select){padding:6px 8px;font-size:12px;min-height:44px}
+ .stage:has(#viewport[data-area="datacenter"]) .layer-toolbar{overflow-x:auto;max-width:calc(100% - 16px)}
+ .stage:has(#viewport[data-area="datacenter"]) #rackCameraMenu{bottom:100px;max-height:calc(100% - 106px)}
+ .stage:has(#viewport[data-area="datacenter"]) #walkMenu:not([hidden]){right:8px;top:60px;max-height:calc(100% - 68px)}
+}
+
+.stage:has(#viewport[data-area=datacenter]) #rackCameraMenu #dcClear{grid-column:1/-1;color:#ffcfaa}
+.stage:has(#viewport[data-area=datacenter]) #rackCameraMenu #dcClear:hover{color:#462116;background:#ffcfaa}
+/* Independent of the camera. The inspector already includes the full report. */
+#rackPowerBadge:not([hidden]){
+ position:absolute;inset:auto 14px 134px auto;z-index:10;width:max-content;
+ max-width:calc(100% - 28px);display:flex;flex-direction:column-reverse;align-items:end;
+ pointer-events:none;background:none;padding:0;border:none;box-shadow:none;
+}
+#powerDockToggle,#powerDockBody{
+ pointer-events:auto;box-sizing:border-box;border:1px solid #7999af;
+ box-shadow:0 4px 14px #04172840;border-radius:12px;
+}
+#powerDockToggle{
+ display:flex;gap:12px;align-items:center;cursor:pointer;min-height:44px;
+ background:#0f283df7;color:#eefaff;font:13px "Segoe UI",sans-serif;padding:7px 13px;
+}
+#powerDockToggle span{color:#94ece3;font-variant-numeric:tabular-nums}
+#powerDockToggle::after{content:"⌃";transform:translateY(3px)}
+#powerDockToggle[aria-expanded=true]::after{transform:rotate(180deg) translateY(3px)}
+#powerDockToggle:hover,#powerDockToggle:focus-visible{background:#254962}
+#powerDockBody{width:288px;max-width:100%;max-height:min(38vh,330px);margin-bottom:6px;
+ color:#15334a;background:#f4f9fffa;overflow:auto;overscroll-behavior:contain;padding:12px}
+#powerDockBody>b{margin-bottom:5px}
+.stage:has(#inspector:not([hidden])) #rackPowerBadge,
+.stage:has(#rackCameraMenu:not([hidden])) #rackPowerBadge,
+.stage:has(#walkMenu:not([hidden])) #rackPowerBadge{display:none}
+@media(max-width:700px),(max-height:550px){
+ #rackPowerBadge:not([hidden]){right:8px;bottom:115px}
+ #powerDockToggle{font-size:12px;padding:6px 9px;gap:8px}
+ #powerDockBody{max-height:min(34vh,210px)}
+ .stage:has(#deviceLibrary:not([hidden])) #rackPowerBadge{display:none}
+}
+
+@media(max-width:700px){
+ .stage:not(.walking):has(#viewport[data-area=datacenter]) .performance-hud{bottom:132px}
+ .stage:not(.walking):has(#viewport[data-area=datacenter]) #editStatus{bottom:94px}
+ .stage:not(.walking) #viewport[data-area=datacenter] .ayothaya-place{top:68px}
+}
+
+#templeVisit,#walkTemple,#templeAction,#blessingCard,#welcomeHint{display:none!important}
+
+.dc-tools:not([hidden]){display:flex;gap:5px;position:absolute;z-index:24;left:50%;top:12px;transform:translateX(-50%);pointer-events:auto;white-space:nowrap}
+.dc-tools button{border:1px solid #accdd170;background:#0a2437ed;box-shadow:0 2px 8px #08131b36;color:#e2f7ff;border-radius:12px;font:600 13px/1.4 system-ui;padding:10px 14px;min-height:40px;cursor:pointer}
+.dc-tools button:hover,.dc-tools button:focus-visible,#epochToggle[aria-pressed=true]{background:#a5f4e7;color:#0c2836}
+.time-travel #stage>:not(#viewport),.time-travel #viewport>:not(.ayothaya-surface){visibility:hidden!important;pointer-events:none!important}
+.time-travel #viewport .ayothaya-surface{pointer-events:none!important}
+@media(max-width:960px){.dc-tools:not([hidden]){top:auto;bottom:14px}.dc-tools button{padding:8px 10px;font-size:12px}}
+
+@media(max-width:530px){.dc-tools:not([hidden]){left:auto;right:12px;top:164px;bottom:auto;transform:none}.dc-tools button{font-size:11px;min-height:38px;padding-inline:8px}}
+
+#patchStudio{width:min(780px,96vw);max-height:93dvh;border:1px solid #9fbbcb;border-radius:18px;padding:0;background:#f6fafc;color:#193849;font:14px/1.5 system-ui,sans-serif;box-shadow:0 24px 90px #091a3670;overscroll-behavior:contain}
+#patchStudio[open]{display:flex;flex-direction:column}
+#patchStudio::backdrop{background:#0715268c}
+#patchStudio *{box-sizing:border-box}
+#patchStudio header,#patchStudio nav,#patchStudio output,#patchStudio article{padding:12px 22px}
+#patchStudio header,#patchStudio nav,#patchStudio .patch-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#patchStudio header{background:#102d41;color:#f1fbff;justify-content:space-between}
+#patchStudio h2{margin:0;font:700 20px system-ui}
+#patchStudio h3{margin:13px 0 6px;font-size:15px}
+#patchStudio header small{color:#97dcd7;letter-spacing:2px;font-size:10px}
+#patchStudio article{overflow:auto;overscroll-behavior:contain;min-height:100px}
+#patchStudio nav,#patchStudio output{border-bottom:1px solid #d5e1e9;background:#eaf1f5}
+#patchStudio output{display:block;font-size:13px;font-weight:600;color:#08665e}
+#patchStudio output:empty{display:none}
+#patchStudio output.fault{background:#ffefe6;color:#932f13}
+#patchStudio .patch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#patchStudio .patch-inputs{grid-template-columns:1fr 1fr 1fr;margin:14px 0}
+#patchStudio label{display:grid;min-width:0;gap:3px;color:#385469;font-weight:600;font-size:13px}
+#patchStudio select,#patchStudio input,#patchStudio button{outline-offset:2px;border-radius:8px;border:1px solid #b4cbd7;padding:7px 10px;font:inherit;color:#142d43;background:#fff;min-height:38px}
+#patchStudio select,#patchStudio input{font-size:13px;width:100%;min-width:0}
+#patchStudio button{cursor:pointer;font-weight:650}
+#patchStudio button[aria-pressed=true],#patchStudio button.action{background:#126897;border-color:#126897;color:white}
+#patchStudio button:disabled{opacity:.46;cursor:default}
+#patchStudio button:hover{border-color:#008891;box-shadow:0 1px 4px #0c1e3630}
+#patchStudio fieldset,#patchStudio #wirePreview,#patchStudio .patch-entry{background:white;margin:0;min-width:0;border:1px solid #c1d7df;padding:12px;border-radius:10px}
+#patchStudio legend,#patchStudio .rp{font-weight:700;color:#007267}
+#patchStudio #wirePreview,#patchStudio .patch-entry{border-left:7px solid;margin:10px 0;font:13px/1.8 system-ui;overflow-wrap:anywhere}
+#patchStudio .patch-entry button{margin:6px 6px 0 0;min-height:34px;padding:4px 10px}
+#patchStudio fieldset label{margin-bottom:8px}
+#patchStudio fieldset small,#patchStudio p{color:#496575;font-size:12px}
+#patchStudio .patch-actions{justify-content:flex-end;margin:10px 0}
+#patchStudio .patch-actions b{margin-right:auto}
+#patchStudio a{color:#075d88}
+#patchStudio details{padding:9px 0;overflow-wrap:anywhere}
+#patchStudio .patch-empty{text-align:center;padding:30px 0}
+@media(max-width:600px){
+ #patchStudio header,#patchStudio nav,#patchStudio output,#patchStudio article{padding:9px 11px}
+ #patchStudio .patch-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ #patchStudio .patch-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #patchStudio nav{flex-wrap:nowrap;gap:4px}
+ #patchStudio nav button{flex:auto;font-size:12px;padding:6px}
+ #patchStudio select,#patchStudio input{font-size:16px}
+}
+
+#patchStudio header{height:auto;min-height:76px;flex:none;position:static}
+#patchStudio nav,#patchStudio output{flex:none}
+@media(min-width:531px) and (max-width:1120px){
+ .dc-tools:not([hidden]){top:66px;bottom:auto}
+ .dc-tools button{min-height:37px;padding:6px 9px;font-size:12px}
+}
+@media(min-width:531px) and (max-width:780px){
+ .dc-tools:not([hidden]){top:63px;left:auto;right:14px;transform:none}
+}

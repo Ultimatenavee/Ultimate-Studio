@@ -64,9 +64,9 @@ export async function createTempleLanterns(city,lobby){
  return {setNight(v){f.setNight(v);field.setNight(v);},update:f.update,stats:()=>({...f.stats(),city:extension.sources.length,added:extension.added.length,supports:CITY_LANTERNS.length,field:field.stats()}),dispose(){field.dispose();f.dispose();}};
 }
 
-export async function createInteriorChandeliers(scene,library,datacenter){
- const f=await fixtures(scene,['L233','L238']);
- INDOOR_CHANDELIERS.museum.forEach(p=>f.chandelier(library,p));INDOOR_CHANDELIERS.datacenter.forEach(p=>f.chandelier(datacenter,p));f.setNight(true);return f;
+export async function createInteriorChandeliers(scene,library){
+ const f=await fixtures(scene,['L233']);
+ INDOOR_CHANDELIERS.museum.forEach(p=>f.chandelier(library,p));f.setNight(true);return f;
 }
 
 export async function createCapitalLanterns(capital,layout){

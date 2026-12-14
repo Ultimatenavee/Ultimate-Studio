@@ -67,7 +67,7 @@ export const CITY_LIGHT_SOURCES=[
 export const INDOOR_CHANDELIERS={
  lobby:[{id:'L241',x:-3.4,z:-3,y:3.35,height:1.2,ceiling:4.69},{id:'L241',x:3.4,z:-3,y:3.35,height:1.2,ceiling:4.69},{id:'L241',x:-3.4,z:5,y:3.35,height:1.2,ceiling:4.69},{id:'L241',x:3.4,z:5,y:3.35,height:1.2,ceiling:4.69}],
  museum:[{id:'L233',x:-39,z:-2.5,y:3.8,height:.85,ceiling:5.39},{id:'L233',x:-39,z:5.5,y:3.8,height:.85,ceiling:5.39}],
- datacenter:[{id:'L238',x:-6.8,z:6.7,y:2.85,height:.85,ceiling:4.15},{id:'L238',x:6.8,z:6.7,y:2.85,height:.85,ceiling:4.15}]
+ datacenter:[]
 };
 export const TEMPLE_DECOR=[
  {id:'buddha',x:0,z:-7.8,height:2.65,width:3},
@@ -90,18 +90,9 @@ export const LAB_DECOR={
   {id:'lab-storage',x:-42.35,z:3.5,height:1.85,width:1.3,depth:.56,yaw:Math.PI/2},
   {id:'lab-extinguisher',x:-42.15,z:7.7,height:.65,width:.64,depth:.52,yaw:Math.PI/2}
  ],
- datacenter:[
-  {id:'lab-storage',x:7.7,z:-9.35,height:1.85,width:1.3,depth:.56},
-  {id:'lab-storage',x:6.2,z:-9.35,height:1.85,width:1.3,depth:.56},
-  {id:'werner-monitor',x:-6.4,z:-9.5,y:.95,height:1.2,width:1.65,depth:.52},
-  {id:'lab-desk',x:-7.9,z:-3.0,height:.8,width:1.4,depth:1.15,yaw:Math.PI/2},
-  {id:'lab-chair',x:-6.8,z:-3.0,height:.92,width:.55,depth:.55,yaw:-Math.PI/2},
-  {id:'lab-storage',x:8.3,z:4.8,height:1.85,width:1.3,depth:.56,yaw:-Math.PI/2},
-  {id:'lab-storage',x:8.3,z:6.3,height:1.85,width:1.3,depth:.56,yaw:-Math.PI/2},
-  {id:'lab-extinguisher',x:7.7,z:8.9,height:.65,width:.64,depth:.52,yaw:Math.PI}
- ]
+ datacenter:[]
 };
-export const LAB_BENCHES={museum:[{x:-42.05,z:-3.5,width:2.4,depth:.8,yaw:Math.PI/2}],datacenter:[{x:-6.4,z:-8.95,width:2.8,depth:.85,yaw:0}]};
-export const LAB_STAFF={museum:{x:-40.6,z:2.4},datacenter:{x:-7.85,z:-7.6}};
+export const LAB_BENCHES={museum:[{x:-42.05,z:-3.5,width:2.4,depth:.8,yaw:Math.PI/2}],datacenter:[]};
+export const LAB_STAFF={museum:{x:-40.6,z:2.4}};
 export function decorFootprint(p){const c=Math.abs(Math.cos(p.yaw||0)),s=Math.abs(Math.sin(p.yaw||0)),w=p.width,d=p.depth||w,rx=(w*c+d*s)/2+.08,rz=(w*s+d*c)/2+.08;return {minX:p.x-rx,maxX:p.x+rx,minZ:p.z-rz,maxZ:p.z+rz};}
 

@@ -1,3 +1,4 @@
+import {trimLinks,validatePlan} from './patch-plan.js';
 import {rackToBayface} from './rack-export.js';
 import {isPassivePower} from './power.js';
 import {devices,racks} from './data.js';
@@ -5,15 +6,23 @@ import {interfaceSide,rackDisplayModel} from './device-orientation.js';
 import {openDeviceViewer} from './viewer-ui.js';
 import {clone,freeSlot,validateRacks,fromBayface,toBayface,moveTarget} from './rack-placement.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const key='ultimate-datacenter-design-v1',known=new Set(['generic-network-device',...devices.map(m=>m.id)]);
+// Sample and clean-room views have independent autosaves. Never replace the
+// existing standalone design or the layout supplied by the Bayface parent.
+const layout=new URLSearchParams(location.search).get('layout');
+const key='ultimate-datacenter-design-v1'+(layout==='demo'?'-demo':layout==='empty'?'-empty':'');
+const known=new Set(['generic-network-device',...devices.map(m=>m.id)]);
 export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentation,previewPower}){
  const $=id=>document.getElementById(id),status=t=>$('editStatus').textContent=t;
  let draft=null,moving='',selectedItem='',history=[],future=[],busy=false,projectTitle='',connected=false,revision=0,directMove=null;
  racks.forEach(r=>{r.units||=42;r.items.forEach(i=>i.id||='item-'+crypto.randomUUID())});
  const embedded=new URLSearchParams(location.search).get('workspace')==='bayface'&&window.parent!==window;if(embedded){document.body.classList.add('embedded-simulator');$('exportBayfaceReport').hidden=false;$('exportBayfaceReport').onclick=()=>{if(!connected||busy)return;parent.postMessage({type:'uts-dc-export-pdf'},location.origin);status('กำลังสร้าง PDF Report ใน Studio…')};}
- if(!embedded){try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.racks){const valid=validateRacks(saved.racks,known);racks.splice(0,racks.length,...valid);status('โหลดการจัดวางที่บันทึกในเครื่องแล้ว')}}catch{status('ใช้ผังเริ่มต้น · ไม่สามารถโหลดข้อมูลที่บันทึกได้')}}
+ if(!embedded&&layout!=='demo'){
+  for(const r of racks){r.items=[];r.note='';}
+  status('ตู้ว่าง · เลือก Rack แล้วเพิ่มอุปกรณ์จาก Device Library');
+ }
+ if(!embedded){try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.racks){const valid=validateRacks(saved.racks,known);validatePlan(valid,devices);racks.splice(0,racks.length,...valid);status('โหลดการจัดวางที่บันทึกในเครื่องแล้ว')}}catch{status('ใช้ผังเริ่มต้น · ไม่สามารถโหลดข้อมูลที่บันทึกได้')}}
  function persist(){if(embedded){if(!connected)throw Error('ยังไม่ได้เชื่อมต่อ Project');parent.postMessage({type:'uts-dc-commit',revision,data:toBayface(racks,projectTitle,devices)},location.origin);}else localStorage.setItem(key,JSON.stringify({racks}));}
- async function update(next,message){if(busy)return;const checked=validateRacks(next,known);if(embedded&&!connected){status('กำลังเชื่อมต่อ Bayface');return;}busy=true;const old=clone(racks);try{history.push(old);if(history.length>60)history.shift();future=[];racks.splice(0,racks.length,...checked);persist();cancel();await rebuild();showRack(Math.min(getSelected(),racks.length-1),false);status(message+' · '+(embedded?'ส่งเข้า Project แล้ว':'บันทึกในเครื่องแล้ว'));return true;}catch(e){racks.splice(0,racks.length,...old);history.pop();status(e.message);return false;}finally{busy=false}}
+ async function update(next,message){if(busy)return;trimLinks(next);const checked=validateRacks(next,known);validatePlan(checked,devices);if(embedded&&!connected){status('กำลังเชื่อมต่อ Bayface');return;}busy=true;const old=clone(racks);try{history.push(old);if(history.length>60)history.shift();future=[];racks.splice(0,racks.length,...checked);persist();cancel();await rebuild();showRack(Math.min(getSelected(),racks.length-1),false);status(message+' · '+(embedded?'ส่งเข้า Project แล้ว':'บันทึกในเครื่องแล้ว'));return true;}catch(e){racks.splice(0,racks.length,...old);history.pop();status(e.message);return false;}finally{busy=false}}
  function thumbnail(m){const shown=rackDisplayModel(m),info=shown.images[interfaceSide(m)]||shown.images.front||shown.images.rear;if(!info)return '◇';const frame=info.frame||[0,0,info.width,info.height];return `<svg viewBox="${frame.join(' ')}" role="img" aria-label="ฝั่ง Interface"><image href="${esc(info.src)}" width="${info.width}" height="${info.height}"/></svg>`;}
  function library(){const q=$('librarySearch').value.toLowerCase(),cat=$('libraryFilter').value;const filtered=devices.filter(m=>(cat==='all'||(cat==='accessory'?m.accessory:cat==='pe'?!!m.interfacePreset:cat==='router'?m.category==='router'&&!m.interfacePreset:m.category===cat))&&(m.name+' '+m.brand).toLowerCase().includes(q));$('deviceLibraryItems').innerHTML=filtered.map(m=>`<button class="library-device" data-model="${esc(m.id)}" draggable="true"><span class="library-thumb">${thumbnail(m)}</span><span><strong>${esc(m.name)}</strong><small>${esc(m.brand)} · ${m.u}U</small></span></button>`).join('')||'<p class="small">ไม่พบอุปกรณ์</p>';}
  function toggle(id,button){const panel=$(id),visible=panel.hidden;if(visible)getScene()?.pauseWalkInput();panel.hidden=!visible;$(button).setAttribute('aria-expanded',String(visible));if(visible&&matchMedia('(max-width: 900px)').matches){const other=id==='deviceLibrary'?'inspector':'deviceLibrary';$(other).hidden=true;$(other==='inspector'?'toggleInspector':'toggleLibrary').setAttribute('aria-expanded','false')}window.dispatchEvent(new Event('uts-panel-layout'));}
@@ -33,6 +42,15 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
  $('viewport').addEventListener('pointermove',e=>{if(draft)preview(getScene()?.landing(e.clientX,e.clientY))});
  $('placeConfirm').onclick=()=>place({rack:getSelected(),u:+$('placeU').value});$('cancelPlace').onclick=cancel;$('placeU').oninput=()=>preview({rack:getSelected(),u:+$('placeU').value});$('smartSlot').onchange=()=>preview({rack:getSelected(),u:+$('placeU').value});
  async function travel(redo){if(busy)return;const from=redo?future:history,to=redo?history:future;if(!from.length)return;busy=true;const old=clone(racks),next=from.pop();try{to.push(old);racks.splice(0,racks.length,...next);persist();cancel();await rebuild();showRack(Math.min(getSelected(),racks.length-1),false);status(redo?'Redo':'Undo')}catch(e){racks.splice(0,racks.length,...old);to.pop();from.push(next);status(e.message)}finally{busy=false}}
+ $('dcClear').hidden=embedded;
+ $('dcClear').onclick=async()=>{
+  if(embedded||busy)return;
+  const count=racks.reduce((sum,r)=>sum+r.items.length,0);
+  if(!count){status('ไม่มีอุปกรณ์ติดตั้งอยู่');return;}
+  if(!confirm('ถอดอุปกรณ์ '+count+' ชิ้นออกจากทุก Rack ในผังนี้? ย้อนกลับได้ด้วย Undo'))return;
+  const next=clone(racks);for(const r of next)r.items=[];
+  await update(next,'ถอดอุปกรณ์ทุกตู้แล้ว');
+ };
  $('undoPlacement').onclick=()=>travel(false);$('redoPlacement').onclick=()=>travel(true);
  $('addEmptyRack').onclick=async()=>{if(racks.length>=(embedded?20:24)){status('ถึงจำนวน Rack สูงสุดแล้ว');return;}const i=racks.length;await update([...clone(racks),{id:'rack-'+crypto.randomUUID(),name:'Rack '+(i+1),units:42,x:[-4,-2.4,-.8,.8,2.4,4][i%6],z:[-6,-2.4,2.4,6][Math.floor(i/6)],rotation:Math.floor(i/6)%2?Math.PI:0,zone:embedded?'project':'network',items:[],note:''}],'เพิ่ม Rack แล้ว');showRack(racks.length-1);};
  function hideSerial(){$('deviceMetadataForm').hidden=true;$('installedActions').prepend($('deviceMetadataForm'));}
@@ -56,12 +74,12 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
  $('previewInstalled').onclick=()=>{const i=selected();if(i)openDeviceViewer(devices.find(m=>m.id===i.model)||{id:i.kind,name:i.name,u:i.size,images:{},physical:{note:'Generic reference'}},{item:i,powerBasis:racks[getSelected()]?.powerBasis||'auto'})};
  $('focusInstalled').onclick=()=>{const i=selected();if(i)getScene()?.select(getSelected(),i.u)};
  document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,[contenteditable=true]'))return;if(directMove&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();getScene()?.cancelDeviceDrag();return;}if(e.code==='KeyL'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)$('toggleLibrary').click();}if(e.key==='Escape'&&draft){e.preventDefault();cancel()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();travel(e.shiftKey)}if(e.key==='Delete'&&selectedItem){e.preventDefault();$('removeInstalled').click()}});
- window.addEventListener('message',async e=>{if(!embedded||e.source!==parent||e.origin!==location.origin)return;if(e.data?.type==='uts-dc-project'){try{const data=e.data.data;projectTitle=data.title;revision=e.data.revision;const next=fromBayface(data,devices);data.racks.forEach((r,i)=>next[i].originalX=r.x);validateRacks(next,known);racks.splice(0,racks.length,...next);connected=true;history=[];future=[];cancel();$('workspaceLabel').textContent=projectTitle+' · Bayface';$('zoneSelect').innerHTML='<option value="all">Project racks</option>';await rebuild();showRack(0,false);status('เชื่อมกับ Bayface · การแก้ไขบันทึกเข้า Project เดิม');}catch(err){status(err.message)}}else if(e.data?.type==='uts-dc-saved'){revision=e.data.revision;status('บันทึกเข้า Bayface แล้ว')}else if(e.data?.type==='uts-dc-error'){status(e.data.message)}});
+ window.addEventListener('message',async e=>{if(!embedded||e.source!==parent||e.origin!==location.origin)return;if(e.data?.type==='uts-dc-project'){try{const data=e.data.data;projectTitle=data.title;revision=e.data.revision;const next=fromBayface(data,devices);data.racks.forEach((r,i)=>next[i].originalX=r.x);validateRacks(next,known);validatePlan(next,devices);racks.splice(0,racks.length,...next);connected=true;history=[];future=[];cancel();$('workspaceLabel').textContent=projectTitle+' · Bayface';$('zoneSelect').innerHTML='<option value="all">Project racks</option>';await rebuild();showRack(0,false);status('เชื่อมกับ Bayface · การแก้ไขบันทึกเข้า Project เดิม');}catch(err){status(err.message)}}else if(e.data?.type==='uts-dc-saved'){revision=e.data.revision;status('บันทึกเข้า Bayface แล้ว')}else if(e.data?.type==='uts-dc-error'){status(e.data.message)}});
  if(embedded){$('workspaceLabel').textContent='กำลังเชื่อมต่อ Bayface…';parent.postMessage({type:'uts-dc-ready'},location.origin)}
  library();
  function beginDirectMove(origin){if(busy||draft||embedded&&!connected)return false;const p=moveTarget(racks,origin,{rack:origin.rack,u:racks[origin.rack]?.items.find(i=>i.id===origin.itemId)?.u});if(!p.item)return false;directMove=origin;selectItem(p.item);status('ลากขึ้นหรือลงเพื่อย้าย U · Esc ยกเลิก');return true;}
  function previewDirectMove(hit){if(!directMove)return;const p=moveTarget(racks,directMove,hit);getScene()?.ghost(hit,p.item?.size||1,p.valid);previewPower?.(directMove.rack,p.item);status(p.valid?`${racks[p.rack].name} · U${p.u}–${p.u+p.item.size-1}`:'วางไม่ได้: U ซ้อน หรืออยู่นอก Rack เดิม');}
  async function endDirectMove(hit){if(!directMove)return;const p=moveTarget(racks,directMove,hit);directMove=null;previewPower?.();getScene()?.ghost(null);if(!p.valid){status('ยกเลิกการย้าย · คงอุปกรณ์ไว้ที่ U เดิม');return;}if(p.u===p.item.u){status('คงตำแหน่ง U เดิม');return;}const next=clone(racks);next[p.rack].items.find(i=>i.id===p.item.id).u=p.u;await update(next,'ย้ายอุปกรณ์เป็น U'+p.u+' แล้ว');}
  function cancelDirectMove(){directMove=null;previewPower?.();getScene()?.ghost(null);status('ยกเลิกการย้าย · คงอุปกรณ์ไว้ที่ U เดิม');}
- return {exportRack,saveManualPower,editPower,clearManualPower,chooseFromMuseum:async model=>{if(!racks.length)await $('addEmptyRack').onclick();getScene()?.select(getSelected());choose(model);},beginDirectMove,previewDirectMove,endDirectMove,cancelDirectMove,landing:place,cancel,refreshRack,select:selectItem,isPlacing:()=>!!draft};
+ return {update,exportRack,saveManualPower,editPower,clearManualPower,chooseFromMuseum:async model=>{if(!racks.length)await $('addEmptyRack').onclick();getScene()?.select(getSelected());choose(model);},beginDirectMove,previewDirectMove,endDirectMove,cancelDirectMove,landing:place,cancel,refreshRack,select:selectItem,isPlacing:()=>!!draft};
 }

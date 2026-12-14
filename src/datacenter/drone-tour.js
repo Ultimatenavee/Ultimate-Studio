@@ -13,8 +13,14 @@ export const DRONE_SHOTS=[
  {id:'temple',title:'Sakura & Timber Temple',note:'อาคารไม้ญี่ปุ่น หลังคากระเบื้องซ้อนชั้น และแนวสวนซากุระ · ฉากภายนอกสำหรับเดินชม',bounds:[-37,2,-53,-25],height:17,yaw:.03,duration:13},
  {id:'campus',title:'Ultimate Campus / Gardens',note:'สวนรอบอาคาร ทางเดินริมน้ำ และพื้นที่พักผ่อน · กลับเข้าโหมดเดินเพื่อชมอุปกรณ์ภายใน',bounds:[-53,27,-53,34],height:17,yaw:.15,duration:14}
 ];
-export function dronePose(index,aspect=1,progress=0){
- const shot=DRONE_SHOTS[((index%DRONE_SHOTS.length)+DRONE_SHOTS.length)%DRONE_SHOTS.length],a=Math.max(.25,Number(aspect)||1),[minX,maxX,minZ,maxZ]=shot.bounds;
+export const HALL_SHOTS=[
+ {id:'datacenter',title:'Datacenter',note:'ภาพรวมตู้และทางเดินหลัก',bounds:[-9,9,-10,10],yaw:-.22,duration:11},
+ {id:'network',title:'Network row',note:'โซนตู้เครือข่าย',bounds:[-5,5,-7.5,-2],height:2.5,yaw:.22,duration:8},
+ {id:'compute',title:'Compute row',note:'โซนประมวลผลและอุปกรณ์จัดเก็บข้อมูล',bounds:[-5,5,-2,3],height:2.5,yaw:-.2,duration:8},
+ {id:'aisle',title:'Service aisle',note:'แนวทางเดินด้านหน้า',bounds:[-5,5,3,8],height:2.5,yaw:.16,duration:8}
+];
+export function dronePose(index,aspect=1,progress=0,shots=DRONE_SHOTS){
+ const shot=shots[((index%shots.length)+shots.length)%shots.length],a=Math.max(.25,Number(aspect)||1),[minX,maxX,minZ,maxZ]=shot.bounds;
  const target=new T.Vector3((minX+maxX)/2,1.2,(minZ+maxZ)/2),yaw=shot.yaw+(T.MathUtils.clamp(progress,0,1)-.5)*.28,elevation=.96;
  const direction=new T.Vector3(Math.sin(yaw)*Math.cos(elevation),Math.sin(elevation),Math.cos(yaw)*Math.cos(elevation)),right=new T.Vector3().crossVectors(new T.Vector3(0,1,0),direction).normalize(),up=new T.Vector3().crossVectors(direction,right),tanV=Math.tan(46*Math.PI/360),tanH=tanV*a;
  let distance=0;for(const x of [minX,maxX])for(const y of [0,shot.height||5.5])for(const z of [minZ,maxZ]){const q=new T.Vector3(x,y,z).sub(target);distance=Math.max(distance,q.dot(direction)+Math.abs(q.dot(right))/tanH,q.dot(direction)+Math.abs(q.dot(up))/tanV);}

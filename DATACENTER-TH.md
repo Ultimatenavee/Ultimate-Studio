@@ -1,0 +1,130 @@
+# Ultimate Topology Studio · Datacenter
+
+## เปิดห้องและเปลี่ยนยุค
+
+หน้าแรกเปิดทางเดิน Datacenter โดยตรง กด **ออก** เพื่อดูภาพรวม เปิด **มุมมอง Rack** แล้วเลือกตู้เพื่อจัดวาง กด **◉ 2126** หรือ **T** เพื่อเดินทางผ่านหลุมดำ กดซ้ำเพื่อกลับปี 2026 การเปลี่ยนยุคใช้ตู้และข้อมูลออกแบบชุดเดิม กด Esc เพื่อจบเอฟเฟกต์ทันที การปิด Animation หรือเลือก Reduce Motion ของอุปกรณ์จะข้ามภาพเคลื่อนไหว เปิด `?year=2126` เพื่อเข้าปี 2126 โดยตรง
+
+นำแสงและพื้นผิวที่เหมาะสมจาก [Tokyo Platform](https://github.com/norio/tokyo-platform/tree/7108fac20b84eff79ce883fa3d9161f4b738f5e5) มาปรับกับขนาดห้อง อ้างอิงลำดับการเปลี่ยนยุคใน transit, เลนส์โน้มถ่วงและจานแก๊สใน singularity, การเผยฉากจากระยะลึกใน chronology และการกลับมาของธรรมชาติใน afterCity เขียนเอฟเฟกต์ WebGL ใน `epoch.js` และเมืองสามมิติใน `future-city.js` สร้างเมืองเมื่อเข้าครั้งแรก ใช้ภาพสองเฟรมและ depth texture เฉพาะตอนเปลี่ยนยุค อ้างอิง [MIT License](web/assets/datacenter/TOKYO-LICENSE.txt) ของ norio
+
+ต้นทางเว็บใช้ `site.js` เลือกได้เฉพาะ Datacenter กับ Device Museum ปรับกล้องบุคคลที่สามเป็นช่าง 3D ทั้งสองห้อง ตัวสร้าง GitHub Pages ตัดโฟลเดอร์ของอโยธยา มหานครศิริน และ Ragnarok ออกจากไฟล์เผยแพร่ เก็บซอร์สเก่าใน Git
+
+## ต่อสายและพิมพ์ป้าย
+
+1. วางอุปกรณ์เครือข่ายหรือ ODF ลงตู้ตั้งแต่สองเครื่อง เปิด **เดินสาย** เลือกตู้ ชื่อเครื่อง และ Interface ที่ปลาย A กับ B ใช้รายการพอร์ตในคลังและ Interface List ของชุด PE ที่เลือก ช่อง Combo ใช้ได้ทีละหัว
+2. เลือก Cat 6A, OS2 หรือ OM4 ความเร็วร่วม สีปลอก รหัสสาย แนวรางซ้ายหรือขวา และความยาวเผื่อรวม รหัสต้องไม่ซ้ำ ระบบวาดสายเข้ารางแนวตั้งและพาดรางเหนือศีรษะเมื่อข้ามตู้ โดยคำนวณใหม่ตามตำแหน่ง U
+3. เปิด **รายการและป้าย** เพื่อแก้ไข ถอดสาย พิมพ์ป้าย A และ B ที่มีรหัสเดียวกันและบอกปลายทั้งคู่ หรือดาวน์โหลด CSV ระยะสายเป็นความยาวเส้นโค้งจำลองบวกความยาวเผื่อ ต้องวัดหน้างาน ตรวจชนิดหัว โมดูล คลื่น จำนวนเส้นใย และรัศมีโค้งที่ผู้ผลิตกำหนดก่อนใช้งานจริง
+4. งานเดินสายชุดนี้ครอบคลุมสายข้อมูลและ ODF ส่วนค่าไฟยังใช้ระบบ Power planning เดิม แผนสล็อตและสายเก็บกับรหัสเครื่องในผัง รองรับ Undo/Redo และ Bayface ในโหมดฝัง การถอดเครื่องออกจะนำสายที่เกี่ยวข้องออกด้วย
+
+แนวคิดรหัสสายและการจัดแนวอ้างอิง [Brady · TIA-606-C](https://www.bradyid.com/resources/tia-606-c-cable-labeling-standards) และ [Corning · Routing Patch Cords](https://www.corning.com/catalog/coc/documents/standard-recommended-procedures/003-207.pdf#page=12) รหัส DC-0001 เป็นตัวอย่างแก้ไขได้ การจำลองไม่ได้รับรองการติดตั้งตามมาตรฐาน
+
+## Huawei PE
+
+เลือก **เดินสาย → การ์ด Huawei PE** เลือกแชสซีแล้วเลือกบอร์ดแต่ละสล็อต กดบันทึกเพื่อเปลี่ยนโมเดลในตู้และ Interface List ของเครื่องนั้นเท่านั้น ปุ่ม **ใช้ Interface List เดิม** คืนชุดอ้างอิง รวมถึงชุด X8A 109 พอร์ตที่มีอยู่ในโปรเจกต์ ระบบจะเตือนหากเปลี่ยนสล็อตแล้วทำให้พอร์ตที่ต่อสายหายไป
+
+| รุ่นอ้างอิง | สล็อตควบคุม | สล็อตบริการและการ์ดในโปรแกรม |
+| --- | --- | --- |
+| [M8 DC](https://portal.dataprev.gov.br/sites/default/files/consultas_publicas/ata_consulta_publica_roteadores_concentracao_mpls.pdf#page=13) | IPU 9–10 | PIC 1–8 |
+| [M14 DC](https://portal.dataprev.gov.br/sites/default/files/consultas_publicas/ata_consulta_publica_roteadores_concentracao_mpls.pdf#page=14) | IPU 15–16 | PIC 1–14 |
+| [X4 AC/HVDC](https://support.huawei.com/enterprise/en/doc/EDOC1100382343/87d25189/chassis) | MPU 5–6 | LPU 1–4 · CR8D00EENBC1 20 × 100G ตามโปรไฟล์เดิม |
+| [NE40E-X8A DC](https://actfornet.com/ueditor/php/upload/file/20190108/1546893559640541.pdf#page=60) | [SRU 9–10](https://www.scribd.com/document/877207111/66) | LPU 1–8 · CR5D00LEXF76 20 × 10G หรือ CR5D0E2NC75 2 × 100G CFP |
+
+M8/M14 ใช้ตัวอย่าง [IPU-480](https://data.nag.wiki/site/data-files/site/data-files/Huawei/Datasheet/NE8000/Boards.pdf#page=27) และ PIC [CR5D00LAXF91](https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=CR5D00LAXF91) 10 × GE/10GE, [CR5D00E4XM25](https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=03033BLK) 4 × 10/25GE และ [CR5D0E5XMF94](https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=CR5D0E5XMF94%2803033GDR%29) เลือกใช้โหมด 2 × 50GE, 1 × 100GE หรือ 40GE ที่พอร์ต 0 แยกกัน F1A ใช้พอร์ตคงที่ตามคลัง
+
+รายการนี้เป็นชุดตัวอย่างตามคู่มือและโปรไฟล์ในโปรเจกต์ ข้อมูลบางส่วนมาจากสำเนาคู่มือผู้ผลิต แผนภาพแสดงตำแหน่งโดยประมาณ ระบบตรวจตระกูลแชสซีและชนิดสล็อต การรวมการ์ดหลายใบยังต้องตรวจ BOM, รุ่นซอฟต์แวร์, IPU, SFU, RTU, ความจุรวม และกำลังไฟของจริงก่อนสั่งซื้อ
+
+## ภาพอุปกรณ์และการตรวจสอบ
+
+ทดสอบ 40 รุ่นทั้งสองด้านด้วย `scripts/verify-patch-plan.mjs` และ `scripts/compare-equipment.cjs` ชิ้นส่วนเฉพาะรุ่นอยู่ใน `equipment-parts.js` และ `equipment-profiles.js` ใช้ภาพแค็ตตาล็อกที่มีอยู่ เสริมจากเอกสารผู้ผลิตเท่าที่หาได้ เช่น [Cisco 2900 / 3900](https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html), [APC](https://iportal.se.com/Contents/docs/UPS-JLAE-7DZLEC_R6_EN.PDF#page=4), [APRESIA](https://www.apresia.jp/products/ent/support/docs/Hardware_manual_for_Apresia13000_Series_TD61-4588N.pdf#page=85) และ [Telco Systems](https://www.telco.com/wp-content/uploads/2024/06/T-Marc300_datasheet_A4.pdf#page=2) พื้นที่ที่ไม่มีภาพครบทุกมุมใช้รูปทรงประมาณจากตระกูลเดียวกัน โมเดลสำหรับออกแบบภาพรวมและระยะโดยประมาณ ไม่ใช่ CAD ที่รับรองโดยผู้ผลิต
+
+## รอบปรับอุปกรณ์และ Power planning
+
+เลือกตู้จากเมนูมุมมอง Rack แล้วกดปุ่ม ⚡ Power ที่ขอบขวาล่างเพื่อดูรายงาน กดอีกครั้งหรือ Esc เพื่อพับ ปุ่มอยู่ในกรอบ 3D โดยไม่อิงพิกัดกล้อง เมื่อเปิดแถบรายละเอียด Rack จะใช้รายงานที่มีอยู่ในแถบนั้นแทน ป้ายเตือนรายอุปกรณ์ยังแสดงที่ตำแหน่ง U
+
+ตารางต่อไปนี้แสดงตัวอย่างหกรุ่นที่มีภาพอ้างอิงหลายมุม คลิกรุ่นเพื่อดูแบบหมุนได้เมื่อเซิร์ฟเวอร์ทำงาน
+
+| รุ่น | รายละเอียดและที่มา |
+| --- | --- |
+| [Cisco C1121-8PLTEP](http://127.0.0.1:8080/?room=datacenter&layout=empty&device=cisco-c1121-8pltep&face=rear) | [คู่มือ Cisco รูป 15 และภาพแผงหน้าในตระกูล 1100](<https://www.cisco.com/c/dam/en/us/td/docs/routers/access/1100/hardware/installation/guide/Localization/b-cisco-1100-series-hig_es_ES.pdf#page=17>) ช่อง I/O อยู่ด้านหลัง รวมถึง RJ45, SFP, USB, ขั้วไฟ และโมดูล LTE |
+| [Cisco ASR 1001-X](http://127.0.0.1:8080/?room=datacenter&layout=empty&device=cisco-asr-1001-x&face=rear) | [ภาพหน้า](<https://www.cisco.com/c/en/us/td/docs/routers/asr1000/install/guide/1001-x/asr1hig-book/router_overview.pdf#page=2>) และ [ภาพหลัง](<https://www.cisco.com/c/en/us/td/docs/routers/asr1000/install/guide/1001-x/asr1hig-book/router_overview.pdf#page=4>) พอร์ต 8 ช่องในตัว พัดลมกลาง 4 ตัว PSU แบบ AC สองฝั่ง |
+| [FortiGate 100F](http://127.0.0.1:8080/?room=datacenter&layout=empty&device=fortinet-fortigate-100f&face=front) | [แผนผังหน้าและหลัง 100F/101F](<https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/zh_cn/fortigate-100f-series.pdf#page=3>) RJ45 ช่องไฟเบอร์ ช่องไฟสองด้านและตะแกรงหลัง |
+| [Huawei S6730-H24X6C](http://127.0.0.1:8080/?room=datacenter&layout=empty&device=huawei-s6730-h24x6c&face=rear) | [ภาพสินค้าและโมดูลพัดลม](<https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/4e6910a3ca27403b8220d34cebbb67e1/M3T1A590N1155534443580604607/Huawei%20CloudEngine%20S6730-H%20Series%2010GE%20Switches%20Datasheet.pdf#page=2>) 24 SFP+ และ 6 QSFP28 แผงหลังแสดงช่อง PSU ที่ยังไม่ได้ใส่โมดูลตามภาพเดิมในคลัง |
+| [Huawei NetEngine 8000 M8](http://127.0.0.1:8080/?room=datacenter&layout=empty&device=huawei-ne8000-m8&face=front) | [ภาพหน้า DC](<https://info.support.huawei.com/info-finder/imagelib/getImgByNames4web?package_name=en_NetEngine_8000_M8_DC_pic.zip&picture_name=front_NetEngine_8000_M8_DC.png>) [ภาพหลัง](<https://info.support.huawei.com/info-finder/imagelib/getImgByNames4web?package_name=en_NetEngine_8000_M8_DC_pic.zip&picture_name=rear_NetEngine_8000_M8.png>) ขอบการ์ด ช่องพอร์ต ชุดพัดลมด้านขวา และฝาหลังทึบ |
+| [Huawei NE40E-X8A](http://127.0.0.1:8080/?room=datacenter&layout=empty&device=huawei-ne40e-x8a&face=perspective) | [ภาพมุมซ้ายจาก Huawei](<https://info.support.huawei.com/info-finder/imagelib/getImgByNames4web?package_name=NE40E-X8A_pic.zip&picture_name=front_left_NE40E-X8A.png>) ฝาครอบช่องลมสองระดับ การ์ด มือจับ และตัวจัดสาย ส่วนด้านหลังอิงภาพในคลังที่อ้างถึง [คู่มือภาพ 1-22](https://www.manualslib.com/manual/1963081/Huawei-Ne40e.html?page=103) |
+
+ชิ้นส่วนเพิ่มเติมใช้ Three.js InstancedMesh ภาพคู่มือเป็นข้อมูลอ้างอิง ใช้รายละเอียดเต็มใน Device Viewer และเน้นรายละเอียดในตู้ที่เลือกหรืออยู่ใกล้กล้อง
+
+ไฟล์ที่เพิ่มหรือแก้ในรอบนี้อยู่ใน `src/datacenter/equipment-parts.js`, `device-model.js`, `scene.js`, `entry.js`, `viewer-ui.js`, `web/index.html` และ `web/campus-menu.css` ใช้ `node scripts/compare-equipment.cjs before` บนซอร์สก่อนรอบอุปกรณ์ และ `node scripts/verify-equipment-ui.cjs before` บนเว็บก่อนแก้ จากนั้นทำซ้ำด้วย `after` บนเวอร์ชันใหม่และรัน `node scripts/report-equipment.cjs` จากโฟลเดอร์ที่มีผลทั้งสองชุด ภาพเปรียบเทียบใช้ไฟและกล้องเดียวกันทุกคู่ในฉากทดสอบและเรียกตัวสร้างโมเดลเดียวกับ Device Viewer
+
+ชุดปรับปรุงสำหรับซอร์สฐาน `3b6d0fd` ใช้ JavaScript, Three.js, WebGLRenderer และ esbuild ตามชุดเดิม หากใช้ ZIP ให้วางไฟล์ตามโครงสร้างในสำเนาของซอร์สฐานที่ไม่มีงานค้าง ตรวจความต่างก่อนรวมกับงานที่แก้เอง จากรากโปรเจกต์ใช้ Node.js 24
+
+```powershell
+npm ci
+node scripts/build-datacenter.mjs
+npm run local
+```
+
+- [เริ่มเดินในห้องตู้เปล่า](http://127.0.0.1:8080/?room=datacenter&layout=empty&view=aisle)
+- [เลือกตู้และจัดวางอุปกรณ์](http://127.0.0.1:8080/?room=datacenter&layout=empty)
+- [ดูอุปกรณ์ตัวอย่าง](http://127.0.0.1:8080/?room=datacenter&layout=demo&view=aisle)
+
+ผังใหม่เริ่มด้วยตู้เปล่า 24 ตู้ การบันทึกอัตโนมัติแยกผัง empty, demo และงานเดิมในเบราว์เซอร์ แต่ละลิงก์จะเปิดงานล่าสุดของผังนั้น เลือก **มุมมอง Rack** เพื่อเลือกตู้ ดูหน้าและหลัง เปิด Device Library หรือถอดอุปกรณ์ทุกตู้เมื่อยืนยัน มี Undo/Redo ภายในเซสชัน การฝังใน Bayface ยังรับข้อมูลจากโครงการและปิดปุ่มล้างทุกตู้
+
+## ไฟล์ที่แก้และเพิ่ม
+
+| ไฟล์ | หน้าที่ |
+| --- | --- |
+| src/datacenter/scene.js | ประกอบห้อง จัดกลุ่มชิ้นส่วนซ้ำ แยกอุปกรณ์และชั้นแสดงผลตามตู้ คืนทรัพยากร |
+| src/datacenter/hall-finishes.js | พื้นยก เงาสัมผัส แสงสะท้อน ฝ้า โคม ช่องลม ผนัง กระจก ป้าย |
+| src/datacenter/cabinet-finish.js | โครงตู้เปิด รางหน้าและหลัง เลข U และรูยึด สกรู ชุดยึดมาตรฐาน แผงตัวอย่าง |
+| src/datacenter/device-model.js | ประมาณความลึกพื้นผิวจากภาพหน้าและหลังสำหรับตู้ใกล้หรือที่เลือก แบ่งใช้ geometry ตามภาพและขนาด |
+| src/datacenter/technician.js | ตัวละครช่างและกล้องบุคคลที่สาม |
+| src/datacenter/site.js, room-map.js | แผนที่และการสลับห้อง |
+| src/datacenter/entry.js, simulator-editor.js | ลิงก์เปิดห้อง ทางลัดเดินชม เลือกตู้ ล้างอุปกรณ์ แยกการบันทึก |
+| web/index.html, web/campus-menu.css | เมนูเฉพาะ Datacenter และการจัดตำแหน่งบนจอเล็ก |
+| web/assets/datacenter/ | alloy.webp, glass-light.webp, floor-normal.webp, floor-roughness.jpg และ CREDITS.md |
+| scripts/prepare-hall-materials.mjs | เตรียมวัสดุจากสำเนา Tokyo Platform โดยระบุพาธของโปรเจกต์เป็นอาร์กิวเมนต์แรก ไฟล์พร้อมใช้รวมมาแล้ว |
+| scripts/compare-datacenter.cjs, report-datacenter.cjs | ถ่ายภาพ เก็บค่าประสิทธิภาพ และสร้างหน้าเปรียบเทียบ |
+| scripts/verify-datacenter-design.cjs, verify-selected-light-layout.mjs, verify-selected-lights.cjs | ทดสอบการจัดตู้และการแบ่งห้อง |
+| scripts/verify-epoch.cjs, verify-patching.cjs | การเปลี่ยนยุค การเดินสายและป้าย |
+
+ไฟล์ bundle ของเว็บและ dc-chunks สร้างใหม่ด้วยคำสั่ง build ข้างต้น ไม่มีการเปลี่ยนข้อมูลพอร์ตหรือใบอนุญาตของอุปกรณ์
+
+## ที่มาและขอบเขต
+
+[เครดิตวัสดุและผู้ผลิต](web/assets/datacenter/CREDITS.md) ระบุที่มาของแผนที่พื้นผิว CC0 จำนวน 9 ไฟล์กับ HDRI อีก 2 ไฟล์จากชุด Tokyo Platform รวมเป็นวัสดุสำหรับเว็บ 110,556 ไบต์ ส่วนแสงเงาในห้องคำนวณตามตำแหน่งตู้และโคมของห้องนี้เอง ไม่ใช้แผนที่แสงของสถานี
+
+ภาพด้านหน้าและหลังใช้ของเดิมในแค็ตตาล็อก ความนูนเป็นค่าประมาณจากภาพ ชุดยึดทั่วไปจำลองตามขนาดตัวเครื่อง รายละเอียดเหล่านี้ใช้สำหรับแสดงผลเท่านั้น ใช้ข้อมูลผู้ผลิตเมื่อต้องการตำแหน่งพอร์ตจริง อุปกรณ์ทั่วไปและส่วนที่ไม่มีภาพอ้างอิงยังเป็นแบบจำลอง
+
+## ผลวัดบนพีซีในรอบพัฒนาห้องก่อนเพิ่มระบบสายและการ์ด
+
+Edge headless บน RTX 5070 โปรไฟล์ Balanced จอ 1440 × 960 พื้นที่เรนเดอร์ระหว่างเดิน 1410 × 878 พิกเซล DPR 1 สเกลจริง 1× วัดตามทางเดินเดิม 240 เฟรมหลังโหลดข้อมูลและออกจากหน้าต่างตรวจอุปกรณ์ ผลเปลี่ยนได้ตามภาระเครื่อง
+
+| ระหว่างเดิน | ก่อน | หลังใส่อุปกรณ์เดิม | หลังตู้เปล่า |
+| --- | ---: | ---: | ---: |
+| FPS เฉลี่ย | 112.71 | 175.23 | 175.11 |
+| เวลาเฉลี่ยต่อเฟรม (ms) | 8.87 | 5.71 | 5.71 |
+| เวลา P95 (ms) | 13.50 | 6.20 | 6.00 |
+| Draw calls เฉลี่ย | 3,535 | 432 | 88 |
+| Triangles เฉลี่ย | 149,405 | 120,037 | 46,769 |
+
+จำลองจอสัมผัสใน Edge บนพีซีที่ 390 × 844, 844 × 390, 820 × 1180 และ 1180 × 820 พิกเซล DPR 2 สเกลเรนเดอร์จริง 1× ภาพรวมและทางเดินใช้ตำแหน่งกล้อง การหมุน FOV และความละเอียดเท่ากันในแต่ละคู่ ยังไม่ได้วัด FPS หรือการใช้หน่วยความจำบน iPhone หรือ iPad จริง
+
+## ทดสอบซ้ำ
+
+เปิดเซิร์ฟเวอร์ในอีกหน้าต่างแล้วรันจากรากโปรเจกต์ สคริปต์เบราว์เซอร์ใช้ Playwright กับ Edge ในโปรไฟล์แยก
+
+```powershell
+npm test
+node scripts/verify-epoch.cjs
+node scripts/verify-patching.cjs
+node scripts/verify-equipment-ui.cjs
+node scripts/verify-rack-surfaces.cjs release
+node scripts/compare-equipment.cjs release
+node scripts/verify-datacenter-design.cjs
+node scripts/compare-datacenter.cjs after
+node scripts/compare-datacenter.cjs empty --empty
+node scripts/compare-datacenter.cjs mobile-after --touch
+node scripts/compare-datacenter.cjs mobile-empty --touch --empty
+```
+
+หากต้องการสร้างรายงานใหม่ ใช้สคริปต์ compare-datacenter.cjs กับเว็บฐานก่อนแก้ในสำเนาแยก โดยระบุชื่อชุดภาพ `baseline` และ `mobile-before --touch` เก็บทั้งสองโฟลเดอร์ไว้ข้างชุดภาพหลังแก้ใน `artifacts/datacenter/` จากนั้นรัน `node scripts/report-datacenter.cjs` เพื่อสร้าง gallery.html ภาพคู่ และ measurements.json

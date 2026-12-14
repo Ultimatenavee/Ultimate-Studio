@@ -1,0 +1,11 @@
+# Datacenter surface sources
+
+Prepared with scripts/prepare-hall-materials.mjs from the [Tokyo Platform source texture collection](https://github.com/norio/tokyo-platform/tree/7108fac20b84eff79ce883fa3d9161f4b738f5e5/texture-sources). All of the source textures and skies below are [CC0 from Poly Haven](https://polyhaven.com/license).
+
+- floor-roughness.jpg and floor-normal.webp use [Concrete Floor](https://polyhaven.com/a/concrete_floor) by eye-candy.xyz and [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) by Dimitrios Savva and Rico Cilliers. The map packs diffuse grain and roughness. The tile joints and local shadows are generated from the room geometry.
+- alloy.webp packs diffuse, roughness and normal detail from [Corrugated Iron](https://polyhaven.com/a/corrugated_iron) by Dimitrios Savva and Jenelle van Heerden.
+- glass-light.webp is a small filtered lighting gradient from [Qwantani Sunrise](https://polyhaven.com/a/qwantani_sunrise_puresky) and [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Greg Zaal and Jarod Guest.
+
+The cabinet geometry is specific to this project. The existing equipment library provides the front and rear artwork and physical dimensions. Visual references for the network row include [Cisco ASR 1001-X](https://www.cisco.com/c/en/us/td/docs/routers/asr1000/install/guide/1001-x/asr1hig-book/router_overview.html), [FortiGate 100F](https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/zh_cn/fortigate-100f-series.pdf#page=3), [Huawei S6730-H24X6C](https://info.support.huawei.com/info-finder/vue/tool/en/enterprise/hardwarecenter?keyword=02352FSG), [Huawei NetEngine 8000 M8](https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=NetEngine+8000+M8+Image) and [Apresia15000-32XL-PSR2](https://www.apresia.jp/products/ent/apresia15000-32xl-psr2.html). Generic devices are illustrative. No new manufacturer images are redistributed.
+
+The lens, accretion disc and depth transition in epoch.js are a WebGL adaptation of the [Tokyo Platform](https://github.com/norio/tokyo-platform/tree/7108fac20b84eff79ce883fa3d9161f4b738f5e5) time-travel effect by norio, 2026. See [MIT License](TOKYO-LICENSE.txt). The 2126 datacenter and surrounding geometry were built for this project.

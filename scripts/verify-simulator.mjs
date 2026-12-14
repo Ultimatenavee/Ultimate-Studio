@@ -30,7 +30,7 @@ for(const id of ['cisco-c1121-8pltep','cisco-1941','cisco-2911-k9','cisco-3925e'
 assert.equal(rackRotation({id:'cisco-asr-1001-x'}),0);assert.equal(rackRotation({id:'huawei-ne8000-m8'}),0);
 const originalModel={id:'cisco-c1121-8pltep',images:{rear:{src:'physical-rear'},front:{src:'bezel'}}};const presented=rackDisplayModel(originalModel);assert.equal(presented.images.rear.src,'physical-rear');assert.equal(presented.images.front.src,'bezel');
 const opened=rackDisplayModel({id:'huawei-ne40e-x8a',images:{front:{src:'cover'}},interfaceImage:{src:'open-card-view'}});assert.equal(opened.images.front.src,'open-card-view');
-const css=fs.readFileSync('web/datacenter.css','utf8');assert(css.includes('.walking #deviceLibrary:not([hidden])'));assert(html.includes('id="walkLibrary"'));assert(css.includes('NotoSansThai.ttf'));assert(fs.readFileSync('src/datacenter/scene.js','utf8').includes('mats.glassWall=wall'));
+const css=fs.readFileSync('web/datacenter.css','utf8');assert(css.includes('.walking #deviceLibrary:not([hidden])'));assert(html.includes('id="walkLibrary"'));assert(css.includes('NotoSansThai.ttf'));assert(fs.readFileSync('src/datacenter/hall-finishes.js','utf8').includes('glass=mats.glassWall='));
 console.log('PASS Interface-facing rack orientation preserves real face labels; open-card presentation overlay, walk Library, Thai font and transparent wall configuration.');
 
 // Asset metadata survives storage, validation and Simulator/Bayface round trips.
