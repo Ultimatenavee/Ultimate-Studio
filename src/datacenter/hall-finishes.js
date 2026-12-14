@@ -89,6 +89,12 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
  const loader=new T.TextureLoader(loadingManager);
  const load=(file,repeatX=1,repeatY=1)=>{
   const tex=loader.load('assets/datacenter/'+file,invalidate);
+  // Keep a neutral roughness / flat normal until the asynchronous image is available.
+  if(!tex.image){
+   const tile=document.createElement('canvas');tile.width=tile.height=2;
+   const c=tile.getContext('2d');c.fillStyle=file.includes('normal')?'#8080ff':'#82c69a';
+   c.fillRect(0,0,2,2);tex.image=tile;tex.needsUpdate=true;
+  }
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(repeatX,repeatY);tex.anisotropy=4;
   textures.push(tex);return tex;
  };

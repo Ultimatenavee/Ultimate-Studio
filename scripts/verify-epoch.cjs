@@ -11,13 +11,24 @@ fs.mkdirSync(dir,{recursive:true});
   p.on('console',e=>{if(e.type()==='error'){errors.push(e.text());console.log(e.text().slice(0,450))}});
   p.on('request',r=>{if(/\/assets\/(ayothaya|sirin|ragnarok)/i.test(r.url()))old.push(r.url())});
   const base=process.env.UTS_TEST_URL||'http://127.0.0.1:8080/';
+  let unfreeze,assetHeld=false;
+  const pause=new Promise(resolve=>{unfreeze=resolve});
+  if(process.argv.includes('--delay'))await p.route('**/assets/datacenter/floor-normal.webp*',async route=>{
+   assetHeld=true;await pause;await route.continue();
+  });
   await p.goto(base+'?debug=dc',{waitUntil:'domcontentloaded',timeout:60000});
   await p.waitForFunction(()=>window.__UTS_WORLD__||document.getElementById('loadStatus')?.textContent.includes('ไม่สำเร็จ'),null,{timeout:60000});
   const shot=async phase=>{await p.waitForTimeout(350);await p.screenshot({path:dir+'/'+name+'-'+phase+'.jpg',quality:91})};
+  if(process.argv.includes('--delay')){
+   assert(assetHeld);
+   assert.equal(await p.evaluate(()=>document.getElementById('fallback').hidden),true);
+   unfreeze();await p.evaluate(()=>window.__UTS_WORLD__.assetsReady(3500));
+  }
   await shot('start');
   console.log(name,await p.evaluate(()=>window.__UTS_WORLD__?.currentArea()||document.getElementById('loadStatus')?.textContent));
   assert.equal(await p.evaluate(()=>window.__UTS_WORLD__?.currentArea()),'datacenter');
-  if(await p.locator('#epochToggle').count()){
+  assert.equal(await p.locator('#epochToggle').count(),1);
+  {
    await p.click('#epochToggle',{timeout:5000});
    if(name==='pc'){await p.waitForTimeout(2400);await shot('hole')}
    await p.waitForFunction(()=>document.getElementById('epochToggle').getAttribute('aria-pressed')==='true'&&!document.getElementById('epochToggle').disabled);

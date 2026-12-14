@@ -41,7 +41,20 @@ export async function createScene(host,opts){
  loadingManager.onProgress=(_url,loaded,total)=>{assetsLoaded=loaded;assetsTotal=total;assetProgress()};
  loadingManager.onError=()=>{assetFailures++;assetProgress()};
  loadingManager.onLoad=()=>{for(const done of assetWaiters.splice(0))done();};
- function assetsReady(){return assetsLoaded>=assetsTotal?Promise.resolve():new Promise(resolve=>assetWaiters.push(resolve));}
+ function assetsReady(maxWait=0){
+  if(assetsLoaded>=assetsTotal)return Promise.resolve();
+  return new Promise(resolve=>{
+   let timer;
+   const done=()=>{
+    if(timer!==undefined)clearTimeout(timer);
+    const idx=assetWaiters.indexOf(done);
+    if(idx>=0)assetWaiters.splice(idx,1);
+    resolve();
+   };
+   assetWaiters.push(done);
+   if(maxWait>0)timer=setTimeout(done,maxWait);
+  });
+ }
 
  let areaOverview=null,campusOverviewMode=false,museumFullOverview=false,museum=null,museumPromise=null,navBounds=campusBounds(),navSpeed=1,adaptiveQuality=false,frameAverage=16,perfStart=0,perfFrames=0,slowWindows=0,velocity={x:0,z:0},tour=null,zoneId='datacenter',transition=null,nearbyId='',lastMuseumTick=0;
  const mobile=matchMedia('(max-width: 800px)').matches;
