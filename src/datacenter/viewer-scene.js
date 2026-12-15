@@ -1,3 +1,4 @@
+import {createRenderer} from './renderer-init.js';
 import {viewerFPS} from './fps.js';
 import {pixelRatioBudget} from './render-budget.js';
 import * as T from 'three';
@@ -7,7 +8,7 @@ import {createDeviceModel} from './device-model.js';
 import {interfaceSide,rackRotation,rackDisplayModel} from './device-orientation.js';
 import {fitDeviceCamera} from './viewer-fit.js';
 export function createViewerScene(host,{model,boards,x4,dwdm,units=42,items=[],models=[],onPick=()=>{},onLanding=()=>{},rack=false}={}){
- const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=rack?1.15:.9;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.append(renderer.domElement);
+ const {renderer,reduced}=createRenderer(options=>new T.WebGLRenderer(options),{antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,reduced?1:1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=rack?1.15:.9;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.append(renderer.domElement);
  const scene=new T.Scene();
  let studio;
  if(rack)scene.background=new T.Color('#e4e9ed');

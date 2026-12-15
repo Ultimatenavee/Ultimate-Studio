@@ -1,0 +1,69 @@
+// Render the same rack elevations and details as the printable report.
+// The project editor owns the data. Changing this view never saves a project.
+export function rackFallback({host,racks,editor,select,selected,exportRack}){
+ const root=document.createElement('section');
+ root.id='rack2d';
+ root.innerHTML=`<div class="flat-head"><div><small>DATACENTER / 2D</small>
+  <h2>มุมมองตู้ Rack</h2></div><button type="button" data-retry>ลองเปิด 3D อีกครั้ง</button></div>
+  <p role="status" data-reason></p>
+  <div class="flat-actions">
+   <select aria-label="เลือกตู้ Rack"></select>
+   <button type="button" data-project>โปรเจกต์</button>
+   <button type="button" data-patch="boards">การ์ด / DWDM</button>
+   <button type="button" data-patch="connect">เดินสาย</button>
+   <button type="button" data-export>ส่งออก / Bayface ↗</button>
+  </div>
+  <p data-feedback role="alert"></p>
+  <div class="flat-body"><div data-drawing></div><div data-list></div></div>`;
+ const find=q=>root.querySelector(q),picker=find('select'),drawing=find('[data-drawing]'),list=find('[data-list]'),feedback=find('[data-feedback]');
+ const project=find('[data-project]');
+ project.hidden=!editor.projects;
+ project.onclick=()=>editor.projects?.open();
+ find('[data-export]').onclick=exportRack;
+ for(const button of root.querySelectorAll('[data-patch]'))button.onclick=async()=>{
+  try{
+   const {openPatchStudio}=await import('./patch-ui.js');
+   if(root.isConnected)openPatchStudio({editor,selected:selected(),initialTab:button.dataset.patch});
+  }catch(e){feedback.textContent='เปิดเครื่องมือไม่ได้ · '+e.message}
+ };
+ picker.onchange=()=>select(+picker.value,false);
+ let revision=0;
+ function row(title,lines){
+  const el=document.createElement('details'),heading=document.createElement('summary');
+  heading.textContent=title;el.append(heading);
+  for(const line of lines){const p=document.createElement('p');p.textContent=line;el.append(p)}
+  list.append(el);
+ }
+ async function refresh(){
+  if(!root.isConnected)return;
+  const n=++revision;
+  const i=Math.min(selected(),racks.length-1),rack=racks[i];
+  picker.replaceChildren(...racks.map((r,index)=>new Option(r.name+' · '+(r.units||42)+'U',index,false,index===i)));
+  for(const control of root.querySelectorAll('select,[data-patch],[data-export]'))control.disabled=!rack;
+  drawing.replaceChildren();list.replaceChildren();feedback.textContent='';
+  if(!rack){feedback.textContent='เปิดโปรเจกต์ที่มีตู้ Rack เพื่อดูอุปกรณ์';return}
+  try{
+   const {sheetData,drawElevation}=await import('./rack-sheet.js');
+   if(n!==revision)return;
+   const {equipment,wiring}=sheetData(racks,rack);
+   const h=document.createElement('h3');
+   h.textContent=equipment.length+' อุปกรณ์ · '+wiring.length+' สาย';
+   list.append(h);
+   for(const item of [...equipment,...wiring])row(item.title,item.lines);
+   const canvas=document.createElement('canvas');
+   canvas.setAttribute('aria-label','ภาพด้านพอร์ตของ '+rack.name);
+   await drawElevation(canvas,equipment,rack.units||42);
+   if(n===revision)drawing.append(canvas);
+  }catch(e){if(n===revision)feedback.textContent='แสดงภาพตู้ไม่ได้ · '+e.message}
+ }
+ return {
+  open(reason,retry){
+   find('[data-reason]').textContent=reason+' ลองปิดแท็บ 3D ที่ไม่ได้ใช้ หรือตรวจการเร่งกราฟิกในเบราว์เซอร์';
+   find('[data-retry]').onclick=retry;
+   host.append(root);refresh();
+  },
+  active:()=>root.isConnected,
+  refresh,
+  close(){revision++;root.remove()}
+ };
+}

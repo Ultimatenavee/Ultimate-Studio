@@ -76,6 +76,14 @@ export function sheetData(racks,rack){
  return {load,equipment,wiring};
 }
 
+export async function drawElevation(canvas,items,units){
+ const step=Math.min(29,1164/units);
+ canvas.width=Math.ceil(108+step*10.35);canvas.height=Math.ceil(20+units*step);
+ const ctx=canvas.getContext('2d');
+ ctx.translate(0,-285);
+ await picture(ctx,items,units);
+}
+
 async function picture(ctx,items,units){
  const step=Math.min(29,1164/units),width=step*10.35,left=96,top=295;
  const cache=new Map();

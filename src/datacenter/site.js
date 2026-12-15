@@ -86,13 +86,16 @@ export async function createScene(host,opts){
    return true;
   }finally{busy=false;}
  }
- interior=await createInterior(indoorHost,{...opts,indoorOnly:true,eyeHeight:1.5,stopAtPortal:portal,onStride:sound.stride,onSeason:sound.season,
+ try{interior=await createInterior(indoorHost,{...opts,indoorOnly:true,eyeHeight:1.5,stopAtPortal:portal,onStride:sound.stride,onSeason:sound.season,
   onPosition(x,z,yaw){
    opts.onPosition?.(x,z,yaw);walkTools?.position(x,z,yaw);
    if(!busy&&portal(x,z))travel(area==='museum'?'datacenter':'museum',true);
   },
   onWalk(value){if(!value)setSit(false);sitButton.hidden=!value;opts.onWalk?.(value);walkTools?.refresh();}
- });
+ })}catch(error){
+  postureInput.abort();tools.remove();sitButton.remove();indoorHost.remove();
+  throw error;
+ }
  const ensureHall=()=>{if(area!=='datacenter')switchRoom('datacenter');};
  const api=new Proxy({
   currentArea:()=>area,soundStats:sound.stats,mapView:()=>roomMap(area,interior.mapObstacles?.()),
@@ -119,7 +122,7 @@ export async function createScene(host,opts){
    await interior.restore(v.interior||v);if(v.year&&v.year!==interior.year())await changeYear(v.year,true);
    setSit(v.sitting&&interior.isWalking());announce();
   },
-  dispose(){tools.remove();postureInput.abort();walkTools?.dispose();interior.dispose();indoorHost.remove();sitButton.remove();}
+  dispose(){tools.remove();postureInput.abort();walkTools?.dispose();indoorHost.remove();sitButton.remove();interior.dispose();}
  },{get(target,key){return key in target?target[key]:interior[key];}});
  walkTools=createWalkTools({host,getScene:()=>api});
  interior.setActive(true);announce();

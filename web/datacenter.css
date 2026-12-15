@@ -212,3 +212,32 @@ body.immersive-active{overflow:hidden;overscroll-behavior:none}
 @media(max-width:600px){.drone-active #viewport .ayothaya-sky-toggle{top:auto;bottom:150px;right:10px}}
 
 .drone-panel button{min-height:40px}
+
+/* Rack elevation stays usable if a GPU context is unavailable. */
+#rack2d{position:absolute;inset:0;z-index:42;background:#f3f8fb;color:#163448;padding:clamp(12px,2.4vw,32px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:left;line-height:1.5}
+#rack2d>*{max-width:960px;margin:0 auto}
+#rack2d .flat-head,#rack2d .flat-actions{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#rack2d .flat-head small{letter-spacing:2px;font-size:11px;color:#00786f;font-weight:750}
+#rack2d h2{font-size:clamp(19px,2vw,26px);margin:0}
+#rack2d [data-reason]{padding:6px 0 14px;font-size:14px;color:#47657b}
+#rack2d button,#rack2d select{font:inherit;font-size:14px;font-weight:600;min-height:42px;max-width:100%;margin:0;padding:8px 13px;border-radius:8px;border:1px solid #b5cbd7;color:#143d54;background:white;cursor:pointer}
+#rack2d button:hover{background:#dfeff5}
+#rack2d [data-export]{background:#106aa1;color:white;border-color:#106aa1}
+#rack2d button:disabled{opacity:.55;cursor:default}
+#rack2d select{min-width:0;flex:1 1 190px}
+#rack2d [data-feedback]:not(:empty){padding:10px 0;color:#a63b23}
+#rack2d .flat-body{display:grid;grid-template-columns:minmax(120px,31%) 1fr;align-items:start;gap:clamp(12px,3vw,32px);margin-top:16px}
+#rack2d canvas{width:100%;height:auto;display:block}
+#rack2d [data-list]{min-width:0;overflow-wrap:anywhere;font-size:14px}
+#rack2d h3{font-size:16px;margin:0 0 8px}
+#rack2d details{border:1px solid #d5e2ec;background:white;border-radius:9px;margin-bottom:6px;padding:10px 12px}
+#rack2d summary{font-weight:650;cursor:pointer}
+#rack2d details p{margin:6px 0;color:#34596e}
+@media(max-width:640px){
+ #rack2d .flat-actions{gap:5px}
+ #rack2d button,#rack2d select{font-size:13px;padding:7px 9px}
+ #rack2d .flat-actions button{flex:1 1 45%}
+ #rack2d select{flex-basis:100%}
+ #rack2d .flat-body{grid-template-columns:30% minmax(0,1fr);gap:8px}
+ #rack2d details{padding:9px;font-size:13px}
+}

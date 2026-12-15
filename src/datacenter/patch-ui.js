@@ -33,7 +33,7 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
  let map,list,editing,selectedPE=initialDevice,tab;
  const tell=(s,bad=false)=>{status.textContent=s;status.classList.toggle('fault',bad)};
  const empty=text=>{article.innerHTML='<section class="patch-empty"><h3>'+esc(text)+'</h3><p>เลือกอุปกรณ์จาก Library แล้วติดตั้งลงในตู้ก่อน</p><button id="patchLibrary" class="action">เปิด Device Library</button></section>';
-  $('patchLibrary').onclick=()=>{dlg.close();document.getElementById(scene.isWalking()?'walkLibrary':'toggleLibrary').click()};
+  $('patchLibrary').onclick=()=>{dlg.close();document.getElementById(scene?.isWalking()?'walkLibrary':'toggleLibrary').click()};
  };
  async function save(mutate,message,show){
   if(dlg.hasAttribute('aria-busy'))return;
@@ -113,7 +113,7 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
    $('wireSave').disabled=true;$('wireRate').innerHTML='';box.textContent='';
    if(!a.port||!b.port){tell('ไม่มีช่องว่างในเครื่องที่เลือก',true);return}
    const A=resolveEnd(map,a),B=resolveEnd(map,b),speeds=compatible(A.port,B.port,$('wireMedium').value);
-   suggested=scene.suggestDuct?.(A,B)||'left';
+   suggested=scene?.suggestDuct?.(A,B)||'left';
    $('wirePath').options[0].textContent='อัตโนมัติ · '+(suggested==='right'?'ขวา':'ซ้าย');
    $('wireRate').innerHTML=speeds.map(v=>option(v,rate(v),String(v)===prev)).join('');
    box.style.borderColor=$('wireColor').value;
@@ -260,15 +260,15 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
  }
  function register(){
   const rows=list.map(l=>{
-   const a=describe(resolveEnd(map,l.a)),b=describe(resolveEnd(map,l.b)),length=scene.routeLength(l.id);
+   const a=describe(resolveEnd(map,l.a)),b=describe(resolveEnd(map,l.b)),length=scene?.routeLength(l.id);
    return [l.label,a,b,media[l.medium].name,rate(l.speed),l.color,length?.toFixed(2),l.slack,length?(length+l.slack).toFixed(2):'',opticName(l.optics?.a),opticName(l.optics?.b),l.optics?.distance??'',l.optics?.fec==='rs'?'RS-FEC':'',l.optics?.lossAB??'',l.optics?.lossBA??''];
   });
   article.innerHTML=`<div class="patch-actions"><b>${list.length} สาย · ${2*list.length} ป้าย</b><button id="printLabels" ${list.length?'':'disabled'}>พิมพ์ป้าย A / B</button><button id="wireCsv" ${list.length?'':'disabled'}>CSV ↓</button></div>
   ${rows.map(([id,a,b,type,speed,color,,slack,total,ma,mb,reach,fec,ab,ba],i)=>`<section class="patch-entry" style="border-color:${esc(color)}">
-    <b>${esc(id)}</b> · ${type} · ${speed} · ≈ ${total} ม. รวมเผื่อ ${slack} ม.
+    <b>${esc(id)}</b> · ${type} · ${speed} · ${total?'≈ '+total+' ม. รวมเผื่อ ':'ยังไม่มีระยะทาง 3D · เผื่อ '}${slack} ม.
     <div>A · ${esc(a)}</div><div>B · ${esc(b)}</div>
     ${ma?'<div>'+esc(ma)+' ↔ '+esc(mb)+' · '+esc(reach)+' m'+(fec?' · RS-FEC'+(ab!==''?' · A → B '+esc(ab)+' dB / B → A '+esc(ba)+' dB':''):'')+'</div>':''}
-    <button data-zoom="${i}">ดูที่ตู้ A</button><button data-edit="${i}">แก้ไข</button><button data-delete="${i}">ถอดสาย</button></section>`).join('')||'<p>เลือก “ต่อสาย” เพื่อเพิ่มสายเส้นแรก</p>'}
+    <button data-zoom="${i}" ${scene?'':'hidden'}>ดูที่ตู้ A</button><button data-edit="${i}">แก้ไข</button><button data-delete="${i}">ถอดสาย</button></section>`).join('')||'<p>เลือก “ต่อสาย” เพื่อเพิ่มสายเส้นแรก</p>'}
     <p>ความยาวตามเส้นทางจำลองและระยะเผื่อ วัดจริงก่อนตัดสาย ตรวจรัศมีโค้งตามสเปกสายแต่ละชนิด</p>`;
   article.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{const a=resolveEnd(map,list[+b.dataset.zoom].a);dlg.close();scene.select(a.ri);scene.view('front')});
   article.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editing=list[+b.dataset.edit];render('connect')});

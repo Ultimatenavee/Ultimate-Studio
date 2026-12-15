@@ -1,3 +1,4 @@
+import {createRenderer} from './renderer-init.js';
 import {rackSpace} from './rack-space.js';
 import {patchLoom} from './patch-loom.js';
 import {stationPool} from './future-city.js';
@@ -61,8 +62,9 @@ export async function createScene(host,opts){
 
  let areaOverview=null,campusOverviewMode=false,museumFullOverview=false,museum=null,museumPromise=null,navBounds=campusBounds(),navSpeed=1,adaptiveQuality=false,frameAverage=16,perfStart=0,perfFrames=0,slowWindows=0,velocity={x:0,z:0},tour=null,zoneId='datacenter',transition=null,nearbyId='',lastMuseumTick=0;
  const mobile=matchMedia('(max-width: 800px)').matches;
- const renderer=new T.WebGLRenderer({antialias:true,powerPreference:mobile?'low-power':'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;
+ const {renderer,reduced}=createRenderer(options=>new T.WebGLRenderer(options),{antialias:true,powerPreference:mobile?'low-power':'high-performance'});
+ if(reduced)opts.onReducedGraphics?.();
+ renderer.setPixelRatio(Math.min(devicePixelRatio,reduced?1:mobile?1.25:1.6));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;
  renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.append(renderer.domElement);
  const scene=new T.Scene();scene.background=new T.Color('#24303c');scene.fog=new T.Fog('#344353',27,65);
  const environment=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer),envTarget=pmrem.fromScene(environment,.04);scene.environment=envTarget.texture;scene.environmentIntensity=.55;environment.dispose();pmrem.dispose();
