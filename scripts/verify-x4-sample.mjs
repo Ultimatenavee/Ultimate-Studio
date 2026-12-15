@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {panelLayout} from '../src/datacenter/pe-panels.js';
 import {X4} from '../src/datacenter/pe-boards.js';
 import {interfaces,changeBoards,validatePlan} from '../src/datacenter/patch-plan.js';
 import {fromBayface,toBayface} from '../src/datacenter/rack-placement.js';
@@ -70,28 +71,61 @@ assert.equal(sheetData(both,second).wiring.length,20);
 console.log('PASS X4 occupancy only, Bayface round-trip, atomic linked-slot protection, 20 cross-rack routes and incoming register');
 
 // Treat the two halves as independent interfaces even when a fixed LPU is adjacent.
-for(const plan of [X4.snapshot(),X4.snapshot({inventory:'display-device-v1'}),{boards:[X4.lpu,X4.lpu,X4.lpu,'',X4.mpu,X4.mpu],x4:X4.reference}]){
+for(const plan of [X4.snapshot(),X4.snapshot({inventory:'display-device-v1'}),{boards:[X4.lpu,X4.lpu,X4.lpu,'',X4.mpu,X4.mpu],x4:{...X4.reference,version:X4.versions[7]}}]){
  const x={...structuredClone(a),...plan},y={...structuredClone(x),id:'Y',u:1};
  delete x.patchLeads;delete y.patchLeads;
  const racks=[{...rack,items:[x,y]}];
  const set=(i,j,t)=>changeBoards(racks,models,x.id,X4.changePic(x.boards,x.x4,i,j,t));
  if(plan.x4.sfu)assert.throws(()=>set(0,0,X4.ten));
+ assert.throws(()=>set(3,1,X4.ten),/LPUF/);
+ const parent=X4.carriers[0];
+ for(const item of [x,y])changeBoards(racks,models,item.id,X4.installCarrier(item.boards,item.x4,3,parent.key));
+ assert.equal(interfaces(model,x).filter(p=>p.slot===4).length,0);
  set(3,1,X4.ten);
- assert.equal(x.boards[3],'FLEX-0-T');
+ assert.equal(x.boards[3],'LPF-03050LCT-0-T');
  assert.equal(interfaces(model,x).filter(p=>p.slot===4&&p.speeds.join()==='10000').length,36);
  changeBoards(racks,models,'Y',X4.changePic(y.boards,y.x4,3,1,X4.ten));
  x.patchLeads=[{...sample.patchLeads[0],speed:10000,a:{device:x.id,port:'pic-4-1-36'},b:{device:'Y',port:'pic-4-1-1'}}];
  set(3,0,X4.hundred);validatePlan(racks,models);
- assert.equal(x.boards[3],'FLEX-H-T');
+ assert.equal(x.boards[3],'LPF-03050LCT-H-T');
  const before=structuredClone(racks);
+ const swapped=x.boards.slice();swapped[3]='LPF-03050LCU-H-T';
+ assert.throws(()=>changeBoards(racks,models,x.id,swapped),/PIC link/);
  assert.throws(()=>set(3,1,''),/PIC link/);assert.deepEqual(racks,before);
  const file=globalThis.NOAH_BAYFACE_MODEL.validate(toBayface(racks,'PIC',models),new Set(models.map(m=>m.id)));
  const round=fromBayface(file,models);
  validatePlan(round,models);assert.deepEqual(interfaces(model,round[0].items[0]),interfaces(model,x));
  assert.match(sheetData(racks,racks[0]).equipment.map(e=>e.lines.join()).join(),/4\/1 · LAN_WAN_36x10GF_CARD/);
  set(3,0,'');validatePlan(racks,models);
- assert.equal(x.boards[3],'FLEX-0-T');
+ assert.equal(x.boards[3],'LPF-03050LCT-0-T');
  assert.throws(()=>set(3,1,X4.hundred));assert.throws(()=>set(4,0,X4.ten));
 }
 assert(X4.issue(X4.reference,'FLEX-H-T'));
 console.log('PASS independent X4 PICs, 10G only, fixed boards, legacy draft, linked sibling, Bayface, rack sheet');
+// Check all three known parent orders against every audited SFU and release.
+for(const c of X4.carriers){
+ const base=Array(6).fill('');
+ for(const f of X4.fabrics)for(const version of X4.versions){
+  const config={sfu:f.bom,version};
+  const reason=X4.issue(config)||X4.issue(config,c.key);
+  const insert=()=>X4.installCarrier(base,config,0,c.key);
+  if(reason){assert.throws(insert);continue}
+  const empty=insert();
+  assert.equal(panelLayout(X4.model,0,empty[0]).cages.length,0);
+  assert.equal(X4.carrier(empty[0]),c);assert.deepEqual(X4.parts(empty[0]),['','']);
+  const fit=X4.changePic(empty,config,0,0,X4.ten);
+  assert.deepEqual(X4.changePic(fit,config,0,0,''),empty);
+  assert.throws(()=>X4.installCarrier(fit,config,0,c.key));
+  assert.throws(()=>X4.changePic(empty,config,0,0,'FLEXE_VIRTUAL_CARD'));
+  assert.throws(()=>X4.validate(fit,X4.reference));
+ }
+}
+const oldPlan=X4.snapshot(),oldSample=structuredClone(oldPlan);
+assert.throws(()=>X4.changePic(oldPlan.boards,oldPlan.x4,2,1,X4.ten),/LPUF/);
+const mapped=X4.installCarrier(oldPlan.boards,oldPlan.x4,2,X4.carriers[1].key);
+assert.deepEqual(X4.picRows(mapped),X4.picRows(oldPlan.boards));
+assert.deepEqual(oldPlan,oldSample);
+assert.throws(()=>X4.installCarrier(oldPlan.boards,oldPlan.x4,4,X4.carriers[0].key));
+assert.throws(()=>X4.installCarrier(oldPlan.boards,oldPlan.x4,3,'X4-03050NKB'));
+assert.throws(()=>X4.validate(['LPF-03050LCT-Z-H','','','','',''],{...X4.reference,version:X4.versions[9]}));
+console.log('PASS explicit LPUF before PIC, empty carrier retained, legacy diagrams preserved, SFU and VRP guards');

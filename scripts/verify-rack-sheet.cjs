@@ -81,17 +81,23 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
    }
    if(id==='X4'){
     assert.equal(await p.locator('[data-plug-card]:visible').count(),0);
+    await p.click('button[data-lpuf-slot="3"]');
+    assert.equal(await p.getAttribute('[data-lpuf-slot="3"]','aria-pressed'),'true');
+    assert.equal(await p.locator('[data-add-pic]').count(),0);
+    await p.click('[data-install-lpuf="X4-03050LCU"]');
+    assert.equal(await p.inputValue('[data-slot="3"]'),'LPF-03050LCU-H-0');
     await p.click('[data-add-pic="LAN_WAN_36x10GF_CARD"]');
     await p.click('[data-pic-cell="3/1"]');
-    assert.equal(await p.inputValue('[data-slot="3"]'),'FLEX-H-T');
+    assert.equal(await p.inputValue('[data-slot="3"]'),'LPF-03050LCU-H-T');
     assert.match(await p.innerText('[data-pic-summary]'),/123 พอร์ต/);
     await p.click('[data-save]');
-    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).boards[2]==='FLEX-H-T',index);
+    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).boards[2]==='LPF-03050LCU-H-T',index);
     await p.waitForSelector('#patchStudio:not([aria-busy])');
     await p.click('[data-pic-cell="3/1"]');
     await shot('pic');
     if(touch)await p.tap('[data-remove-pic]');else await p.keyboard.press('Delete');
-    assert.equal(await p.inputValue('[data-slot="3"]'),'LPU-3');
+    assert.equal(await p.inputValue('[data-slot="3"]'),'LPF-03050LCU-H-0');
+    await p.click('#pePreset');
     await p.click('[data-save]');
     await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).boards[2]==='LPU-3',index);
     await p.waitForSelector('#patchStudio:not([aria-busy])');
@@ -102,14 +108,15 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
     assert.equal(await p.locator('[data-x4-version],[data-x4-sfu]').count(),0);
     await unplug();
     assert.equal((await state()).items.find(i=>i.id===index).boards[0],'LPU-1');
-    assert.equal(await p.locator('[data-plug-card]:visible').count(),1);
+    assert.equal(await p.locator('[data-plug-card]:visible').count(),0);
     assert.match(await p.innerText('[data-pic-summary]'),/46 พอร์ต/);
     await p.click('[data-save]');
     await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).x4.inventory==='display-pic-plan-v1',index);
     await slot.waitFor();assert.equal(await p.inputValue('[data-slot="1"]'),'');
     await shot('removed');
    }
-   if(!touch&&id==='M8'){
+   if(id==='X4')await p.click('#pePreset');
+   else if(!touch&&id==='M8'){
     await p.locator('[data-plug]').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await card.dragTo(slot);
    }

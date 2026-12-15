@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import {X4,cards,plateFile} from '../src/datacenter/pe-boards.js';
 // Shared drawing coordinates with the 3D cage and cable anchor generator.
 const plan=X4.snapshot();
-for(const [i,id] of [...plan.boards.slice(0,3),...Object.keys(X4.flex)].entries()){
+for(const [i,id] of [...plan.boards.slice(0,3),...Object.keys(X4.flex).filter(k=>!X4.carrier(k)||k==='LPF-03050LCT-0-0')].entries()){
  const parts=X4.parts(id);
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 112" width="2000" height="224" preserveAspectRatio="none">
  <defs>

@@ -109,8 +109,11 @@ for(const key of [...picPlan.boards.slice(0,3),...Object.keys(X4.flex)]){
    u:p.pic*.5+.038+((Math.floor(j/rows)+.5)/(p.count/rows))*.424,
    v:.21+((j%rows+.5)/rows)*.74};
  }));
+ const parent=X4.carrier(key);
+ if(parent)bom[key]=parent.bom;
  cards[key]={inventory:true,pic:true,ports,count:ports.length,url:X4.picReference,
-  label:parts.map(p=>(X4.isFlex(key)?'PIC ':key.slice(-1)+'/')+p.pic+' · '+p.count+' × '+p.gb+'G').join(' / ')};
+  model:parent?.model,
+  label:(parent?parent.name+' · '+(ports.length?'':'ไม่มี PIC'):'')+parts.map(p=>(X4.isFlex(key)?'PIC ':key.slice(-1)+'/')+p.pic+' · '+p.count+' × '+p.gb+'G').join(' / ')};
 }
 export const displayCode=sku=>cards[sku]?.model||sku.replace(/-(40|50)$/,'');
 // Face locations measured against the supplied catalog artwork. Coordinates are
@@ -162,6 +165,7 @@ export function socketPosition(model,index,k,count,sku){
 }
 export const legacyBoard=(id,sku)=>id==='huawei-ne8000-m14'&&sku==='CR8DIPU480C1';
 export function plateFile(sku){
+ if(X4.isFlex(sku))return 'assets/datacenter/pe/'+X4.face(sku)+'.svg';
  if(cards[sku]?.inventory)return 'assets/datacenter/pe/'+sku+'.svg';
  if(sku===X4.lpu)return 'assets/datacenter/pe/x4-20x100.svg';
  if(sku?.startsWith('X4-')&&cards[sku]?.layout)return 'assets/datacenter/pe/x4-'+cards[sku].layout+'.svg';

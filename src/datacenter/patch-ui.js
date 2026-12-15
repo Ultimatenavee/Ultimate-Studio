@@ -203,9 +203,10 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
      for(const o of [...s.options])if(!o.selected&&X4.isFlex(o.value))o.remove();
     });
     update();tell(message+' · กดบันทึกการ์ดเพื่อยืนยัน');
-   },tell);
+   },tell,item.id);
    if(item.model===X4.model)article.querySelector('[data-pic-header]').innerHTML=picSummary(boards,x4);
    if(observed){
+    for(const s of selectors)for(const o of s.options)if(X4.parts(o.value))o.disabled=!o.selected;
     article.querySelector('[data-inventory-preview]').innerHTML=mObserved?mPanel(item.model,boards):x4Panel({...item,boards,x4});
    }else if(item.model===X4.model){
     renderX4Choices(article);

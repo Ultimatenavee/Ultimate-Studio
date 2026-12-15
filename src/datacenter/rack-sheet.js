@@ -46,6 +46,10 @@ export function sheetData(racks,rack){
     if(i.boards?.some(X4.isFlex))lines.push(...X4.picRows(i.boards).map(X4.picLabel),'PIC จำลอง · ยังไม่ยืนยันแผงแม่, SFU, VRP และ RTU');
    }
   }
+  if(X4.isObserved(i.x4))i.boards?.forEach((sku,n)=>{
+   const c=X4.carrier(sku);
+   if(c)lines.push('Slot '+(n+1)+' · '+c.name+' · '+c.model+' · '+c.bom+' · แบบร่าง');
+  });
   if(i.mPic)lines.push(...Mpic.describe(i.model,i.boards));
   if(!X4.isObserved(i.x4))i.boards?.forEach((sku,n)=>{
    if(i.mPic&&Object.hasOwn(Mpic.types,sku))return;

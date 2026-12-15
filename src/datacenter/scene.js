@@ -244,14 +244,15 @@ for(let u=1;u<=units;u++){const tag=label(String(u),-.286,.19+(u-.5)*.04445,.63,
    return [(p.x+1)*boundsCache.width*.5,(1-p.y)*boundsCache.height*.5];
   };
  }
+ let openedRackOnTouch=false;
  function pick(clientX,clientY,center=false,touch=false){if(document.querySelector('dialog[open]'))return;if(placing){const hit=landing(clientX,clientY);if(hit)opts.onLanding?.(hit);return;}const b=renderer.domElement.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(center?new T.Vector2(0,0):new T.Vector2((clientX-b.left)/b.width*2-1,-(clientY-b.top)/b.height*2+1),camera);const aimed=museum?.aim(camera,center?centerAim:new T.Vector2((clientX-b.left)/b.width*2-1,-(clientY-b.top)/b.height*2+1),isWalking?3:Infinity);const rackHits=ray.intersectObjects(rackCandidates(),false),nearRack=rackHits[0],aimHit=aimed?ray.intersectObject(aimed.hit,false)[0]:null;if(!center&&opts.onCablePick&&interiorArea==='datacenter'){
   ray.far=isWalking?3:Infinity;
   const leads=loom.hit(ray,camera,b.height,rackHits,touch);
   if(leads.length){showLead(null);opts.onCablePick(leads.map(l=>l.id));return;}
  }if(aimed&&(!isWalking||aimHit&&interactionNear(aimHit))&&(!nearRack||aimHit&&aimHit.distance<nearRack.distance)){opts.onMuseumDevice?.(aimed.id);return;}const hits=ray.intersectObjects([...rackCandidates(),...(museum?.pickables||[])],false).filter(interactionNear);const exhibition=hits[0]?.object.userData;if(exhibition?.museumDeviceId){opts.onMuseumDevice?.(exhibition.museumDeviceId);return;}if(exhibition?.museumAction){opts.onMuseumAction?.(exhibition.museumAction);return;}if(!hits.length&&isWalking&&center){const near=museum?.nearest(camera.position,2.6);if(near){opts.onMuseumDevice?.(near.id);return;}}const closest=hits[0]?.object.userData.rack,hit=hits.find(h=>h.object.userData.rack===closest&&h.object.userData.u)||hits[0];if(hit&&opts.onToolPick?.(closest,hit.object.userData.u))return;
  if(hit&&interiorArea==='datacenter'&&racks[closest]&&hit.object.userData.u===undefined&&hit.point){
-  if(!layoutPose?.scrollRack||selected!==closest){
-   if(frontDevice(closest,undefined,false,hit.point.y))opts.onRackFront?.(closest);
+  if((layoutPose?.scrollRack&&selected===closest)||frontDevice(closest,undefined,false,hit.point.y)){
+   openedRackOnTouch=touch;opts.onRackFront?.(closest);
   }
   return;
  }
@@ -266,6 +267,12 @@ for(let u=1;u<=units;u++){const tag=label(String(u),-.286,.19+(u-.5)*.04445,.63,
  const heldPointers=new Set();let rotationIdleFor=0;
  const abort=new AbortController(),on=(target,event,fn,options={})=>target.addEventListener(event,(...args)=>{if(active)fn(...args);},{...options,signal:abort.signal});
  on(renderer.domElement,'pointerdown',e=>{heldPointers.add(e.pointerId);cancelTour();interruptPresentation();overviewMode=false;clickDown={x:e.clientX,y:e.clientY};if(e.button===0&&!placing&&!opts.editingHardware?.()&&!document.querySelector('dialog[open]')){const hit=installedAt(e.clientX,e.clientY,e.pointerType==='touch'),plane=hit&&landing(e.clientX,e.clientY);if(hit&&plane?.rack===hit.rack){deviceDrag={pointer:e.pointerId,rack:hit.rack,itemId:hit.item.id,u:hit.item.u,offset:plane.u-hit.item.u,x:e.clientX,y:e.clientY,orbit:orbit.enabled,active:false};orbit.enabled=false;renderer.domElement.setPointerCapture(e.pointerId);e.stopPropagation?.();return;}}if(isWalking&&!placing){lookDrag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)}},{capture:true});
+ // A touch opens the catalog on pointerup. Do not let the ensuing
+ // compatibility click activate the newly exposed device under that finger.
+ on(renderer.domElement,'touchend',e=>{
+  if(openedRackOnTouch&&e.cancelable)e.preventDefault();
+  openedRackOnTouch=false;
+ },{passive:false});
  on(renderer.domElement,'contextmenu',e=>{if(isWalking)e.preventDefault()});
  // Capture on the viewport so a HUD overlay cannot redirect Ctrl+wheel to browser zoom.
  on(window,'wheel',e=>{

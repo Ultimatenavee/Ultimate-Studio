@@ -137,7 +137,9 @@ export function changeBoards(racks,models,device,boards,profile,mPic){
  // A draft can remove then replace a PIC before Save. The new adapter
  // must never silently inherit a live link with the same diagram index.
  for(const p of X4.picRows(item.boards)){
-  if(X4.parts(boards?.[p.slot-1])?.[p.pic]!==p.type)
+  const parent=X4.carrier(item.boards[p.slot-1]);
+  const target=boards?.[p.slot-1];
+  if(X4.parts(target)?.[p.pic]!==p.type||parent&&X4.carrier(target)!==parent)
    for(let n=1;n<=p.count;n++)available.delete('pic-'+p.slot+'-'+p.pic+'-'+n);
  }
  const blocked=links(racks).filter(l=>[l.a,l.b].some(e=>e.device===device&&!available.has(e.port)));

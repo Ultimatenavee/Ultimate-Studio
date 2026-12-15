@@ -163,9 +163,9 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
   const picker=item.model===X4.model?'<div data-flex-picker></div>':'';
   const bindPics=()=>mountPicPicker(body,installed,item.x4,(next,message)=>{
    if(!saving&&unitID===item.id)change(next,message);
-  },tell);
+  },tell,item.id);
   if(X4.isObserved(item.x4)){
-   const available=X4.snapshot(item.x4).boards.filter((sku,i)=>sku&&!installed[i]);
+   const available=X4.snapshot(item.x4).boards.filter((sku,i)=>sku&&!installed[i]&&!X4.parts(sku));
    body.innerHTML=`<div class="dc-line"><b>${esc(title(u))}</b><button data-action="inspect">360°</button></div>
     ${picker}${picSummary(installed,item.x4)}
     <div class="dc-note">เลือกการ์ดแล้วกด Delete หรือถอดการ์ด · บันทึกทันที</div>
@@ -226,6 +226,7 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
  function resetCard(){held=null;picked=-1;tell('เลือกการ์ดเพื่อเริ่มวาง');updateSlots()}
  function hold(sku,from=-1){
   if(mode!=='pe'||!cards[sku])return;
+  if(X4.parts(sku))return tell('จัดการแผงแม่และ PIC ในส่วน LPUF ด้านบน');
   const item=map.get(unitID)?.item;
   const reason=item?.model===X4.model&&!X4.isObserved(item.x4)&&X4.issue(item.x4||X4.reference,sku);
   if(reason){tell(reason,true);return}
@@ -248,6 +249,10 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
   const item=map.get(unitID).item,f=frames[item.model];
   if(!held){
    picked=i;updateSlots();
+   if(item.model===X4.model&&i<4){
+    const button=body.querySelector('[data-lpuf-slot="'+(i+1)+'"]');
+    if(button&&!button.disabled){button.click();reveal(body.querySelector('[data-flex-picker]'))}
+   }
    tell(item.boards?.[i]?cards[item.boards[i]].label+' · กด Delete หรือถอดการ์ด':'ช่อง '+slotName(f,i)+' ว่าง · เลือกการ์ดที่จะใส่');return;
   }
   if(i<0||i>=slotCount(f))return;

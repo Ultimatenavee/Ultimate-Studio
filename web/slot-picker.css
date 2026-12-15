@@ -48,3 +48,8 @@ body :is(#dcDesigner,#patchStudio) [data-flex-picker] button.pic-target{border-c
 body :is(#dcDesigner,#patchStudio) [data-flex-picker] button:disabled{opacity:.65;cursor:default}
 body :is(#dcDesigner,#patchStudio) [data-flex-picker] button[hidden],body :is(#dcDesigner,#patchStudio) [data-flex-picker]:empty{display:none!important}
 body :is(#dcDesigner,#patchStudio) [data-flex-picker] [data-remove-pic]{background:#95362b!important}
+
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] .lpuf-flow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border-top:1px solid #41657a;padding-top:8px}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] a{color:#70e6db!important}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] [data-lpuf-blocked]{color:#ffdb9b!important}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] [data-remove-lpuf]{justify-content:center;min-height:32px}

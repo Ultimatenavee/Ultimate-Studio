@@ -11,7 +11,7 @@ export function panelLayout(id,i,sku){
  const cages=[],lamps=[],vents=[],levers=[];
  const ctrl=(x,y,kind,title,w,h)=>cages.push({x,y,kind,title,w,h,control:true});
  const led=(x,y,n,step,vertical=false)=>{for(let j=0;j<n;j++)lamps.push([x+(vertical?0:step*j),y+(vertical?step*j:0),j])};
- if(card?.placeholder)return {slot,holes,cages,lamps,vents,levers,tall};
+ if(card?.placeholder||card?.pic&&!card.count)return {slot,holes,cages,lamps,vents,levers,tall};
  if(card?.face&&!card.count){
   if(card.face==='4s')for(let j=0;j<4;j++)ctrl(.353+.145*j,.524,'sfp','POS',14,10);
   return {slot,holes,cages,lamps,vents,levers,tall};

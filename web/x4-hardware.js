@@ -165,30 +165,73 @@
  const isObserved=config=>hasPics(config)||config?.inventory===observed.inventory||config?.inventory===draft;
  const picReference='https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/f274014bf341427ba955064d5919b2fe/M2T1A669N992206662674575488/NetEngine%208000%20X%20Series%20Universal%20Service%20Router%20Datasheet.pdf#page=18';
  const hundred='ETH_5x100GB_CARD',ten='LAN_WAN_36x10GF_CARD';
- // A FLEX code encodes two independent diagram cells, never a vendor BOM.
+ // Legacy boards have known PIC positions but no carrier identity. Never
+ // infer a carrier BOM from density or silently assign one during import.
  const pairs={'LPU-1':[hundred,ten],'LPU-2':[ten,hundred],'LPU-3':[hundred,'']};
- const flex=Object.create(null);
- for(const a of ['0','T','H'])for(const b of ['0','T','H']){
-  if(a+b!=='00')flex['FLEX-'+a+'-'+b]=Object.freeze([a,b].map(c=>c==='T'?ten:c==='H'?hundred:''));
+ const picFamilies='https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/02d9fbd0807243b5b37d66759665d25a/M3T1A590N1069280707103375400/NetEngine%208000%20X%20Series%20Brochure.pdf#page=5';
+ // X Series brochure, Support Boards: these three families list both
+ // P1T formats. Datasheet p.18 identifies the board order names. A CLI
+ // label does not identify the exact PIC sales bundle, licence or RTU.
+ const carriers=Object.freeze([
+  ['03050LCT','LPUF-1T',[ten,hundred]],
+  ['03050LCU','LPUF-1T-E',[ten,hundred]],
+  ['03050LCV','LPUF-2T',[ten,hundred]]
+ ].map(([bom,name,types])=>{
+  const key='X4-'+bom;
+  return Object.freeze({key,bom,name,model:byKey.get(key).model,types:Object.freeze(types)});
+ }));
+ const flex=Object.create(null),parents=new Map();
+ const suffix=row=>row.map(t=>t===ten?'T':t===hundred?'H':'0').join('-');
+ for(const a of ['',ten,hundred])for(const b of ['',ten,hundred]){
+  const row=Object.freeze([a,b]);
+  if(a||b)flex['FLEX-'+suffix(row)]=row;
+  for(const c of carriers){
+   if(row.some(t=>t&&!c.types.includes(t)))continue;
+   const code='LPF-'+c.bom+'-'+suffix(row);
+   flex[code]=row;
+   parents.set(code,c);
+  }
  }
  Object.freeze(flex);
+ const carrier=code=>parents.get(code);
  const isFlex=code=>typeof code==='string'&&Object.hasOwn(flex,code);
+ const face=code=>'FLEX-'+suffix(flex[code]);
  function parts(code){
-  if(!code)return ['',''];
+  if(!code)return null;
   return isFlex(code)?flex[code]:Object.hasOwn(pairs,code)?pairs[code].slice():null;
  }
- function changePic(boards,config,i,j,type){
-  if(!Array.isArray(boards)||boards.length!==6||!Number.isInteger(i)||i<0||i>3||![0,1].includes(j)||!['',ten,hundred].includes(type))
-   throw Error('ตำแหน่งหรือประเภท PIC ไม่ถูกต้อง');
-  const old=parts(boards[i]);
-  if(!old||!!type===!!old[j])throw Error('ตรวจช่อง PIC ก่อนติดตั้งหรือถอด');
-  const row=old.slice(),out=boards.slice();
-  row[j]=type;
-  const match=hasPics(config)&&i<3&&pairs[picBoards[i]].every((t,n)=>row[n]===t);
-  out[i]=match?picBoards[i]:row.some(Boolean)?'FLEX-'+row.map(t=>t===ten?'T':t===hundred?'H':'0').join('-'):'';
-  const issue=planIssue(out,isObserved(config)?inventoryProfile(out,config):config||reference);
-  if(issue)throw Error(issue);
+ function carrierIssue(config,key){
+  if(!carriers.some(c=>c.key===key))return 'ยังไม่มีข้อมูลจับคู่ PIC สำหรับแผงแม่นี้';
+  return isObserved(config)?'':issue(config||reference,key);
+ }
+ function updateSlot(boards,config,i,code){
+  if(!Array.isArray(boards)||boards.length!==6||!Number.isInteger(i)||i<0||i>3)
+   throw Error('เลือกสล็อต LPU 1–4');
+  const out=boards.slice();out[i]=code;
+  const reason=planIssue(out,isObserved(config)?inventoryProfile(out,config):config||reference);
+  if(reason)throw Error(reason);
   return out;
+ }
+ function installCarrier(boards,config,i,key){
+  const reason=carrierIssue(config,key);
+  if(reason)throw Error(reason);
+  const before=boards?.[i],row=parts(before);
+  if(before&&(!row||carrier(before)))throw Error('มีแผงอยู่แล้ว · ถอดแผงเดิมก่อน');
+  const c=carriers.find(c=>c.key===key);
+  if(row?.some(t=>t&&!c.types.includes(t)))throw Error('PIC เดิมไม่ตรงกับ LPUF ที่เลือก');
+  return updateSlot(boards,config,i,'LPF-'+c.bom+'-'+(row?suffix(row):'0-0'));
+ }
+ function changePic(boards,config,i,j,type){
+  if(![0,1].includes(j)||!['',ten,hundred].includes(type))throw Error('ตำแหน่งหรือประเภท PIC ไม่ถูกต้อง');
+  const code=boards?.[i],parent=carrier(code),old=parts(code);
+  if(type&&!parent)throw Error('ติดตั้งหรือระบุรุ่น LPUF ก่อนเลือก PIC');
+  if(type&&!parent.types.includes(type))throw Error('PIC ไม่ตรงกับแผงแม่');
+  if(!old||!!type===!!old[j])throw Error('ตรวจช่อง PIC ก่อนติดตั้งหรือถอด');
+  const row=old.slice();row[j]=type;
+  // An empty identified carrier remains fitted. An unverified legacy
+  // drawing can be reduced or removed without inventing its identity.
+  const next=parent?'LPF-'+parent.bom+'-'+suffix(row):row.some(Boolean)?'FLEX-'+suffix(row):'';
+  return updateSlot(boards,config,i,next);
  }
  function picRows(boards){
   return (boards||[]).slice(0,4).flatMap((code,i)=>(parts(code)||[]).flatMap((type,pic)=>type?[{
@@ -225,7 +268,12 @@
   const problem=issue(config);if(problem)return problem;
   for(let i=0;i<slots.length;i++){
    const code=slots[i];
-   if(code===''||i<4&&isFlex(code))continue;
+   if(code==='')continue;
+   if(i<4&&isFlex(code)){
+    const parent=carrier(code);
+    if(parent){const problem=carrierIssue(config,parent.key);if(problem)return 'Slot '+(i+1)+' · '+problem}
+    continue;
+   }
    const record=byKey.get(code);
    if(!record||record.slots!==(i<4?'1-4':'5,6'))return 'X4 สล็อต '+(i+1)+' รับเฉพาะ '+(i<4?'LPU':'MPU')+' ที่มี BOM ในตาราง';
    const reason=issue(config,code);
@@ -237,5 +285,5 @@
   const problem=planIssue(boards,config);if(problem)throw Error(problem);
   return isObserved(config)?inventoryProfile(boards,config):{sfu:config.sfu,version:config.version};
  }
- globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved,inventoryProfile,inventoryLines,hasPics,flex,isFlex,parts,changePic,ten,hundred,picRows,picLabel,picReference});
+ globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved,inventoryProfile,inventoryLines,hasPics,carriers,carrier,carrierIssue,installCarrier,picFamilies,face,flex,isFlex,parts,changePic,ten,hundred,picRows,picLabel,picReference});
 })();

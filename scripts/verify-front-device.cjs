@@ -60,14 +60,31 @@ const viewport=mobile?{width:393,height:852}:tablet?{width:820,height:1180}:{wid
   const restored=await snap();
   assert(restored.walking);assert(Math.abs(restored.position[1]-before.position[1])<.005);
   assert(Math.abs(restored.rotation[0]-before.rotation[0])<.005);
-  if(!mobile&&!tablet){
+  {
    await p.evaluate(async()=>{
     const w=window.__UTS_WORLD__,s=w.snapshot();
     s.interior.rotation=[-.34,0,0,'YXZ'];await w.restore(s);w.renderReady();
    });
-   const b=await p.locator('#viewport').boundingBox();
-   await p.mouse.click(b.x+b.width*.5,b.y+b.height*.5);
+   const clickRack=async()=>{
+    // Walking and the rack view have different viewport offsets on phones.
+    const b=await p.locator('#viewport').boundingBox();
+    const center=[b.x+b.width*.5,b.y+b.height*.5];
+    return mobile||tablet?p.touchscreen.tap(...center):p.mouse.click(...center);
+   };
+   await clickRack();
    await p.waitForFunction(()=>window.__UTS_WORLD__.scrollRackActive(),null,{timeout:5000});
+   await p.waitForSelector('#deviceLibrary:visible');
+   assert.equal((await p.innerText('#libraryCount')).trim(),'54 / 54');
+   assert.equal(await p.getAttribute('#toggleLibrary','aria-expanded'),'true');
+   assert.equal(await p.locator('dialog[open]').count(),0);
+   await pick('#closeLibrary');
+   await p.waitForSelector('#deviceLibrary',{state:'hidden'});
+   await clickRack();
+   await p.waitForSelector('#deviceLibrary:visible');
+   assert.equal(await p.locator('dialog[open]').count(),0);
+   await p.screenshot({path:dir+'rack-library'+viewport.width+'.jpg',quality:93});
+   console.log('PASS Device Library 54 / 54 on rack click and reselect');
+   if(mobile||tablet){assert.deepEqual(errors,[]);return}
    const straight=await snap(),page=await p.evaluate(()=>window.scrollY);
    const wheel=async n=>{await p.mouse.wheel(0,n);await p.waitForTimeout(160);return snap()};
    const down=await wheel(100);assert(down.position[1]<straight.position[1]);

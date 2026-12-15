@@ -57,7 +57,11 @@
  }
  function connections(d,i){
   if(!i)return '';
-  const slots=(i.boards||[]).flatMap((sku,n)=>sku?['<div>Slot '+(n+1)+' · '+esc(sku)+'</div>']:[]);
+  const slots=(i.boards||[]).flatMap((sku,n)=>{
+   const c=globalThis.UTS_X4?.carrier?.(sku);
+   const label=c?[c.name,c.model,c.bom].join(' · '):sku;
+   return sku?['<div>Slot '+(n+1)+' · '+esc(label)+'</div>']:[];
+  });
   const slotTotal=slots.length;
   if(i.mPic)slots.splice(0,slots.length,...globalThis.UTS_M_PIC.describe(i.modelId,i.boards).map(s=>'<div>'+esc(s)+'</div>'));
   if(globalThis.UTS_X4?.hasPics?.(i.x4)||i.boards?.some(s=>globalThis.UTS_X4?.isFlex?.(s))){

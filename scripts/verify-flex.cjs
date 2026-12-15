@@ -29,20 +29,30 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
    await p.waitForFunction(([k,s])=>JSON.parse(localStorage.getItem(k)).racks[0].items[0].boards[3]===s,[key,sku]);
    const item=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).racks[0].items[0],key);
    assert.deepEqual(item.boards,[...boards.slice(0,3),sku,...boards.slice(4)]);
-   assert.deepEqual(item.x4,hw.reference);
+   assert.deepEqual(item.x4,{...hw.reference,version:hw.versions[7]});
    await p.waitForTimeout(300);
   };
+  await p.waitForSelector('[data-lpuf-blocked]');
+  assert.equal(await p.locator('[data-add-pic],[data-install-lpuf]').count(),0);
+  await p.selectOption('[data-x4-version]',hw.versions[7]);
+  await p.waitForSelector('[data-install-lpuf]');
+  assert.equal(await p.locator('[data-install-lpuf]').count(),3);
+  assert.equal(await p.locator('[data-add-pic]').count(),0);
+  await shot('lpuf');
+  await click('[data-install-lpuf="X4-03050LCT"]');await expect('LPF-03050LCT-0-0');
   await click(ten);
   assert.equal(await p.locator('[data-pic-cell].pic-target').count(),2);
-  await shot('choose');await click(left);await expect('FLEX-T-0');
-  await click(hundred);await click(right);await expect('FLEX-T-H');await shot('fitted');
+  await shot('choose');await click(left);await expect('LPF-03050LCT-T-0');
+  await click(hundred);await click(right);await expect('LPF-03050LCT-T-H');await shot('fitted');
   await click(left);
   if(touch)await click('[data-remove-pic]');else await p.keyboard.press('Delete');
-  await expect('FLEX-0-H');
-  await click(ten);await click(left);await expect('FLEX-T-H');
+  await expect('LPF-03050LCT-0-H');
+  await click(ten);await click(left);await expect('LPF-03050LCT-T-H');
+  await p.selectOption('[data-x4-version]',hw.reference.version);
+  await expect('LPF-03050LCT-T-H');
   await p.reload({waitUntil:'domcontentloaded',timeout:60000});
   await p.waitForFunction(()=>window.__UTS_WORLD__?.currentArea()==='datacenter',null,{timeout:60000});
-  await expect('FLEX-T-H');assert.deepEqual(errors,[]);
+  await expect('LPF-03050LCT-T-H');assert.deepEqual(errors,[]);
   console.log('PASS X4 3 fixed LPUs, PIC 4/0 + 4/1, remove, restore and reload',viewport.width);
  }catch(e){await shot('err');throw e}
  finally{await browser.close()}
