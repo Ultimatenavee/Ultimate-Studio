@@ -2,6 +2,7 @@
 // and vertical percentages. Slot and connector locations are visual only.
 export const profiles={
  'cisco-1941':isr19, 'cisco-2911-k9':isr29, 'cisco-3925e':isr39, 'cisco-3945e':isr39,
+ 'cisco-3925':p=>isr39(p,true), 'cisco-3945':p=>isr39(p,true),
  'cisco-asr-1001':asr, 'cisco-isr-4331':isr43, 'cisco-isr-4431':isr44,
  'huawei-ar5710-s8t2x':ar, 'huawei-ar5710-s8t2x-lte4ea':ar,
  'alcatel-os6450-10':omni, 'huawei-s5735-l8t4x-a1':edge,'huawei-s5735-l8t4x-qa-v2':edge,
@@ -17,9 +18,12 @@ export const profiles={
 };
 function isr19({rear,slats,row,plate,inlet,bolt}){
  slats(22,573,51,86,6);slats(183,573,32,44,2);
- rear();inlet(186,19,16,13);row(411,54,2,58);row(411,75,2,58);
- for(const x of [105,267])plate(x,59,154,21);
- for(const x of [12,588])for(const y of [9,91])bolt(x,y);
+ rear();inlet(245,33,28,20);
+ for(const x of [108,245,382])plate(x,69,135,24,0x808b91);
+ for(const [x,y] of [[476,65],[476,82],[512,82],[558,63]])row(x,y);
+ for(const y of [76,86])row(558,y,1,0,'usb');
+ row(427,87,1,0,'usb',7,4);
+ for(const x of [23,581])bolt(x,51);
 }
 function isr29({rear,row,plate,inlet,slats,vent,bolt}){
  inlet(139,81,20,14);plate(348,81,91,26);slats(9,590,25,62,10);
@@ -28,20 +32,28 @@ function isr29({rear,row,plate,inlet,slats,vent,bolt}){
  vent(144,74,238,38,5.4);row(465,24,2,31);row(465,40,2,31);
  row(530,25,1,0);row(530,36,1,0,'usb');row(530,43,1,0,'usb');bolt(278,73);bolt(565,72);
 }
-function isr39({rear,row,plate,inlet,slats,vent,bar}){
+function isr39({rear,row,plate,inlet,slats,vent,bar},classic=false){
  slats(6,594,23,64,11,0x254758);
  for(const x of [178,456]){plate(x,81,83,26,0x223039);inlet(x,81,25,20);}
  rear();
- for(const x of [76,204,332])plate(x,16,119,19);
- for(const x of [154,443])for(const y of [60,83]){
-  plate(x,y,277,21);
-  for(const y0 of [y-6.6,y+6.6])vent(x,y0,246,2.1,4.7);
+ if(classic){
+  for(const x of [72,181,290,399])plate(x,12,108,16,0x838b90);
+  for(const x of [154,434])for(const y of [50,82])plate(x,y,274,30.7,0x848e96);
+  for(const y of [11.5,23]){
+   row(478,y);row(510,y,1,0,'sfp');row(536,y);
+  }
+  row(568,11.5);row(568,22,1,0,'usb');row(568,28,1,0,'usb');
+  row(377,25,1,0,'usb',7,4);
+  bar(300,33.3,589,.8,0x292e35);
+  return;
  }
- for(const y of [12.8,31]){
-  row(412,y,1);row(449,y,2,29);row(516,y,1,0,'sfp');row(551,y,1,0,'usb');
+ for(const x of [72,178,284])plate(x,12,105,16,0x838b90);
+ for(const x of [154,434])for(const y of [50,82])plate(x,y,274,30.7,0x848e96);
+ for(const y of [11.6,22.6]){
+  row(425,y);row(458,y,1,0,'sfp');row(491,y,2,35);
  }
- for(const x of [59,158])bar(x,38,86,2.4,0x24323c);
- bar(302,46,583,1.1,0x414b52);
+ row(553,18,2,17,'vusb');row(382,24,1,0,'usb',7,4);
+ bar(300,33.3,589,.8,0x292e35);
 }
 function asr({row,plate,rear,inlet,vent,bolt}){
  row(126,69,3,21);row(252,72,4,28.5,'sfp');plate(472,36,206,35);
@@ -51,14 +63,14 @@ function asr({row,plate,rear,inlet,vent,bolt}){
 function isr43({row,inlet,vent,plate,rear}){
  row(58,28,1);row(58,60,1);row(86,34,1);row(86,57,1,0,'sfp');inlet(539,47,29,20);
  for(const x of [205,452])vent(x,49,x===205?167:94,76,8);
- rear();row(21,37,2,27);row(21,69,1);row(48,69,1,0,'sfp');
+ rear();row(21,37,2,27,'sfp');row(21,69,2,27);
  for(const x of [122,246]){plate(x,45,119,64);vent(x,45,91,47,4.8);}
  plate(442,49,258,86);vent(442,49,222,72,6.4);
 }
 function isr44({row,inlet,plate,rear,fan,vent}){
  for(const x of [39,481]){plate(x+44,50,146,89,0x41505b);fan(x,50,30);inlet(x+92,50,21,15);}
  vent(334,50,182,76,8.3);rear();
- for(const x of [25,68,96,134,158,195]){row(x,38,1);row(x,68,1);}
+ for(const x of [25,68,96,134,158,195]){row(x,38,1,0,x===25||x===195?'rj':'sfp');row(x,68,1);}
  for(const x of [278,401,523]){plate(x,48,118,68);vent(x,40,89,42,4.65);}
 }
 function ar({id,row,rear,inlet,bolt,vent,jack}){
@@ -78,7 +90,7 @@ function edge({id,row,vent,rear,inlet,bolt}){
  const li=id.includes('5720'),qa=id.includes('qa');
  for(const y of [li?39:32,li?72:65])row(qa?50:69,y,4,li?38:32);
  if(li){
-  row(223,39,1);row(223,72,1);row(269,74,4,44);row(451,75,1);
+  row(223,39,1);row(223,72,1);row(269,74,4,44,'sfp');row(451,75,1);
  }else{
   row(qa?348:273,qa?72:65,4,qa?52:47,'sfp');row(qa?552:476,qa?68:58,1);
   if(!qa)row(510,61,1,0,'vusb');
@@ -95,15 +107,16 @@ function s5731({row,rear,tray,blank}){
  rear();for(const x of [246,303])tray(x,41);for(const x of [399,525])blank(x);
 }
 function f1({row,rear,tray,inlet,plate}){
- for(const y of [43,70]){
-  for(const x of [21,257])row(x,y,12,19.5,'sfp',13.97,11.5);
-  row(508,y,2,56,'sfp',33,12);
+ for(const x of [18,254])for(const y of [35,65])row(x,y,12,19.6,'sfp',13.97,11.5);
+ for(const y of [35,65]){
+  row(496,y,4,27,'sfp',18.5,12);
  }
  rear();for(const y of [35,67]){row(40,y,1);row(65,y,2,20,'sfp');}
  for(const x of [133,190,246,305])tray(x,40,0x2f83ae);
  for(const x of [439,568]){plate(x-32,50,120,90);inlet(x,55,16,21);}
 }
-function m14({row,plate,bar,rear,bolt,handle}){
+function m14({row,plate,bar,rear,bolt,handle,vendorFace}){
+ if(!vendorFace){
  for(const dx of [0,240]){
   for(const y of [15,85])row(113+dx,y,4,35,'sfp',14,11);
   for(const y of [24,94])row(74+dx,y,10,18,'sfp',13,10.5);
@@ -111,17 +124,20 @@ function m14({row,plate,bar,rear,bolt,handle}){
  }
  for(const y of [45,62]){row(354,y,2,20);row(395,y,1,0,'sfp');row(458,y,1,0,'usb');}
  handle(540,49,51);
+ }
  rear();for(const x of [101,332,562])for(const y of [5,95])bolt(x,y);
  for(const x of [26,572])bar(x,50,3,96);
 }
-function x4({row,plate,bar,rear,handle,fan,inlet,bolt}){
+function x4({row,plate,bar,rear,handle,fan,inlet,bolt,vendorFace}){
+ if(!vendorFace){
  for(let j=0;j<18;j++)bar(24+j*31.9,15,2,27,0x7c8688);
  for(const dx of [0,268]){
   plate(166+dx,35,263,10);
-  for(const y of [34.3,37.5])row(dx+142,y,4,19,'sfp',13,10);
+  for(const y of [34.3,37.5]){row(dx+96,y,2,19,'sfp',13,10);row(dx+142,y,4,19,'rj',13,10);}
  }
  for(const y of [50,75])for(const x of [165,432])plate(x,y,264,12);
  for(const y of [72,75.5,79])row(322,y,12,18,'sfp',12.7,10);
+ }
  rear();for(let j=0;j<12;j++)inlet(69+j*41.53,8.8,22,27);
  for(const x of [125,284,444]){
   plate(x,56.2,156,82,0x354450);
@@ -212,7 +228,7 @@ function tmarc({id,row,jack,rear,inlet}){
  }
  row(41,65);
  for(const [x,count] of [[133,2],[245,4],...(id.endsWith('380')?[[414,4]]:[])]){
-  row(x,27,count,38);row(x,63,count,38);
+  row(x,27,count,38,'sfp',14.3,9.6);row(x,63,count,38);
  }
  rear();inlet(487,49,25,21);
 }

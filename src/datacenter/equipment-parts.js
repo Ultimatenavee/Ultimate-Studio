@@ -1,3 +1,4 @@
+import {shelfPlates} from './transport.js';
 import {nokia} from './nokia-layout.js';
 import {panelLayout} from './pe-panels.js';
 import {plateFile,slotPosition,checkBoards} from './pe-boards.js';
@@ -7,12 +8,17 @@ import * as T from 'three';
 // Visual assemblies, in millimetres. Coordinates face the observer on each
 // side. No pick targets or electrical bindings are inferred from the pictures.
 const ink=0x10171d,voidColor=0x040709,steel=0xabb5bb,bright=0xe0e6e8,slate=0x53616c,brass=0xd4a258;
+const referenceBays={
+ 'huawei-ne8000-m8':Array(8).fill('CR5D00LAXF91'),
+ 'huawei-ne8000-m14':Array(14).fill('CR5D00LAXF91'),
+ 'huawei-ne8000-x4':Array(4).fill('CR8D00EENBC1')
+};
 const units=new Set(['huawei-osn9800-m12','huawei-osn9800-m24','cisco-c1121-8pltep','cisco-asr-1001-x','fortinet-fortigate-100f',
  'huawei-ne40e-x8a','huawei-ne8000-m8','huawei-s6730-h24x6c']);
 export function hasAssembly(id){return Object.hasOwn(nokia,id)||units.has(id)||Object.hasOwn(profiles,id);}
 
-export function buildHardware(id,dim,full,boards,panelMap){
- checkBoards(id,boards,true);
+export function buildHardware(id,dim,full,boards,panelMap,x4,dwdm,catalog=false){
+ checkBoards(id,boards,true,x4);
  const sockets=[];
  const root=new T.Group();
  root.name='visual-hardware';
@@ -29,7 +35,9 @@ export function buildHardware(id,dim,full,boards,panelMap){
    vec2 dist=min(t,1.0-t)/max(fwidth(t),vec2(.00001));
    float edge=min(dist.x,dist.y);
    float grain=fract(sin(dot(floor(t*vec2(300.,1950.)),vec2(12.9898,78.233)))*43758.54);
-   diffuseColor.rgb*=.79+.14*t.y+.065*sin(6.283*t.x)+.08*grain;
+   float fine=1.-smoothstep(.001,.015,max(fwidth(t.x),fwidth(t.y)));
+   diffuseColor.rgb*=.81+.15*t.y+.045*sin(6.283*t.x)+.085*mix(.5,grain,fine);
+   diffuseColor.rgb+=vec3(.045,.051,.055)*exp(-abs(t.y-.84)*12.);
    diffuseColor.rgb+=vec3(.14,.155,.16)*(1.-smoothstep(.15,1.1,edge));
   `);
  };
@@ -44,7 +52,11 @@ export function buildHardware(id,dim,full,boards,panelMap){
  const nut=new T.CylinderGeometry(.5,.5,1,6).rotateX(Math.PI/2);
  const materialSet=new Set([metal,polymer]),geometries=new Set([block,round,nut]);
  let side=1,installing=false;
- const slots=boards?.map((_,i)=>slotPosition(id,i));
+ // Draw the service reference list already used by the planner, including
+ // the previously hidden banks. Keep the reference control area untouched.
+ const vendorFace=catalog&&!boards&&['huawei-ne8000-m14','huawei-ne8000-x4'].includes(id);
+ const plan=boards??(vendorFace?null:referenceBays[id]);
+ const slots=plan?.map((_,i)=>slotPosition(id,i));
  const replaced=(x,y)=>slots?.some(s=>Math.abs(x/W-s.x)<=s.w*.505&&Math.abs(y/H-s.y)<=s.h*.518);
 
  function part(geometry,x,y,z,w,h,d,color,rz=0,material=metal,ry=0,rx=0){
@@ -101,6 +113,10 @@ export function buildHardware(id,dim,full,boards,panelMap){
    const a=i*Math.PI*2/7;
    part(round,x+Math.cos(a)*size*.277,y-Math.sin(a)*size*.277,z+.62,size*.457,size*.17,.65,0x495560,a+.55,polymer,.075);
   }
+  if(full)for(let i=0;i<7;i++){
+   const a=i*Math.PI*2/7;
+   part(round,x+Math.cos(a)*size*.354,y-Math.sin(a)*size*.354,z+.96,size*.215,size*.043,.26,0x73818a,a+.7,metal,.075);
+  }
   disk(x,y,z+1.18,size*.37,.8,0x171f25,polymer);disk(x,y,z+1.63,size*.24,.18,slate);
  }
  function port(x,y,kind='rj',z=1.7,w=15.2,h=12.4){
@@ -133,6 +149,13 @@ export function buildHardware(id,dim,full,boards,panelMap){
     box(x+(upright?-.08:j*2),y+(upright?j*2:.07),z+1.56,.42,.42,1.42,brass);
    }
   }else{
+   // Stamped shield and folded spring tabs. Optical cages have no RJ latch or LED pair.
+   frame(x,y,z+3.06,w-.32,h-.25,.48,0xa2b1bb,.38);
+   box(x,y-h*.374,z+2.2,w*.86,.55,1.36,0x5c7180);
+   for(const s of [-1,1]){
+    box(x+s*w*.397,y,z+1.76,.48,h*.66,2.24,steel);
+    if(full)for(const t of [-1,1])box(x+s*w*.305,y+t*h*.437,z+3.41,w*.13,.42,.63,0x455460);
+   }
    box(x,y+h*.32,z+1.1,w*.81,.68,1.3,slate);
    box(x,y-h*.29,z+1.3,w*.57,.55,.78,slate);
    if(full){
@@ -147,6 +170,10 @@ export function buildHardware(id,dim,full,boards,panelMap){
   }
  }
  function ac(x,y,z,w=28,h=22){
+  if(full){
+   frame(x,y,z+.1,w+2,h+2,.8,steel,1.5);
+   for(const s of [-1,1])box(x+s*(w*.5-1),y,z+4,.5,h*.72,.3,slate);
+  }
   box(x,y,z,w,h,1.8,ink,0,polymer);
   box(x,y,z+1,w-5,h-4,.65,voidColor,0,polymer);
   frame(x,y,z+2,w,h,2.25,0x263035,3.8);
@@ -185,9 +212,46 @@ export function buildHardware(id,dim,full,boards,panelMap){
   part(sheet,x,y,z,w,h,1,0xffffff,0,paint);
  }
  const px=(v)=>v*W/900;
+ if(id==='huawei-ne8000-f1a'){
+  box(W/2,H/2,.7,W-.7,H-.7,1.5,0xb8c3c9);
+  frame(W/2,H/2,1.6,W-1,H-1,.94,0x47535e,1.2);
+  for(const x of [3.5,W-3.5])for(const y of [4,H-4])screw(x,y,2.4,2.8);
+  for(const [left,width] of [[6,174],[180,174],[355,81]]){
+   box(left+width/2,22,1.92,width,28,.65,0x16232d,0,polymer);
+   frame(left+width/2,22,2.3,width,28,.58,0x7b868e,1.1);
+   screen(left+width/2,4.8,1.85,width-8,3.7,2.26,0x55616c);
+  }
+  marking('NetEngine 8000 F1A',47,39.55,2.17,60,4.1);
+  marking('0 – 23',153,39.55,2.17,19,3.6);
+  marking('24 – 47',323,39.55,2.17,19,3.6);
+  marking('48 – 55',395,39.55,2.17,19,3.6);
+ }
  if(id==='huawei-osn9800-m12'||id==='huawei-osn9800-m24'){
+  if(dwdm){
+   const m12=id.endsWith('12');
+   const [x,y,w,h]=m12?[.502,.598,.902,.681]:[.4945,.493,.857,.622];
+   box(W*x,H*y,1.25,W*w,H*h,2,ink);
+  }
+  for(const card of shelfPlates(dwdm,true)){
+   const x=W*card.x,y=H*card.y,w=W*card.w,h=H*card.h;
+   if(card.blank){
+    box(x,y,4.7,w,h,4.6,0xb8bec0);
+    frame(x,y,7,w,h,.9,0x919da4);
+    for(const sign of [-1,1]){
+     box(x,y+sign*(h/2-6),8,w*.66,9,2.4,steel);
+     box(x,y+sign*(h/2-7),10,w*.49,3,3,bright);
+    }
+    continue;
+   }
+   box(x,y,6,w,h,6,slate);
+   if(card.img&&panelMap){
+    const mat=new T.MeshBasicMaterial({map:panelMap(card.img),toneMapped:false});
+    materialSet.add(mat);part(sheet,x,y,9.2,w,h,1,0xffffff,0,mat);
+   }
+   frame(x,y,9.6,w,h,1.1,bright);
+  }
   const tall=id.endsWith('24'),first=tall?.082:.104,step=tall?.061:.061,top=tall?.188:.264,bottom=tall?.799:.934;
-  for(let j=0;j<(tall?14:13);j++){
+  if(!dwdm)for(let j=0;j<(tall?14:13);j++){
    const x=(first+j*step)*W;
    for(const y of [top*H,bottom*H]){
     box(x+7,y,3.5,13,tall?9:6,5.5,steel);
@@ -196,7 +260,7 @@ export function buildHardware(id,dim,full,boards,panelMap){
    }
   }
   for(const x of [W*.025,W*.975])for(const fy of [.09,.26,.5,.72,.94])screw(x,H*fy,3.7,5);
-  if(!tall&&full)for(const xx of [.234,.262])for(let i=0;i<11;i++){
+  if(!dwdm&&!tall&&full)for(const xx of [.234,.262])for(let i=0;i<11;i++){
    const yy=(.353+i*.049)*H;
    for(const dy of [-2.73,2.73]){
     disk(W*xx,yy+dy,3.15,4.8,3.75,brass);
@@ -395,6 +459,7 @@ export function buildHardware(id,dim,full,boards,panelMap){
    for(const y of [279,425])for(let k=0;k<12;k++)for(const t of [-1,1]){
     const cx=xf(x)+t*5.3,cy=yf(y+4+k*11);
     box(cx,cy,4,10.3,13,6,ink,0,polymer);
+    if(!boards)sockets.push({x:cx/W,y:cy/H,side,kind:'sfp'});
     frame(cx,cy,7,10.3,13,.77,steel,3);
     if(full)box(cx+2.9,cy,7,.7,9,1.1,slate);
    }
@@ -477,7 +542,7 @@ export function buildHardware(id,dim,full,boards,panelMap){
    }
   }
   profiles[id]({
-   id,row,bar,plate,vent,fan,
+   id,row,bar,plate,vent,fan,vendorFace,
    rear(){side=-1},
    inlet(x,y,w,h){ac(X(x),Y(y),2.65,w,h);},
    bolt(x,y){screw(X(x),Y(y),2.5,4);},
@@ -500,17 +565,22 @@ export function buildHardware(id,dim,full,boards,panelMap){
    }
   });
  }
- if(boards){
+ if(plan){
   // The photographic reference stays on the fixed chassis. Replace only its
   // carrier openings. The same footprints are used by the ports and cabling.
   side=1;installing=true;
   const coatings=new Map();
-  boards.forEach((sku,i)=>{
+  plan.forEach((sku,i)=>{
    const {slot,holes,cages,lamps,levers,tall}=panelLayout(id,i,sku);
    const w=slot.w*W,h=slot.h*H,x=slot.x*W,y=slot.y*H,z=tall?9:6.7;
    const X=u=>x+(u-.5)*w,Y=v=>y+(v-.5)*h;
    box(x,y,z*.5,w,h,z,0x101719,0,polymer);
    // Empty card bays have an inner shadow, guide rails and a recessed backplane.
+   if(!sku&&id==='huawei-ne8000-m14'&&i<14){
+    box(x,y,z*.5+.59,w-1.1,h-.72,z,0xd5d9dc);
+    for(const s of [-1,1])screw(x+s*w*.46,y,z+1.2,5.6);
+    return;
+   }
    if(!sku){
     box(x,y,z+.23,w-1.4,h-1.4,.42,0x182125,0,polymer);
     frame(x,y,z+1.1,w-.45,h-.5,.85,0x666f71,2.3);
@@ -523,6 +593,7 @@ export function buildHardware(id,dim,full,boards,panelMap){
    }
    box(x,y,z+.69,w-.78,h-.65,1.42,0xa7b1b8);
    const file=plateFile(sku);
+   if(file.endsWith('blank.svg')&&!cages.length)marking(sku,x,y,z+2.55,w*.53,h*.21);
    if(panelMap){
     if(!coatings.has(file)){
      const map=panelMap(file),paint=new T.MeshStandardMaterial({map,metalness:.28,roughness:.41,envMapIntensity:.37,toneMapped:false});

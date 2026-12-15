@@ -1,3 +1,5 @@
+import {faceZ,rackSpace} from './rack-space.js';
+import {organize,waypoints,guides,chooseDuct} from './cable-manager.js';
 import * as T from 'three';
 import {links,inventory,resolveEnd} from './patch-plan.js';
 import {cableFocus} from './cable-focus.js';
@@ -5,7 +7,7 @@ import {interfaceSide} from './device-orientation.js';
 import {socketPosition,frames} from './pe-boards.js';
 
 // Route in rack-local coordinates first. Rotation is applied before selecting the overhead tray.
-function endpoint(end,resource){
+export function endpoint(end,resource){
  const {rack:r,item,port,ports,model}=end;
  const dim=resource.dimensions;
  let pos=port.position;
@@ -21,12 +23,20 @@ function endpoint(end,resource){
   if(kind==='rj'){
    // Skip console and AUX. The numbered LAN bank on C1121 precedes the two WAN sockets in the drawing.
    const order={
+    'telco-t-marc-340':[1,2,3,4,5,6],
+    'telco-t-marc-380':[1,2,3,4,5,6,7,8,9,10],
+    'telco-t-marc-280':[1,2,3],
+    'cisco-isr-4431':[2,3,4,5],
+    'huawei-s5720-36c-ei-28s-ac':[0,1,3,4],
     'cisco-c1121-8pltep':[9,8,0,1,2,3,4,5,6,7],
-    'cisco-1941':[3,1], 'cisco-2911-k9':[3,1,4],
+    'cisco-1941':[3,2], 'cisco-2911-k9':[3,1,4],
+    'cisco-3925':[4,3,1], 'cisco-3945':[4,3,1],
     'cisco-3925e':[5,2,4,1], 'cisco-3945e':[5,2,4,1]
    };
    i=order[model.id]?.[i]??i;
   }
+  if(kind==='sfp'&&['cisco-3925','cisco-3945'].includes(model.id))i=[1,0][i];
+  if(kind==='sfp'&&model.id==='fortinet-fortigate-100f')i=[2,3,4,5,6,7,8,9,0,1][i];
   pos=bank[i];
  }
  // A normalised fallback is used only where a reference provides no socket coordinates.
@@ -36,9 +46,9 @@ function endpoint(end,resource){
  }
  const x=(pos.x-.5)*dim.width,y=.19+(item.u-1+item.size/2)*.04445+(.5-pos.y)*dim.height;
  const local=(xx,yy,zz)=>new T.Vector3(xx,yy,zz).applyAxisAngle(new T.Vector3(0,1,0),r.rotation).add(new T.Vector3(r.x,0,r.z));
- return {x,y,local,r,anchor:local(x,y,.565+(item.boards?.length ? .012 : .004))};
+ return {x,y,local,r,item,anchor:local(x,y,faceZ+(item.boards?.length ? .012 : .004))};
 }
-function rounded(points){
+export function rounded(points){
  const ps=points.filter((p,i)=>!i||p.distanceTo(points[i-1])>.001),path=new T.CurvePath();
  let last=ps[0];
  for(let j=1;j<ps.length-1;j++){
@@ -49,73 +59,79 @@ function rounded(points){
  }
  path.add(new T.LineCurve3(last,ps.at(-1)));return path;
 }
-function route(a,b,path,lane){
- const local=a.r.id===b.r.id,side=(path==='left'?-1:1)*(.318+lane*.006),height=2.962+lane*.006;
- function lead({x,y,r,anchor,local:point}){
-  const front=.713+lane*.005;
-  const pts=[anchor,point(x,y,front),point(side,y,front)];
-  if(!local){
-   const tray=[-6,-2.4,2.4,6].sort((p,q)=>Math.abs(p-r.z)-Math.abs(q-r.z))[0];
-   const exit=point(side,height,.20);
-   pts.push(point(side,2.36,front),point(side,2.36,.20),exit,new T.Vector3(exit.x,height,tray+.127));
-  }
-  return pts;
- }
- const left=lead(a),right=lead(b);
- const lastA=left.at(-1),lastB=right.at(-1);
- if(!local&&Math.abs(lastA.z-lastB.z)>.1)left.push(new T.Vector3(5.2,height,lastA.z),new T.Vector3(5.2,height,lastB.z));
- if(local&&Math.abs(a.y-b.y)<.065)left.push(a.local(side,a.y+.09,.77),b.local(side,b.y+.09,.69));
- return rounded(left.concat(right.reverse()));
-}
 export function patchLoom(parent,racks,devices,resources){
  const root=new T.Group();root.name='Patch leads';parent.add(root);
  const interaction=cableFocus(root);
- const lengths=new Map(),labels=[],sockets=new Map();
+ let focused;
+ const lengths=new Map(),labels=[],routes=new Map(),sockets=new Map();
  function clear(){
-  interaction.clear();
-  root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry?.dispose();}});
-  root.clear();lengths.clear();labels.length=0;sockets.clear();
+  interaction.clear();focused=null;
+  root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry?.dispose();}});
+  root.clear();lengths.clear();labels.length=0;routes.clear();sockets.clear();
  }
  function endpointFor(e){
   const res=resources.find(r=>r.itemId===e.item.id);
   if(!res)return;
-  if(!sockets.has(e.key))sockets.set(e.key,endpoint(e,res));
-  return sockets.get(e.key);
+  // Combo alternatives share one occupancy key but have distinct locations.
+  const key=JSON.stringify([e.item.id,e.port.id]);
+  if(!sockets.has(key))sockets.set(key,endpoint(e,res));
+  return sockets.get(key);
  }
- function tag(end,link,letter){
-  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=80;
+ function suggestDuct(left,right){
+  const a=endpointFor(left),b=endpointFor(right);
+  if(!a||!b)return 'left';
+  const local=[];
+  for(const run of routes.values())if([run.a.r,run.b.r].some(r=>r.id===a.r.id||r.id===b.r.id))local.push(run.link);
+  return chooseDuct(a,b,local);
+ }
+ function tag(end,link,letter,index){
+  let flag=labels[index];
+  if(!flag){
+   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=80;
+   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+   flag=new T.Mesh(new T.PlaneGeometry(.094,.015),new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false}));
+   flag.userData.cameraIgnore=true;
+   root.add(flag);labels.push(flag);interaction.tag(flag,link.id);
+  }
+  const canvas=flag.material.map.image;
   const c=canvas.getContext('2d');c.fillStyle='#f3f6ed';c.fillRect(0,0,512,80);
   c.fillStyle=link.color;c.fillRect(0,0,66,80);c.fillStyle='#0b1825';c.font='bold 46px Arial';
   c.fillText(letter,16,57);c.fillText(link.label,78,57,425);
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-  const flag=new T.Mesh(new T.PlaneGeometry(.094,.015),new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false}));
+  flag.material.map.needsUpdate=true;flag.userData.lead=link.id;
   const offset=Math.abs(end.x)>.135?-Math.sign(end.x):link.path==='left'?-1:1;
-  flag.position.copy(end.local(end.x+offset*.047,end.y+.014,.663));
-  flag.rotation.y=end.r.rotation;root.add(flag);labels.push(flag);interaction.tag(flag,link.id);
+  flag.position.copy(end.local(end.x+offset*.047,end.y+.014,rackSpace.doorInside-.004));
+  flag.visible=false;flag.rotation.y=end.r.rotation;
  }
  function rebuild(){
   clear();
   const list=links(racks);if(!list.length)return;
   const map=inventory(racks,devices);
-  list.forEach((link,i)=>{
-   const a=endpointFor(resolveEnd(map,link.a)),b=endpointFor(resolveEnd(map,link.b));
-   if(!a||!b)return;
-   const curve=route(a,b,link.path,i%7),length=curve.getLength();
+  const runs=list.map(link=>({link,a:endpointFor(resolveEnd(map,link.a)),b:endpointFor(resolveEnd(map,link.b))})).filter(r=>r.a&&r.b);
+  guides(root,organize(runs));
+  runs.forEach(run=>{
+   const {a,b,link}=run;routes.set(link.id,run);
+   const curve=rounded(waypoints(run)),length=curve.getLength();
    lengths.set(link.id,length);
    const color=link.color;
    const sheath=new T.MeshStandardMaterial({color,roughness:.45,metalness:.04,emissive:color,emissiveIntensity:.14});
-   const tube=new T.Mesh(new T.TubeGeometry(curve,Math.min(450,Math.ceil(length*38)+36),link.medium==='cat6a'?.0037:.00275,6,false),sheath);
+   const tube=new T.Mesh(new T.TubeGeometry(curve,Math.min(900,Math.ceil(length*65)+60),link.medium==='cat6a'?.0037:.00275,6,false),sheath);
    tube.name=link.label;root.add(tube);interaction.register(link,tube);
    for(const end of [a,b]){
     const plug=new T.Mesh(new T.BoxGeometry(.0105,.009,.038),new T.MeshStandardMaterial({color,roughness:.47}));
-    plug.position.copy(end.local(end.x,end.y,.587));plug.rotation.y=end.r.rotation;root.add(plug);
-    tag(end,link,end===a?'A':'B');
+    plug.position.copy(end.local(end.x,end.y,faceZ+.022));plug.rotation.y=end.r.rotation;root.add(plug);
    }
   });
   root.traverse(o=>{if(!o.userData.lead)o.raycast=()=>{};o.userData.cameraIgnore=true;});
  }
- return {rebuild,hit:interaction.hit,focus:interaction.focus,length:id=>lengths.get(id),update(camera,height){
+ return {rebuild,suggestDuct,hit:interaction.hit,focus(id){
+  if(focused===id)return false;
+  focused=id;
+  for(const flag of labels)flag.visible=false;
+  const run=routes.get(id);
+  if(run){tag(run.a,run.link,'A',0);tag(run.b,run.link,'B',1)}
+  return interaction.focus(id);
+ },length:id=>lengths.get(id),update(camera,height){
   interaction.update(camera,height);
-  for(const m of labels)m.visible=m.position.distanceToSquared(camera.position)<12;
+  for(const m of labels)m.visible=m.userData.lead===focused&&m.position.distanceToSquared(camera.position)<12;
  },dispose(){clear();interaction.dispose();root.removeFromParent();}};
 }

@@ -1,11 +1,15 @@
+import {nokiaNotice} from './nokia-cards.js';
+import {picIssue,picNote,mixedM14,m14} from './m-series.js';
+import {opticForm,bindOptics,opticName} from './optical-plan.js';
+import {transport,editShelf} from './transport.js';
 import {devices,racks} from './data.js';
-import {x4Panel,x4Selection,renderX4Choices} from './x4-selector.js';
-import {X4,cards,frames,cardInterfaces,legacyBoard} from './pe-boards.js';
+import {x4Panel,x4Notes,x4Selection,renderX4Choices} from './x4-selector.js';
+import {X4,slotCount,displayCode,bom,cards,frames,cardInterfaces,legacyBoard} from './pe-boards.js';
 import {media,rate,compatible,connectionIssue,changeBoards,inventory,links,editLink,resolveEnd,describe,validatePlan} from './patch-plan.js';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const option=(value,text,selected=false,disabled=false)=>`<option value="${esc(value)}"${selected?' selected':''}${disabled?' disabled':''}>${esc(text)}</option>`;
-const code=sku=>sku.split('-')[0];
+const code=sku=>sku.startsWith('X4-')?sku:displayCode(sku);
 const source=(url,text)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)} ↗</a>`;
 const title=({item,rack})=>rack.id+' · U'+item.u+' · '+item.name;
 const serial=n=>'DC-'+String(n).padStart(4,'0');
@@ -16,7 +20,7 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
  const dlg=document.createElement('dialog');
  dlg.id='patchStudio';dlg.setAttribute('aria-labelledby','patchHeading');
  dlg.innerHTML=`<header><div><small>DATACENTER / CONNECTIVITY</small><h2 id="patchHeading">เดินสายและจัดการพอร์ต</h2></div><button id="patchClose" aria-label="ปิด">✕</button></header>
- <nav><button data-tab="connect">ต่อสาย</button><button data-tab="boards">การ์ด Huawei PE</button><button data-tab="list">รายการและป้าย</button></nav>
+ <nav><button data-tab="connect">ต่อสาย</button><button data-tab="boards">การ์ด / DWDM</button><button data-tab="list">รายการและป้าย</button></nav>
  <article></article><output role="status" aria-live="polite"></output>`;
  document.body.append(dlg);
  const $=id=>dlg.querySelector('#'+id),article=dlg.querySelector('article'),status=dlg.querySelector('output');
@@ -80,11 +84,12 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
    <label>ความเร็วร่วม<select id="wireRate"></select></label>
    <label>รหัสป้ายทั้งสองปลาย<input id="wireLabel" maxlength="42" value="${esc(editing?.label??serial(n))}"></label>
    <label>สีปลอกสาย<input id="wireColor" type="color" value="${esc(editing?.color||media.cat6a.color)}"></label>
-   <label>รางจัดสายแนวตั้ง<select id="wirePath"><option value="left">ซ้าย</option><option value="right">ขวา</option></select></label>
+   <label>รางจัดสายแนวตั้ง<select id="wirePath"><option value="auto">อัตโนมัติ</option><option value="left">ซ้าย</option><option value="right">ขวา</option></select></label>
    <label>เผื่อความยาวรวม (ม.)<input id="wireSlack" type="number" min="0" max="20" step=".1" value="${editing?.slack??.6}"></label></div>
-   <div id="wirePreview"></div><p>ระบบตรวจสื่อและความเร็วที่ใช้ร่วมกันได้ ตรวจรุ่นโมดูล ระยะ คลื่น และจำนวนเส้นใยจริงอีกครั้งก่อนติดตั้ง</p>
+   ${opticForm()}<div id="wirePreview"></div><p>ระบบตรวจสื่อและความเร็วที่ใช้ร่วมกันได้ ตรวจรุ่นโมดูล ระยะ คลื่น และจำนวนเส้นใยจริงอีกครั้งก่อนติดตั้ง</p>
    <div class="patch-actions">${editing?'<button id="wireCancel">ยกเลิกแก้ไข</button>':''}<button class="action" id="wireSave">${editing?'บันทึกการแก้ไข':'ต่อสายและติดป้าย'}</button></div>`;
-  $('wirePath').value=editing?.path||'left';
+  $('wirePath').value=editing?.path||'auto';
+  let suggested='left';
   const end=side=>({device:$(side+'Unit').value,port:$(side+'Port').value});
   function fill(side,initial=false){
    const u=map.get($(side+'Unit').value);
@@ -102,6 +107,8 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
    $('wireSave').disabled=true;$('wireRate').innerHTML='';box.textContent='';
    if(!a.port||!b.port){tell('ไม่มีช่องว่างในเครื่องที่เลือก',true);return}
    const A=resolveEnd(map,a),B=resolveEnd(map,b),speeds=compatible(A.port,B.port,$('wireMedium').value);
+   suggested=scene.suggestDuct?.(A,B)||'left';
+   $('wirePath').options[0].textContent='อัตโนมัติ · '+(suggested==='right'?'ขวา':'ซ้าย');
    $('wireRate').innerHTML=speeds.map(v=>option(v,rate(v),String(v)===prev)).join('');
    box.style.borderColor=$('wireColor').value;
    box.innerHTML='<b>'+esc($('wireLabel').value)+'</b><div>A · '+esc(describe(A))+'</div><div>B · '+esc(describe(B))+'</div>';
@@ -123,29 +130,43 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
   $('wireMedium').onchange=()=>{$('wireColor').value=media[$('wireMedium').value].color;preview()};
   $('wireColor').oninput=$('wireLabel').oninput=preview;
   if(!editing)autoMedium();preview();
+  const clearOpticalError=()=>{
+   if(status.classList.contains('fault')&&$('wireRate').value)tell('');
+  };
+  article.querySelector('[data-optical]').oninput=clearOpticalError;
+  $('wireRate').onchange=clearOpticalError;
+  bindOptics(article,()=>{
+   if(!end('a').port||!end('b').port)return;
+   return {left:resolveEnd(map,end('a')).port,right:resolveEnd(map,end('b')).port,medium:$('wireMedium').value,speed:+$('wireRate').value};
+  },editing?.optics);
   if(editing)$('wireCancel').onclick=()=>{if(initialCables)return cableDetails(editing.id);editing=null;render('list')};
   $('wireSave').onclick=()=>{
-   const lead={id:editing?.id||crypto.randomUUID(),a:end('a'),b:end('b'),medium:$('wireMedium').value,speed:+$('wireRate').value,
-    label:$('wireLabel').value.trim(),color:$('wireColor').value,path:$('wirePath').value,slack:$('wireSlack').valueAsNumber};
+   const lead={...article.querySelector('[data-optical]').read(),id:editing?.id||crypto.randomUUID(),a:end('a'),b:end('b'),medium:$('wireMedium').value,speed:+$('wireRate').value,
+    label:$('wireLabel').value.trim(),color:$('wireColor').value,path:$('wirePath').value==='auto'?suggested:$('wirePath').value,slack:$('wireSlack').valueAsNumber};
    save(next=>editLink(next,lead.id,lead),'บันทึก '+lead.label+' และติดป้าย A / B แล้ว','list');
   };
  }
  function configure(){
-  const units=sorted().filter(u=>Object.hasOwn(frames,u.item.model));
+  const units=sorted().filter(u=>Object.hasOwn(frames,u.item.model)||transport(u.item.model));
   if(!units.length)return empty('เลือกใช้ NE8000 M8, M14, X4 หรือ NE40E-X8A · F1A มีพอร์ตคงที่');
   const unit=units.find(u=>u.item.id===selectedPE)||units[0],{item,model}=unit;
-  const f=frames[item.model],slots=f.count+2;
+  const header='<label>Chassis<select id="peDevice">'+units.map(u=>option(u.item.id,title(u),u===unit)).join('')+'</select></label>';
   selectedPE=item.id;
+  const selectDevice=()=>{selectedPE=$('peDevice').value;configure()};
+  if(transport(item.model))return editShelf({item,header,article,save,selectDevice,esc});
+  const f=frames[item.model],slots=slotCount(f);
   const choices=Array.from({length:slots},(_,i)=>{
    const old=item.boards?.[i],rp=i>=f.count,options=rp?f.processors:f.options;
    return `<label class="${rp?'rp':''}">${rp?'RP / '+f.control:f.family} · Slot ${i+1}
-    <select data-slot="${i+1}">${option('','ว่าง')}${legacyBoard(item.model,old)?option(old,'IPU-480 · รุ่นเดิมของ M8 กรุณาถอด',true):''}${options.map(sku=>option(sku,code(sku)+' · '+cards[sku].label,item.boards?.[i]===sku)).join('')}</select></label>`;
+    <select data-slot="${i+1}">${option('','ว่าง')}${legacyBoard(item.model,old)?option(old,'IPU-480 · รุ่นเดิมของ M8 กรุณาถอด',true):''}${options.map(sku=>option(sku,displayCode(sku)+' · '+(bom[sku]||'')+' · '+cards[sku].label+(picIssue(item.model,sku,i)?' · '+picIssue(item.model,sku,i):''),item.boards?.[i]===sku,!!picIssue(item.model,sku,i))).join('')}</select></label>`;
   });
-  article.innerHTML=`<label>Chassis<select id="peDevice">${units.map(u=>option(u.item.id,title(u),u===unit)).join('')}</select></label>
+  article.innerHTML=`${header}
    <p>${esc(model.name)} · ${f.family==='PIC'?'DC · ':''}${esc(item.boards?'การ์ดที่ออกแบบเอง':'Interface List เดิม · '+unit.ports.length+' พอร์ต')}</p>
-   <div class="patch-actions"><button id="pePreset">ใช้ Interface List เดิม</button><button id="peClear">ถอดทุกการ์ด</button></div>
+   <div class="patch-actions"><button id="pePreset">ใช้ Interface List เดิม</button>${item.model===m14?'<button id="peMixed">ลองชุด M14 แบบผสม</button>':''}<button id="peClear">ถอดทุกการ์ด</button></div>
    ${x4Panel(item)}
-   <h3>Route processor · ${f.control}</h3><div class="patch-grid">${choices.slice(f.count).join('')}</div>
+   <h3>${f.control?"Route processor · "+f.control:"สล็อตบริการ · ตรวจ IA และความจุรวม"}</h3><div class="patch-grid">${choices.slice(f.count).join('')}</div>
+   ${f.family==='PIC'?'<p>ช่องสีจางใช้ไม่ได้ในสล็อตนี้ · รุ่นซอฟต์แวร์ขั้นต่ำของ PIC แยกจาก IPU · ตรวจ RTU และความจุจริงก่อนติดตั้ง</p><div id="picNotes"></div>':''}
+   ${f.cells?'<p id="nokiaNotes"></p>':''}
    <h3>Interface · ${f.family}</h3><div class="patch-grid">${choices.slice(0,f.count).join('')}</div>
    <div class="patch-actions"><b id="slotCount"></b><button id="peApply" class="action">บันทึกการ์ด</button></div>
    <details><summary>ตรวจ Interface List ตามการ์ด</summary><div id="slotPreview"></div></details>
@@ -156,6 +177,7 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
    const boards=selectors.map(s=>s.value),x4=x4Selection(article);
    if(item.model===X4.model){
     renderX4Choices(article);
+    article.querySelector('[data-x4-notes]').textContent=x4Notes(boards);
     const reason=X4.planIssue(boards,x4);
     $('peApply').disabled=!!reason;
     $('pePreset').disabled=!!X4.planIssue(null,x4);
@@ -165,9 +187,12 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
      tell(reason+' · เปลี่ยนรุ่นซอฟต์แวร์ ชุด SFU หรือถอดการ์ดที่ไม่รองรับ',true);return;
     }
    }
+   if(f.cells)$('nokiaNotes').textContent=nokiaNotice(item.model,boards);
+   if(f.family==='PIC')$('picNotes').textContent=[...new Set(boards.slice(0,f.count).filter(Boolean))].map(s=>s+' · '+picNote(item.model,s)).join(' / ');
    const ports=cardInterfaces({...item,boards,x4}),rp=boards.slice(f.count).filter(Boolean).length;
-   $('slotCount').textContent=ports.length+' พอร์ต · '+rp+' / 2 '+f.control;
+   $('slotCount').textContent=ports.length+' พอร์ต'+(f.control?' · '+rp+' / 2 '+f.control:'');
    $('slotPreview').textContent=ports.map(p=>p.name).join(' · ')||'ไม่มีพอร์ต';
+   if(!f.control)return tell('Nokia · ตรวจความจุและซอฟต์แวร์จริงก่อนติดตั้ง');
    tell(!rp?'ยังไม่มีบอร์ดควบคุม · เป็นแบบร่างเท่านั้น':rp===1?'มีบอร์ดควบคุม 1 ใบ ยังไม่มีสำรอง':'เลือกบอร์ดควบคุมสองใบ');
   }
   function apply(boards){
@@ -175,7 +200,11 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
     changeBoards(next,devices,item.id,boards,x4Selection(article));
    },boards?'ปรับการ์ดและ Interface List ของเครื่องนี้แล้ว':'กลับมาใช้ Interface List เดิมแล้ว','boards');
   }
-  $('peDevice').onchange=()=>{selectedPE=$('peDevice').value;configure()};
+  $('peDevice').onchange=selectDevice;
+  if(item.model===m14)$('peMixed').onclick=()=>{
+   selectors.forEach((s,i)=>s.value=mixedM14[i]);update();
+   tell('ตัวอย่างแบบผสม 60 พอร์ต · เป็นชุดจำลอง กดบันทึกเพื่อใช้กับเครื่องนี้');
+  };
   $('peClear').onclick=()=>{selectors.forEach(s=>s.value='');update()};
   $('pePreset').onclick=()=>apply(null);
   $('peApply').onclick=()=>apply(selectors.map(s=>s.value));
@@ -185,12 +214,13 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
  function register(){
   const rows=list.map(l=>{
    const a=describe(resolveEnd(map,l.a)),b=describe(resolveEnd(map,l.b)),length=scene.routeLength(l.id);
-   return [l.label,a,b,media[l.medium].name,rate(l.speed),l.color,length?.toFixed(2),l.slack,length?(length+l.slack).toFixed(2):''];
+   return [l.label,a,b,media[l.medium].name,rate(l.speed),l.color,length?.toFixed(2),l.slack,length?(length+l.slack).toFixed(2):'',opticName(l.optics?.a),opticName(l.optics?.b),l.optics?.distance??'',l.optics?.fec==='rs'?'RS-FEC':'',l.optics?.lossAB??'',l.optics?.lossBA??''];
   });
   article.innerHTML=`<div class="patch-actions"><b>${list.length} สาย · ${2*list.length} ป้าย</b><button id="printLabels" ${list.length?'':'disabled'}>พิมพ์ป้าย A / B</button><button id="wireCsv" ${list.length?'':'disabled'}>CSV ↓</button></div>
-  ${rows.map(([id,a,b,type,speed,color,,slack,total],i)=>`<section class="patch-entry" style="border-color:${esc(color)}">
+  ${rows.map(([id,a,b,type,speed,color,,slack,total,ma,mb,reach,fec,ab,ba],i)=>`<section class="patch-entry" style="border-color:${esc(color)}">
     <b>${esc(id)}</b> · ${type} · ${speed} · ≈ ${total} ม. รวมเผื่อ ${slack} ม.
     <div>A · ${esc(a)}</div><div>B · ${esc(b)}</div>
+    ${ma?'<div>'+esc(ma)+' ↔ '+esc(mb)+' · '+esc(reach)+' m'+(fec?' · RS-FEC'+(ab!==''?' · A → B '+esc(ab)+' dB / B → A '+esc(ba)+' dB':''):'')+'</div>':''}
     <button data-zoom="${i}">ดูที่ตู้ A</button><button data-edit="${i}">แก้ไข</button><button data-delete="${i}">ถอดสาย</button></section>`).join('')||'<p>เลือก “ต่อสาย” เพื่อเพิ่มสายเส้นแรก</p>'}
     <p>ความยาวตามเส้นทางจำลองและระยะเผื่อ วัดจริงก่อนตัดสาย ตรวจรัศมีโค้งตามสเปกสายแต่ละชนิด</p>`;
   article.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{const a=resolveEnd(map,list[+b.dataset.zoom].a);dlg.close();scene.select(a.ri);scene.view('front')});
@@ -198,7 +228,7 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
   article.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const l=list[+b.dataset.delete];save(next=>editLink(next,l.id,null),'ถอดสาย '+l.label+' แล้ว','list')});
   $('wireCsv').onclick=()=>{
    const cell=v=>'"'+String(v??'').replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"';
-   const csv=[['Cable ID','A','B','Media','Rate','Color','Route m','Slack m','Est. m'],...rows].map(row=>row.map(cell).join(',')).join('\r\n');
+   const csv=[['Cable ID','A','B','Media','Rate','Color','Route m','Slack m','Est. m','Module A','Module B','Declared m','FEC','Loss A-B dB','Loss B-A dB'],...rows].map(row=>row.map(cell).join(',')).join('\r\n');
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='patch-schedule.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   };
   $('printLabels').onclick=()=>{

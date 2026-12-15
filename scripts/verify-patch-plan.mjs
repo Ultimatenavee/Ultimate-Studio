@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {picIssue} from '../src/datacenter/m-series.js';
 import {X4,frames,bom,cards,cardInterfaces,checkBoards,slotPosition,plateFile} from '../src/datacenter/pe-boards.js';
 import {interfaces,compatible,inventory,changeBoards,validatePlan,links,trimLinks} from '../src/datacenter/patch-plan.js';
 import {fromBayface,toBayface} from '../src/datacenter/rack-placement.js';
@@ -27,31 +28,59 @@ for(const d of models){
  }
 }
 const speeds=new Set();
+const audited=JSON.parse(fs.readFileSync('web/x4-reference.json'));
+assert.deepEqual(X4.fabrics.map(f=>f.bom),audited.boms);
+assert.equal(X4.records.length,104);
+let attempts=0,found=0;
+for(const row of X4.records){
+ const record=audited.records.find(r=>r.part===row.part);
+ assert.equal(record.model,row.model);assert.equal(record.type,row.type);assert.equal(record.slots,row.slots);
+ for(const [index,sfu] of audited.boms.entries()){
+  const pair=record.sfus[index];
+  if(pair)found++;
+  for(const version of X4.versions){
+   const allowed=!!pair&&version>=pair[0]&&!pair.slice(1).includes(version);
+   const slots=Array(6).fill('');slots[row.type==='MPU'?4:0]=row.key;
+   assert.equal(!X4.planIssue(slots,{version,sfu}),allowed,[row.part,sfu,version].join(' '));
+   attempts++;
+  }
+ }
+}
+assert.equal(found,854);assert.equal(attempts,13104);
+console.log('PASS',attempts,'X4 checks including absent pairs and excluded versions');
+function configFor(model,code){
+ if(model!==X4.model)return;
+ for(const {bom:sfu} of X4.fabrics)for(const version of X4.versions){
+  const config={sfu,version};
+  if(!X4.issue(config,code)&&!X4.issue(config,X4.mpu))return config;
+ }
+ throw Error('missing compatible SFU '+code);
+}
 for(const [model,f] of Object.entries(frames)){
  for(const sku of f.processors){
   const boards=Array(f.count).fill('').concat([sku,sku]);
-  assert.equal(cardInterfaces({model,boards}).length,0);
+  const x4=configFor(model,sku);assert.equal(cardInterfaces({model,boards,x4}).length,0);
   assert(fs.existsSync('web/'+plateFile(sku)));
-  assert.throws(()=>checkBoards(model,[sku,...boards.slice(1)]));
+  assert.throws(()=>checkBoards(model,[sku,...boards.slice(1)],false,x4));
  }
  for(const sku of [...f.processors,...f.options]){
-  assert(bom[sku.split('-')[0]]&&cards[sku].url.startsWith('https://'));
+  assert((bom[sku]||bom[sku.split('-')[0]]||cards[sku].nokia)&&cards[sku].url.startsWith('https://'));
  }
  for(const sku of f.options){
-  const boards=Array(f.count).fill(sku).concat([f.processor,f.processor]);
-  const list=cardInterfaces({model,boards});assert(list.length);
+  const boards=Array.from({length:f.count},(_,i)=>picIssue(model,sku,i)?'':sku).concat(f.control?[f.processor,f.processor]:[]);
+  const x4=configFor(model,sku);const list=cardInterfaces({model,boards,x4});assert.equal(list.length,(cards[sku].count||0)*boards.filter(s=>s===sku).length);
   list.forEach(l=>l.speeds.forEach(s=>speeds.add(s)));
   assert.equal(new Set(list.map(p=>p.id)).size,list.length);
-  assert(fs.existsSync('web/'+plateFile(sku))&&fs.existsSync('web/'+plateFile(f.processor)));
+  assert(fs.existsSync('web/'+plateFile(sku))&&(!f.processor||fs.existsSync('web/'+plateFile(f.processor))));
   for(const p of list){
    const slot=slotPosition(model,p.slot-1);
    assert(Math.abs(p.position.x-slot.x)<slot.w/2&&Math.abs(p.position.y-slot.y)<slot.h/2,p.id);
   }
   assert.equal(new Set(list.map(p=>JSON.stringify(p.position))).size,list.length);
-  const geometry=buildHardware(model,dimensions(find(model)),false,boards);
+  const geometry=buildHardware(model,dimensions(find(model)),false,boards,null,x4);
   assert(geometry.root.children.every(m=>m.instanceMatrix.array.every(Number.isFinite)));geometry.dispose();
-  boards[0]=f.processor;assert.throws(()=>checkBoards(model,boards));
-  boards[0]='';boards[f.count]=sku;assert.throws(()=>checkBoards(model,boards));
+  boards[0]=f.processor;assert.throws(()=>checkBoards(model,boards,false,x4));
+  boards[0]='';boards[f.count]=sku;assert.throws(()=>checkBoards(model,boards,false,x4));
  }
 }
 for(const rate of [1000,10000,25000,40000,50000,100000])assert(speeds.has(rate));
@@ -134,4 +163,4 @@ assert.throws(validateBay,/03050BEA-001/);
 x4.x4=first;assert.throws(()=>validatePlan(lab,models),/V800R012C10SPC300/);
 console.log('PASS X4 · '+combinations+' MPU/LPU by BOM × version checks, preset, invalid import, rollback and Bayface');
 assert.equal(JSON.stringify(models),snapshot);
-console.log('PASS 52 hardware models, both faces, 4 modular chassis, 6 rates, shared sockets, cable IDs, cleanup and Bayface round-trip');
+console.log('PASS 54 hardware models, both faces, 7 modular chassis, 7 rates, shared sockets, cable IDs, cleanup and Bayface round-trip');

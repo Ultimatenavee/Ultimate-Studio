@@ -7,7 +7,7 @@ import {cards,frames,slotPosition,plateFile,checkBoards} from './pe-boards.js';
 function pePlates(item,box){
  if(!item?.boards||!Object.hasOwn(frames,item.modelId))return '';
  const id=item.modelId;
- try{checkBoards(id,item.boards,true)}catch{return ''}
+ try{checkBoards(id,item.boards,true,item.x4)}catch{return ''}
  const [x0,y0,W,H]=box;
  const pad=Math.min(W*.002,H*.009);
  const plate=(x,y,w,h,c)=>'<rect x="'+(x0+x*W-w/2)+'" y="'+(y0+y*H-h/2)+'" width="'+w+'" height="'+h+'" rx="'+pad+'" fill="'+c+'"/>';

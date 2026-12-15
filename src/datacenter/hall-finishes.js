@@ -128,7 +128,7 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
    vec2 dcGap=abs(mod(dcHit+vec2(0.,2.05),vec2(3.,4.1))-vec2(1.5,2.05));
    float dcMask=1.-smoothstep(8.5,10.,max(abs(dcHit.x),abs(dcHit.y)));
    float dcBand=exp(-pow(max(dcGap.x-.89,0.)*2.2,2.)-dcGap.y*dcGap.y*2.4);
-   outgoingLight+=vec3(.56,.79,1.)*dcMask*dcBand*max(.0,1.-roughnessFactor)*.29;
+   outgoingLight+=vec3(.56,.79,1.)*dcMask*dcBand*max(.0,1.-roughnessFactor)*.36;
    #include <opaque_fragment>`);
  };
  const floor=new T.Mesh(new T.PlaneGeometry(room.width,room.depth),floorMat);
@@ -188,9 +188,20 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
   fixtures.add(batch);
  }
  const ventMat=new T.MeshStandardMaterial({map:colorMap('vents',512,512,vent),metalness:.42,roughnessMap:alloy,roughness:.64});
+ const guides=new T.Group();scene.add(guides);
  const stripe=new T.MeshBasicMaterial({color:0x62deef,toneMapped:false});
  for(const z of room.coldAisles){
   for(let i=-8;i<8;i++)box(.585,.007,.54,(i+.5)*.6,.004,z,ventMat,scene,true);
+  // Recessed light strips sit outside the perforated tiles. They remain
+  // visible under the cutaway roof, with breaks at the access panel seams.
+  for(const side of [-1,1]){
+   box(9.54,.006,.038,0,.004,z+side*.34,seal,guides).castShadow=false;
+   for(let j=0;j<8;j++){
+    const x=(j-3.5)*1.2;
+    box(1.14,.003,.012,x,.008,z+side*.34,edge,guides).castShadow=false;
+    box(.038,.003,.022,x-.53,.009,z+side*.34,stripe,guides).castShadow=false;
+   }
+  }
   // Suspended, double-sided aisle wayfinding.
   for(const side of [-1,1]){
    const x=side*4.83;
@@ -212,5 +223,12 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
  // Architectural exit at the existing warp point, no new collision or picking volume.
  for(const x of [-1.58,1.58])box(.044,3.24,.08,x,1.64,9.83,stripe,frontWall);
  box(3.18,.045,.08,0,3.25,9.83,stripe,frontWall);
+ for(const material of [seal,edge,stripe]){
+  const list=guides.children.filter(m=>m.material===material);
+  if(!list.length)continue;
+  const batch=new T.InstancedMesh(list[0].geometry,material,list.length);
+  list.forEach((mesh,i)=>{mesh.updateMatrix();batch.setMatrixAt(i,mesh.matrix);mesh.removeFromParent()});
+  guides.add(batch);
+ }
  return {westWall,wall:glass,sparkle,liner,ceiling,fixtures,floor,concrete,ventMat,skin:cabinetKit.skin};
 }

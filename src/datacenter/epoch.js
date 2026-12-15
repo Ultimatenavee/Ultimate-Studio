@@ -109,17 +109,17 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   ceiling.visible=fixtures.visible=liner.visible=!green;
   wall.opacity=green?.036:.22;
   keyLight.position.set(...green?[7.8,9,-4.5]:[1,12,1.5]);
-  keyLight.color.setHex(green?0xffefcd:0xf3f8ff);keyLight.intensity=green?3.15:1.35;
-  hemisphere.intensity=green?1.13:1.06;
-  fill.intensity=green?.39:.74;scene.environmentIntensity=green?.52:.88;
-  scene.fog=green?new T.Fog(0xc4e6e9,7,42):originalFog.clone();
+  keyLight.color.setHex(green?0xffdda5:0xe5f3ff);keyLight.intensity=green?3.15:1.35;
+  hemisphere.intensity=green?1.17:1.1;
+  fill.intensity=green?.39:.74;scene.environmentIntensity=green?.63:.94;
+  scene.fog=green?new T.Fog(0xb4d9cd,8,46):originalFog.clone();
   const hall=gallery();
   if(hall){
-   hall.setYear(next);scene.fog=green?new T.Fog(0xc6e5de,12,52):new T.Fog(0x344353,38,125);
+   hall.setYear(next);scene.fog=green?new T.Fog(0xb8dbcf,10,48):new T.Fog(0x344353,38,125);
    keyLight.position.set(green?6:2,12,green?-3:5);
-   keyLight.intensity=green?2.85:2.4;keyLight.color.setHex(green?0xffedca:0xfff8ed);
+   keyLight.intensity=green?2.85:2.4;keyLight.color.setHex(green?0xffdc9d:0xfff3df);
    hemisphere.intensity=green?1.04:1.2;fill.intensity=green?.76:1.1;
-   scene.environmentIntensity=green?.52:.55;
+   scene.environmentIntensity=green?.62:.67;
   }
   onYear(next);
   renderer.shadowMap.needsUpdate=true;invalidate();

@@ -98,6 +98,19 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  const area=new T.RectAreaLight(0xffebd2,1.7,31,2.5);area.name='museum-fixed-room-fill';area.userData.baseIntensity=1.7;area.position.set(-26.25,4.9,-5.6);area.lookAt(-26.25,0,-7);if(!hybrid)root.add(area);lights.push(area);
  function plant(x,z,scale=1){for(let n=0;n<18;n++){const theta=n*2.399,shape=new T.Shape();shape.moveTo(0,0);shape.quadraticCurveTo(.18,.32,0,.8);shape.quadraticCurveTo(-.16,.36,0,0);const g=geo('leaf',()=>new T.ShapeGeometry(shape,8));const m=new T.Mesh(g,leafmat);m.material.side=T.DoubleSide;m.position.set(x+Math.sin(theta)*.1,.55,z+Math.cos(theta)*.1);m.rotation.set(.26+(n%4)*.12,theta,Math.sin(theta)*.22);m.scale.setScalar(scale*(.8+n%3*.13));root.add(m);}}
  for(const planter of MUSEUM_PLANTERS){const {x,z,width,depth,count}=planter;box(width,.53,depth,x,.275,z,charcoal,root,.06);box(width-.07,.025,depth-.07,x,.55,z,material('#38352a',0,.95));box(width+.025,.035,depth+.025,x,.53,z,brass);for(let n=0;n<count;n++)plant(x+(n-(count-1)/2)*(width/(count+1)),z,count>1?.8:1.15);shadow(x,z,width*1.12,depth*1.5);}
+ // Recessed reception light and a ribbed front fascia. These elements share
+ // the gallery's existing materials so no extra shadow lights are needed.
+ for(const x of [-40.78,-37.42]){
+  box(.038,.69,.036,x,.54,-6.225,brass);
+  box(.014,.61,.04,x,.54,-6.21,warm);
+ }
+ for(let i=-14;i<=14;i++)box(.022,.66,.028,-39.1+i*.106,.53,-6.232,charcoal);
+ box(3.92,.024,.052,-39.1,.897,-6.23,cool);
+ box(4.22,.036,1.54,-39.1,.948,-7,brass);
+ for(const x of [-41.62,-36.78]){
+  box(.048,2.82,.07,x,1.41,-10.28,brass);
+  box(.024,2.16,.08,x,1.24,-10.23,warm);
+ }
  // Sculpted welcome desk and animated world/network display.
  box(4.2,.94,1.5,-39.1,.47,-7,wood,root,.22);box(4.05,.04,1.4,-39.1,.97,-7,black,root,.08);box(3.9,.035,.04,-39.1,.13,-6.25,warm);shadow(-39.1,-7,5,2.6);sign(hybrid?'DEVICE LIBRARY':'ULTIMATE TOPOLOGY STUDIO',hybrid?'ULTIMATE   /   NETWORK RESEARCH LAB':'DEVICE LIBRARY / DIAGNOSTICS',-39.2,2.8,-10.3,5.2);
  const globe=new T.Group();globe.position.set(-39.1,1.75,-7.1);root.add(globe);const globeMaterial=new T.MeshBasicMaterial({color:0x73b9d1,wireframe:true,transparent:true,opacity:.3});materials.set('globe',globeMaterial);const globeBall=new T.Mesh(geo('sphere',()=>new T.SphereGeometry(.68,24,16)),globeMaterial);globeBall.userData.museumAction='directory';globe.add(globeBall);pickables.push(globeBall);for(let i=0;i<8;i++){const arc=new T.Mesh(geo('globeRing'+i,()=>new T.TorusGeometry(.7,.003,4,64,Math.PI*1.6)),cool);arc.rotation.set(i*.3,i*.6,i*.4);globe.add(arc);}dynamic.push(globe);

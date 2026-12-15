@@ -1,6 +1,9 @@
+import {nokiaNotice} from './nokia-cards.js';
+import {picIssue,picNote} from './m-series.js';
+import {opticForm,bindOptics,opticName} from './optical-plan.js';
 import {devices,racks} from './data.js';
 import {x4Panel,x4Selection,renderX4Choices} from './x4-selector.js';
-import {X4,frames,cards,bom,slotPosition,plateFile,legacyBoard} from './pe-boards.js';
+import {X4,slotCount,displayCode,frames,cards,bom,slotPosition,plateFile,legacyBoard} from './pe-boards.js';
 import {inventory,links,resolveEnd,media,compatible,rate,mediumIssue,connectionIssue,changeBoards,validatePlan,editLink} from './patch-plan.js';
 import {exportScope} from './rack-export.js';
 
@@ -9,7 +12,7 @@ const opt=(v,t,sel=false)=>`<option value="${esc(v)}" ${sel?'selected':''}>${esc
 const title=u=>u.rack.id+' · U'+u.item.u+' · '+u.item.name;
 const rackOptions=index=>racks.map((r,i)=>opt(i,r.id+' · '+r.name,i===index)).join('');
 const slotName=(f,n)=>(n>=f.count?'RP / '+f.control:f.family)+' '+(n+1);
-const role=sku=>sku.split('-')[0];
+const role=sku=>sku.startsWith('X4-')?sku:displayCode(sku);
 const preview=sku=>'<span aria-hidden="true" class="dc-pcb pe-photo '+(sku.startsWith('CR5D0SRU')||sku==='CR5D00LEXF76'||sku==='CR5D0E2NC75'?'tall':'')+'"><img src="'+plateFile(sku)+'" draggable="false" alt=""></span>';
 
 export function mountDesignTools({editor,getScene,selected,showRack,inspect,hidePanels}){
@@ -115,6 +118,11 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
    if(!item){wire.ri=index;unitID='';rebuild();tell('เลือกเครื่องในตู้ '+racks[index].id+' หรือแตะที่หน้าอุปกรณ์');return true}
    chooseUnit(item.id);return true;
   }
+  if(item?.model?.startsWith('huawei-osn9800-')){
+   close();
+   import('./patch-ui.js').then(({openPatchStudio})=>openPatchStudio({scene:getScene(),editor,selected:index,initialTab:'boards',initialDevice:item.id}));
+   return true;
+  }
   if(item&&frames[item.model]){
    const info=lookup().get(item.id);
    if(unitID!==item.id||mode!=='pe')openPE(info);
@@ -125,32 +133,38 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
   return false;
  }
  function pePanel(u){
-  const {item,model}=u,f=frames[item.model],installed=item.boards||Array(f.count+2).fill('');
+  const {item,model}=u,f=frames[item.model],installed=item.boards||Array(slotCount(f)).fill('');
   $('dcToolTitle').textContent=model.name;
   const slot=(sku,i)=>{
    const pos=slotPosition(item.model,i),rp=i>=f.count;
    return `<button data-pe-slot="${i}" class="dc-slot ${rp?'rp':''}" style="left:${(pos.x-pos.w/2)*100}%;top:${(pos.y-pos.h/2)*100}%;width:${pos.w*100}%;height:${pos.h*100}%" title="${slotName(f,i)} · ${sku?cards[sku].label:'ว่าง'}" aria-label="${slotName(f,i)} ${sku?role(sku):'ว่าง'}" draggable="${!!sku}"><b>${i+1}</b>${sku?preview(sku):rp?f.control:''}</button>`;
   };
-  const asset=sku=>`<button class="dc-board" data-pe-card="${sku}" draggable="true" aria-pressed="false">${preview(sku)}<span><strong>${cards[sku].label}</strong><small>${role(sku)} · ${bom[role(sku)]}</small></span><b>+</b></button>`;
+  const asset=sku=>`<button class="dc-board" data-pe-card="${sku}" draggable="true" aria-pressed="false">${preview(sku)}<span><strong>${cards[sku].label}</strong><small>${displayCode(sku)} · ${bom[role(sku)]||f.family} ${picNote(item.model,sku)}${esc(cards[sku].note||'')}</small></span><b>+</b></button>`;
   body.innerHTML=`<div class="dc-line"><span>${esc(title(u))}</span><button data-action="inspect">360°</button></div>
    <div class="dc-line"><b>${u.ports.length} พอร์ต</b><span>${item.boards?installed.filter(Boolean).length+' การ์ด':'Interface List เดิม'}</span><button data-action="wire">ต่อสาย</button></div>
    ${x4Panel(item,true)}
+   ${f.cells?'<small>'+esc(nokiaNotice(item.model,installed))+'</small>':''}
+   ${item.model===X4.model?'<label>ค้นหา 104 BOM · รุ่นหรือรหัสการ์ด<input type="search" id="boardQuery" placeholder="CR8D… / 0305…"></label><small>ตรวจการจับคู่สล็อตเท่านั้น · แผงแม่ต้องตรวจบอร์ดลูกเพิ่ม · ช่องที่รอยืนยันไม่มีพอร์ตจำลอง</small>':''}
    <div class="dc-chassis" data-model="${item.model}">${installed.map(slot).join('')}</div>
    <div class="dc-drop" id="peRemove"><span id="peSelected">ลากการ์ดมาที่นี่เพื่อถอด</span><button data-action="remove">ถอด</button></div>
-   <div class="dc-line"><b>RP · ${f.control}</b><span>${installed.slice(f.count).filter(Boolean).length} / 2</span></div>
+   <div class="dc-line" style="display:${f.control?'':'none'}"><b>RP · ${f.control}</b><span>${installed.slice(f.count).filter(Boolean).length} / 2</span></div>
    ${f.processors.map(asset).join('')}
    <div class="dc-line"><b>Interface · ${f.family}</b><span>${installed.slice(0,f.count).filter(Boolean).length} / ${f.count}</span></div>
    ${f.options.map(asset).join('')}
    <div class="dc-line"><button data-action="preset">คืน Interface List</button><a href="${f.source}" target="_blank" rel="noopener">อ้างอิงสล็อต ↗</a></div>
-   <details><summary>รุ่นและเอกสาร Huawei ↗</summary><p>ตรวจรุ่นซอฟต์แวร์และชุดควบคุมก่อนสั่งซื้อ</p>${[...new Set([...f.processors,...f.options].map(role))].map(sku=>`<a target="_blank" rel="noopener" href="${cards[sku].url}">${sku} ↗</a>`).join(' · ')}</details>
+   <details><summary>รุ่นและเอกสารผู้ผลิต ↗</summary><p>ตรวจรุ่นซอฟต์แวร์และชุดควบคุมก่อนสั่งซื้อ</p>${[...new Set([...f.processors,...f.options].map(role))].map(sku=>`<a target="_blank" rel="noopener" href="${cards[sku].url}">${displayCode(sku)} ${bom[sku]||""} ↗</a>`).join(' · ')}</details>
    <div class="dc-note">ลากหรือแตะการ์ดแล้วเลือกช่องในผังหรือบนตู้ 3D</div>`;
   renderX4Choices(body);updateSlots();
+  const query=body.querySelector('#boardQuery');
+  if(query)query.oninput=()=>{for(const button of body.querySelectorAll('[data-pe-card]')){
+   button.style.display=button.textContent.toUpperCase().includes(query.value.trim().toUpperCase())?'':'none';
+  }};
   if(installed.some(sku=>legacyBoard(item.model,sku)))tell('ผังเดิมมี IPU-480 สำหรับ M8 · ถอดและเลือก IPU-2T สำหรับ M14',true);
-  else if(item.boards&&!installed.slice(f.count).some(Boolean))tell('ยังไม่มีการ์ดควบคุม '+f.control+' · ผังนี้เป็นแบบร่าง');
+  else if(f.control&&item.boards&&!installed.slice(f.count).some(Boolean))tell('ยังไม่มีการ์ดควบคุม '+f.control+' · ผังนี้เป็นแบบร่าง');
  }
  function canPlace(i){
   const item=map.get(unitID)?.item,f=frames[item?.model];
-  return !!f&&!!held&&!(item.model===X4.model&&X4.issue(item.x4||X4.reference,held.sku))&&!item.boards?.[i]&&(i<f.count?f.options:f.processors).includes(held.sku);
+  return !!f&&!!held&&!picIssue(item.model,held.sku,i)&&!(item.model===X4.model&&X4.issue(item.x4||X4.reference,held.sku))&&!item.boards?.[i]&&(i<f.count?f.options:f.processors).includes(held.sku);
  }
  function updateSlots(){
   const item=map.get(unitID).item,f=frames[item.model],sku=item.boards?.[picked];
@@ -191,11 +205,11 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
    picked=i;updateSlots();
    tell(item.boards?.[i]?cards[item.boards[i]].label+' · ลากเพื่อย้ายหรือกดถอด':'ช่อง '+slotName(f,i)+' ว่าง · เลือกการ์ดที่จะใส่');return;
   }
-  if(i<0||i>=f.count+2)return;
+  if(i<0||i>=slotCount(f))return;
   if(item.boards?.[i])return tell('Slot '+(i+1)+' มีการ์ดอยู่แล้ว เลือกถอดก่อนใส่ใบใหม่',true);
   if(item.model===X4.model){const problem=X4.issue(item.x4||X4.reference,held.sku);if(problem)return tell(problem,true)}
-  if(!canPlace(i))return tell(slotName(f,i)+' รับเฉพาะการ์ด '+(i<f.count?f.family+' สำหรับพอร์ต':'ควบคุม '+f.control),true);
-  const next=item.boards?.slice()||Array(f.count+2).fill('');
+  if(!canPlace(i))return tell(picIssue(item.model,held.sku,i)||slotName(f,i)+' รับเฉพาะการ์ด '+(i<f.count?f.family+' สำหรับพอร์ต':'ควบคุม '+f.control),true);
+  const next=item.boards?.slice()||Array(slotCount(f)).fill('');
   if(held.from>=0)next[held.from]='';
   next[i]=held.sku;
   change(next,role(held.sku)+' → '+slotName(f,i));
@@ -231,10 +245,17 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
     <div id="dcPortList"></div>`:
     `<div class="dc-pair"><label>ป้ายสาย A / B<input id="dcWireLabel" maxlength="42" value="DC-${String(n).padStart(4,'0')}"></label>
     <label>ความเร็วร่วม<select id="dcWireRate">${compatible(resolveEnd(map,a).port,resolveEnd(map,b).port,medium).map(v=>opt(v,rate(v))).join('')}</select></label></div>
-    <details><summary>สีสาย · ราง · ระยะเผื่อ</summary><div class="dc-pair"><label>สีสาย<input id="dcWireColor" type="color" value="${wire.color}"></label><label>แนวราง<select id="dcWirePath"><option value="left">ซ้าย</option><option value="right">ขวา</option></select></label></div><label>เผื่อความยาว (ม.)<input id="dcSlack" min="0" max="20" step=".1" type="number" value="0.6"></label></details>
+    ${medium==="cat6a"?"":opticForm()}
+    <details><summary>สีสาย · ราง · ระยะเผื่อ</summary><div class="dc-pair"><label>สีสาย<input id="dcWireColor" type="color" value="${wire.color}"></label><label>แนวราง<select id="dcWirePath"><option value="auto">อัตโนมัติ</option><option value="left">ซ้าย</option><option value="right">ขวา</option></select></label></div><label>เผื่อความยาว (ม.)<input id="dcSlack" min="0" max="20" step=".1" type="number" value="0.6"></label></details>
     <button id="dcConnect" class="dc-primary" data-action="connect">ต่อสายและติดป้าย</button>`}
    ${map.size<2?'<button class="dc-primary" id="patchLibrary" data-action="library">เปิด Device Library</button>':''}
    <div class="dc-line"><button data-action="form" id="dcWireForm">แบบฟอร์มเดิม</button><button data-action="register" id="dcRegister">สายและป้าย · ${list.length}</button></div>`;
+  if(b){
+   const side=getScene()?.suggestDuct?.(resolveEnd(map,a),resolveEnd(map,b))||'left';
+   $('dcWirePath').options[0].textContent='อัตโนมัติ · '+(side==='right'?'ขวา':'ซ้าย');
+   $('dcWirePath').dataset.suggested=side;
+  }
+  if(b&&medium!=='cat6a')bindOptics(body,()=>({left:resolveEnd(map,a).port,right:resolveEnd(map,b).port,medium,speed:+$('dcWireRate').value}));
   if(b)return tell(resolveEnd(map,a).ri===resolveEnd(map,b).ri?'เดินสายในตู้เดียวกัน':'เชื่อมระหว่างตู้ผ่านรางเหนือศีรษะ');
   if(!unit)return tell(map.size<2?'ติดตั้งอุปกรณ์ที่มีพอร์ตอย่างน้อย 2 เครื่อง':'เลือกชนิดสาย แล้วคลิกเครื่อง'+(a?'ปลายทาง B':'ต้นทาง A')+' ในฉาก 3D');
   if(!unit.ports.length){
@@ -277,8 +298,8 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
  }
  async function connect(){
   const {a,b,medium}=wire;
-  const lead={id:'lead-'+crypto.randomUUID(),a,b,medium,label:$('dcWireLabel').value.trim(),
-   speed:+$('dcWireRate').value,color:$('dcWireColor').value,path:$('dcWirePath').value,slack:$('dcSlack').valueAsNumber};
+  const lead={...body.querySelector('[data-optical]')?.read(),id:'lead-'+crypto.randomUUID(),a,b,medium,label:$('dcWireLabel').value.trim(),
+   speed:+$('dcWireRate').value,color:$('dcWireColor').value,path:$('dcWirePath').value==='auto'?$('dcWirePath').dataset.suggested:$('dcWirePath').value,slack:$('dcSlack').valueAsNumber};
   const message='ต่อ '+lead.label+' · '+rate(lead.speed)+' แล้ว';
   if(await apply(next=>editLink(next,lead.id,lead),message)&&mode==='wire'){
    wire.a=null;wire.b=null;wire.color=lead.color;unitID='';rebuild();body.scrollTop=0;tell(message+' · เลือกต้นทางถัดไปได้เลย');
@@ -321,7 +342,7 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
   let markup='';
   if(mode==='pe'&&results[0]){
    const p=results[0],item=map.get(unitID).item;
-   for(let i=0;i<frames[item.model].count+2;i++){
+   for(let i=0;i<slotCount(frames[item.model]);i++){
     const s=slotPosition(item.model,i),cl=canPlace(i)?'can-place':picked===i?'chosen':item.boards?.[i]?'installed':'empty';
     markup+=polygon(p,s.x-s.w/2,s.y-s.h/2,s.w,s.h,`data-pe-slot="${i}" class="${cl}"`);
    }

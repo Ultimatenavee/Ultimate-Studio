@@ -1,4 +1,4 @@
-import {X4} from './pe-boards.js';
+import {X4,cards} from './pe-boards.js';
 
 // All strings in this panel are static vendor identifiers from the allowlist.
 // The UI refers to a homogeneous set of 8 SFUs, not 8 independent mixed SKUs.
@@ -11,7 +11,7 @@ export function x4Panel(item,direct=false){
   <div><strong>SFU 1–8 · 7+1</strong><span>${item.x4?'ชุดที่บันทึก':'ชุดอ้างอิง'} · ${X4.part}</span></div>
   <label>Software Version<select data-x4-version>${X4.versions.map(v=>option(v,v,v===current.version)).join('')}</select></label>
   <label>SFU · ใช้ BOM เดียวทั้ง 8 ใบ<select data-x4-sfu>${X4.fabrics.map(r=>option(r.bom,r.name+' · '+r.bom,r===row)).join('')}</select></label>
-  <small data-x4-summary aria-live="polite"></small>
+  <small data-x4-summary aria-live="polite"></small><small data-x4-notes aria-live="polite">${x4Notes(item.boards)}</small>
   <div><details><summary>คู่ที่รองรับ · Huawei</summary>
    <p>${X4.chassis} · ช่อง 1–4 สำหรับ LPU และ 5–6 สำหรับ MPU เลือกได้เฉพาะรุ่นซอฟต์แวร์ที่ตรวจสอบแล้ว</p>
    ${X4.fabrics.map(r=>`<p><a target="_blank" rel="noopener" href="${X4.url(r.bom,r.sku)}">${r.name} · ${r.bom} ↗</a><br>${r.sku}<br>${r.min[X4.mpu]===r.min[X4.lpu]?'MPU + LPU ตั้งแต่ '+r.min[X4.lpu]:'MPU ตั้งแต่ '+r.min[X4.mpu]+'<br>LPU ตั้งแต่ '+r.min[X4.lpu]}</p>`).join('')}
@@ -19,6 +19,13 @@ export function x4Panel(item,direct=false){
    <a href="${X4.url(X4.part,X4.chassis)}" target="_blank" rel="noopener">ดูแชสซีใน Hardware Center ↗</a></details>
    ${direct&&!item.boards?'<button type="button" data-action="emptyX4">เริ่มสล็อตว่าง</button>':''}</div>
  </section>`;
+}
+export function x4Notes(boards){
+ return [...new Set((boards||[]).filter(Boolean).map(sku=>{
+  const card=cards[sku];
+  const note=card?.note||(card?.placeholder&&card.label.includes('รอยืนยัน')?'ยังไม่มีข้อมูลพอร์ตหรือบอร์ดลูกที่ตรวจได้':'');
+  return note?sku+' · '+note:'';
+ }).filter(Boolean))].join(' / ');
 }
 export function x4Selection(root){
  const sfu=root.querySelector('[data-x4-sfu]'),version=root.querySelector('[data-x4-version]');
@@ -42,6 +49,11 @@ export function renderX4Choices(root){
   const sku=el.dataset.peCard||el.value;if(!sku)continue;
   const reason=X4.issue(config,sku);
   el.disabled=!!reason;el.title=reason;
-  if(el.dataset.peCard)el.draggable=!reason;
+  if(el.dataset.peCard){
+   el.draggable=!reason;
+   let note=el.querySelector('.x4-reason');
+   if(!note){note=document.createElement('small');note.className='x4-reason';el.querySelector('span:last-of-type').append(note)}
+   note.textContent=reason;
+  }
  }
 }

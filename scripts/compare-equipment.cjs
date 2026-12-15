@@ -2,6 +2,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
 const phase=process.argv[2]||'current';
 assert.match(phase,/^[a-z0-9_-]+$/i);
 const library=phase==='library';
+const previous=phase==='previous';
+const root=previous?require('path').resolve('../../work/prev'):process.cwd();
 const out=library?'web/assets/datacenter/library':'artifacts/equipment/'+phase;
 fs.mkdirSync(out,{recursive:true});
 const bundle=require('esbuild').buildSync({stdin:{contents:`
@@ -59,16 +61,18 @@ const bundle=require('esbuild').buildSync({stdin:{contents:`
   camera.lookAt(focus);r.setSize(W,H);r.render(scene,camera);
   return {img:r.domElement.toDataURL().split(',')[1],calls:r.info.render.calls,triangles:r.info.render.triangles,geometries:r.info.memory.geometries};
  };
-`,resolveDir:process.cwd()},write:false,bundle:true,format:'iife'}).outputFiles[0].text;
+`,resolveDir:root},nodePaths:[require("path").resolve("node_modules")],write:false,bundle:true,format:'iife'}).outputFiles[0].text;
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
  const p=await browser.newPage({viewport:{width:1200,height:700}});
  await p.route('**/equipment-lab',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset=utf-8>'}));
+ if(previous)await p.route('**/vendor-faces-v59/cisco/**',r=>r.fulfill({path:root+'/web'+new URL(r.request().url()).pathname}));
  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,150))});
  await p.goto('http://127.0.0.1:8080/equipment-lab');await p.addScriptTag({content:bundle});
  const list=require('../src/datacenter/devices.json'),report=[];
  for(let i=0;i<list.length;i++){
+  if(previous&&![1,3,4,21].includes(i))continue;
   if(process.argv[3]&&!list[i].id.startsWith(process.argv[3]))continue;
   const info=await p.evaluate(i=>prepare(i),i);report.push(info);
   const tall=info.dim.height/info.dim.width>.4;
@@ -91,7 +95,12 @@ const bundle=require('esbuild').buildSync({stdin:{contents:`
   }
  }
  console.log('Checked',report.length,'models. Errors',errors);
- if(!library)fs.writeFileSync(out+'/models.json',JSON.stringify(report,null,2));
+ if(!library){
+  const file=out+'/models.json';
+  const prior=process.argv[3]&&fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):[];
+  const merged=new Map([...prior,...report].map(v=>[v.id,v]));
+  fs.writeFileSync(file,JSON.stringify([...merged.values()],null,2));
+ }
  assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

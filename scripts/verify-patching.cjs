@@ -3,7 +3,7 @@ const devices=require('../src/datacenter/devices.json');
 const dir='artifacts/epoch/'+(process.env.UTS_TEST_URL?'published':'studio');
 fs.mkdirSync(dir,{recursive:true});
 const device=(id,index,u)=>({id,model:devices[index].id,u,size:devices[index].u,name:devices[index].name});
-const racks=[[device('switch',14,33),device('edge',0,31),device('pe',20,26),device('odf',34,23)],
+const racks=[[device('switch',14,33),device('edge',0,31),device('pe',20,26),device('odf',devices.findIndex(d=>d.id==='odf-commscope-760241650'),23)],
  [device('core',22,22),device('sw',28,36)],[device('m14',21,25),device('x8a',33,1)]]
  .map((items,i)=>({items,id:'R0'+(i+1),name:'Rack '+(i+1),units:42,x:i===2?-4:-4+i*1.6,z:i===2?-2.4:-6,rotation:i===2?Math.PI:0,zone:'network'}));
 (async()=>{

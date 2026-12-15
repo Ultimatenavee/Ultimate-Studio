@@ -1,3 +1,4 @@
+import {fpsDisplay} from './fps.js';
 import {mountDesignTools} from './design-tools.js';
 import {bindFullscreen} from './fullscreen.js';
 const AREA_NAMES={datacenter:'Datacenter',museum:'Device Library 3D'};
@@ -103,7 +104,8 @@ async function bootScene(){$('fallback').hidden=false;$('fallback').classList.ad
   }else{scene.stopPresentation();await waitForStartup(scene.visitCampus('museum',false));scene.renderReady();}
   $('fallback').hidden=true;if(['ayothaya','dc'].includes(launch.get('debug')))window.__UTS_WORLD__=scene;}catch(e){$('fallback').hidden=false;scene?.dispose();scene=null;$('loadStatus').textContent='โหลดฉากไม่สำเร็จ: '+e.message;$('load3d').textContent='ลองโหลด 3D อีกครั้ง';console.warn('Datacenter fallback:',e.message)}finally{$('fallback').classList.remove('is-loading');$('viewport').setAttribute('aria-busy','false');$('openMuseum').disabled=false;$('load3d').disabled=false}}
 function qualityChanged(value){$('qualitySelect').value=value;document.body.classList.toggle('performance-mode',value==='performance'||value==='low');}
-function showPerformance(p){$('performanceHud').textContent=p.paused?'พักฉาก · '+p.paused:(p.fps?p.fps+' FPS':'Idle')+' · '+p.calls+' draw calls'+(p.quality==='performance'?' · เป้า 120':'')+(p.scale<1?' · Scale '+Math.round(p.scale*100)+'%':'');museumUI?.performance(p);}
+const rateDisplay=$('performanceHud')?.tagName==='BUTTON'?fpsDisplay($('performanceHud')):null;
+function showPerformance(p){rateDisplay?.show(p);museumUI?.performance(p);}
 qualityChanged($('qualitySelect').value);
 function droneState(state){document.body.dataset.presentation=state.presentation||'';if(state.shots)$('droneZone').innerHTML=state.shots.map((s,i)=>'<option value="'+i+'">'+(i+1)+' · '+s.title+'</option>').join('');$('dronePanel').hidden=!state.active;document.body.classList.toggle('drone-active',state.active);$('droneStart').setAttribute('aria-pressed',String(state.active));if(!state.active)return;$('droneTitle').textContent=state.title;$('droneNote').textContent=state.note;$('droneCount').textContent=(state.index+1)+' / '+state.total;$('droneZone').value=String(state.index);$('dronePause').textContent=state.paused?'▶ เล่นต่อ':'Ⅱ พัก';$('dronePause').setAttribute('aria-pressed',String(state.paused));}
 $('droneZone').innerHTML=DRONE_SHOTS.map((s,i)=>'<option value="'+i+'">'+(i+1)+' · '+s.title+'</option>').join('');

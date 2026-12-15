@@ -3,7 +3,7 @@ import vm from 'node:vm';
 const context={window:{}};
 for(const name of ['catalog','bayface-accessories','pe-interfaces'])vm.runInNewContext(await fs.readFile(`web/${name}.js`,'utf8'),context);
 let audit={};try{audit=JSON.parse(await fs.readFile('research/datacenter-physical-audit.json','utf8'))}catch(e){if(e.code!=='ENOENT')throw e;}
-const devices=context.window.NOAH_CATALOG.filter(d=>!d.generic).map(d=>({id:d.id,name:d.name,brand:d.brand,category:d.category,u:d.rackProfile?.occupiedU||1,images:d.physicalImages||{},rackProfile:d.rackProfile,source:d.rackProfile?.sourceUrl,sources:d.sources||[],ports:d.ports||[],interfacePreset:context.window.NOAH_PE_INTERFACES?.profiles[d.id]||null,powerModes:d.powerModes||[],powerSlots:d.powerSlots,summary:d.confirmedSummary||d.summary,specs:d.verifiedSpecs||{},originalSpecs:d.originalSpecs||{},physical:audit[d.id]||{status:'incomplete',note:'ยังไม่มีข้อมูลสามมิติครบทุกด้าน'},accessory:false}));
+const devices=context.window.NOAH_CATALOG.filter(d=>!d.generic).map(d=>({id:d.id,name:d.name,brand:d.brand,category:d.category,u:d.rackProfile?.occupiedU||1,images:d.physicalImages||{},rackProfile:d.rackProfile,source:d.rackProfile?.sourceUrl,sources:d.sources||[],ports:d.ports||[],interfacePreset:context.window.NOAH_PE_INTERFACES?.profiles[d.id]||null,powerModes:d.powerModes||[],powerSlots:d.powerSlots,summary:d.confirmedSummary||d.summary,specs:d.verifiedSpecs||{},originalSpecs:d.originalSpecs||{},physical:audit[d.id]||d.physical||{status:'incomplete',note:'ยังไม่มีข้อมูลสามมิติครบทุกด้าน'},accessory:false}));
 for(const d of context.window.NOAH_BAYFACE_ACCESSORIES)devices.push({id:d.id,name:d.name,brand:d.brand,category:d.kind,u:d.units,images:d.displayImage?{front:{src:d.displayImage,...d.displayDimensions,frame:d.displayFrame,status:'illustration'}}:{},source:d.sourceUrl,summary:d.useCase,specs:{Connector:d.connector,Input:d.input,Output:d.output},ports:[],physical:audit[d.id]||{status:'incomplete',note:'ภาพประกอบอุปกรณ์เสริม ยังไม่สอบเทียบสามมิติ'},accessory:true,kind:d.kind});
 // Share the DWDM accessory identity and original source with Bayface.
 for(const a of context.window.NOAH_DWDM_CHASSIS){
@@ -15,6 +15,16 @@ for(const a of context.window.NOAH_DWDM_CHASSIS){
   images:{front:{src,...a.displayDimensions,frame:a.displayFrame,status:'reference',source:a.slotSource},rear},
   source:a.sourceUrl,summary:a.useCase,specs:{Type:a.role,Dimensions:a.configuration},physical:{status:'partial',checkedAt:'2026-12-15',dimensionsMm:{height,width,depth},sources,geometryStatus:'illustrative-not-calibrated',note},
   faceAudit:{checkedAt:'2026-12-15',missingFaces:[],sources}});
+}
+// Keep existing exhibit and snapshot indexes stable. These variants joined
+// after the original accessories and share no port IDs with the E devices by reference.
+for(const id of ['cisco-3925','cisco-3945']){
+ const index=devices.findIndex(d=>d.id===id);
+ if(index<0)throw Error('Missing model '+id);
+ const [device]=devices.splice(index,1);
+ device.interfaceSide='rear';
+ device.faceAudit={checkedAt:device.physical.checkedAt,missingFaces:[],sources:device.physical.sources};
+ devices.push(device);
 }
 const faceAudits={};
 for(const path of ['research/huawei-face-audit-v58.json','research/other-face-audit-v58.json']){try{const report=JSON.parse(await fs.readFile(path,'utf8'));Object.assign(faceAudits,report.models||report.items||{});}catch(e){if(e.code!=='ENOENT')throw e;}}

@@ -80,7 +80,11 @@
    out.patchLeads=item.patchLeads.map(l=>{
     if(!text(l.id,64)||!text(l.label,42)||l.a?.device!==item.id||!text(l.b?.device,64)||!text(l.a?.port,120)||!text(l.b?.port,120)||
      !['os2','om4','cat6a'].includes(l.medium)||!['left','right'].includes(l.path)||!/^#[0-9a-f]{6}$/i.test(l.color)||!Number.isFinite(l.slack)||!Number.isFinite(l.speed))throw Error('ข้อมูลปลายสายไม่ถูกต้อง');
-    return {id:l.id,label:l.label,a:{device:item.id,port:l.a.port},b:{device:l.b.device,port:l.b.port},medium:l.medium,path:l.path,speed:l.speed,color:l.color,slack:l.slack};
+    if(l.optics!==undefined&&(!l.optics||!text(l.optics.a,64)||!text(l.optics.b,64)||!Number.isFinite(l.optics.distance)||l.optics.distance<=0))throw Error('ตรวจโมดูลและระยะรวม');
+    const o=l.optics,hasLoss=o&&(o.lossAB!==undefined||o.lossBA!==undefined);
+    if(o&&o.fec!==undefined&&o.fec!=='rs')throw Error('ตรวจ FEC ของโมดูล');
+    if(hasLoss&&(o.fec!=='rs'||![o.lossAB,o.lossBA].every(v=>Number.isFinite(v)&&v>=0)))throw Error('ตรวจค่าการสูญเสียทั้งสองทิศทาง');
+    return {...(o?{optics:{a:o.a,b:o.b,distance:o.distance,...(o.fec?{fec:o.fec}:{}),...(hasLoss?{lossAB:o.lossAB,lossBA:o.lossBA}:{})}}:{}),id:l.id,label:l.label,a:{device:item.id,port:l.a.port},b:{device:l.b.device,port:l.b.port},medium:l.medium,path:l.path,speed:l.speed,color:l.color,slack:l.slack};
    });
   }
   return out;
@@ -104,5 +108,5 @@
   return slots.sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred)||a-b)[0]??null;
  }
  const fits=(data,item)=>{try{validate({...data,items:[...data.items.filter(x=>x.id!==item.id),item]},new Set([...data.items.map(x=>x.modelId),item.modelId]));return true;}catch{return false;}};
- (typeof window==='undefined'?globalThis:window).NOAH_BAYFACE_MODEL={validate,fits,findSlot,kinds,slotMap,boardRule,cardPlacement};
+ (typeof window==='undefined'?globalThis:window).NOAH_BAYFACE_MODEL={validate,fits,findSlot,kinds,chassisFields,slotMap,boardRule,cardPlacement};
 })();

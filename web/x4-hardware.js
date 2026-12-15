@@ -26,17 +26,131 @@
  const reference=Object.freeze({sfu:'03059130',version:'V800R012C10SPC300'});
  const lookup=pn=>fabrics.find(row=>row.bom===pn);
  const url=(pn,sku)=>'https://info.support.huawei.com/info-finder/search-center/en/enterprise/routers/netengine-8000-pid-252772223/hardwarecenter?keyword='+encodeURIComponent(pn)+'&productModel='+encodeURIComponent(sku)+'#matchRelation';
+ // Compact projection of x4-reference.json. Each tuple is [minimum, ...excluded] in versions.
+ const matrix=[
+  ["CR8D0MPUA1C0","03059123","MPU","5,6",[[0],[1],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D0MPUA1C2","03050BDA","MPU","5,6",[[1],[1],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D0MPUA6C0","03050EYK","MPU","5,6",[[4],[4],[4],[4],null,null,[6],[9],[10]]],
+  ["CR8D0MPUA6C0","03050EYK-001","MPU","5,6",[[4],[4],[4],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D0MPUAXC0","03050LDG","MPU","5,6",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBC1","03050BDG","Fixed Board","1-4",[[1],[1],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBC3","03050BDK","Fixed Board","1-4",[[1],[1],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBC7","03050DFL","Fixed Board","1-4",[[2],[2],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBC7","03050DFL-001","Fixed Board","1-4",[[4],[4],[4],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBC7","03050DFL-002","Fixed Board","1-4",[[5],[5],[5],[5],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBC7","03050DFL-003","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBC9","03050DFQ","Fixed Board","1-4",[[2],[2],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBC9","03050DFQ-001","Fixed Board","1-4",[[4],[4],[4],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBC9","03050DFQ-002","Fixed Board","1-4",[[5],[5],[5],[5],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBC9","03050DFQ-003","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBCF","03050DRX","Fixed Board","1-4",[[3],[3],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBCF","03050DRX-001","Fixed Board","1-4",[[4],[4],[4],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBCG","03050DRY","Fixed Board","1-4",[[3],[3],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBCG","03050DRY-001","Fixed Board","1-4",[[4],[4],[4],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBD7","03050KPB","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8D00EENBD9","03050KPL","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8D00EJKBCP","03050DCJ","Fixed Board","1-4",[null,null,[3],null,null,null,[6],[9],null]],
+  ["CR8D00EKNBC1","03059993","Fixed Board","1-4",[[1],[1],[3],[4],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBC2","03059996","Fixed Board","1-4",[[1],[1],[3],[4],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBC6","03050DFJ","Fixed Board","1-4",[[2],[2],[3],[4],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBC6","03050DFJ-001","Fixed Board","1-4",[[4],[4],[4],[4],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBC6","03050DFJ-002","Fixed Board","1-4",[[5],[5],[5],[5],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBC6","03050DFJ-003","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBC8","03050DFN","Fixed Board","1-4",[[2],[2],[3],[4],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBC8","03050DFN-001","Fixed Board","1-4",[[4],[4],[4],[4],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBC8","03050DFN-002","Fixed Board","1-4",[[5],[5],[5],[5],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBC8","03050DFN-003","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBCP","03059076","Fixed Board","1-4",[[0],[1],[3],[4],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBCQ","03059276","Fixed Board","1-4",[[0],[1],[3],[4],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBD6","03050KPA","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8D00EKNBD8","03050KPH","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8D00LRXFC6","03050DMG","Fixed Board","1-4",[[2],[2],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFC6","03050DMG-001","Fixed Board","1-4",[[4],[4],[4],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFC6","03050DMG-002","Fixed Board","1-4",[[5],[5],[5],[5],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFC6","03050DMG-003","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFC8","03050DMJ","Fixed Board","1-4",[[2],[2],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFC8","03050DMJ-001","Fixed Board","1-4",[[4],[4],[4],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFC8","03050DMJ-002","Fixed Board","1-4",[[5],[5],[5],[5],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFC8","03050DMJ-003","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFCP","03059074","Fixed Board","1-4",[[0],[1],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFCQ","03059272","Fixed Board","1-4",[[0],[1],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFCT","03050AWV","Fixed Board","1-4",[[1],[1],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFCV","03050AWX","Fixed Board","1-4",[[1],[1],[3],[4],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFD6","03050KNV","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8D00LRXFD8","03050KPG","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8D0E18KBCP","03050DDP","Fixed Board","1-4",[null,null,[3],null,null,null,[6],[9],[10]]],
+  ["CR8DE4KEFNC0","03050HGX","Fixed Board","1-4",[[5],[5],[5],[5],null,[6],[6],[9],[10]]],
+  ["CR8DE4KEFNC0","03050HGX-001","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8DE4KEFND0","03050KPC","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8DE4KEFND1","03050JVV","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8DE4KEFND9","03050LLX","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8DE4KFBNC2","03050JFR","Fixed Board","1-4",[[5],[5],[5],[5],null,[6],[6],[9],[10]]],
+  ["CR8DE4KFBNC2","03050JFR-001","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8DE4KFBND2","03050KQG","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8DE6LEJKLP","03050NKX","Fixed Board","1-4",[null,null,null,null,null,null,null,[9],null]],
+  ["CR8DE6LEJKXP","03050MQB","Fixed Board","1-4",[null,null,null,null,null,null,null,[9],null]],
+  ["CR8DE8KE8EC5","03050SFV","Fixed Board","1-4",[[7,8,10],[7,8,10],[7,8,10],[7,8,10],null,[7,8,10],[7,8,10],[9,8,10],[11,8,10]]],
+  ["CR8DE8KE8LC5","03050SFW","Fixed Board","1-4",[[7,8,10],[7,8,10],[7,8,10],[7,8,10],null,[7,8,10],[7,8,10],[9,8,10],[11,8,10]]],
+  ["CR8DE8KE8NC5","03050SFJ","Fixed Board","1-4",[[7,8,10],[7,8,10],[7,8,10],[7,8,10],null,[7,8,10],[7,8,10],[9,8,10],[11,8,10]]],
+  ["CR8DE8KE8NCP","03059078","Fixed Board","1-4",[[1],[1],[3],[4],null,[6],[6],[9],[10]]],
+  ["CR8DE8KE8NCQ","03059279","Fixed Board","1-4",[[1],[1],[3],[4],null,[6],[6],[9],[10]]],
+  ["CR8DE8KE8NCU","03050CMD","Fixed Board","1-4",[[2],[2],[3],[4],null,[6],[6],[9],[10]]],
+  ["CR8DE8KE8NCU","03050CMD-001","Fixed Board","1-4",[[4],[4],[4],[4],null,[6],[6],[9],[10]]],
+  ["CR8DE8KE8NCU","03050SUB","Fixed Board","1-4",[[7,8,10],[7,8,10],[7,8,10],[7,8,10],null,[7,8,10],[7,8,10],[9,8,10],[11,8,10]]],
+  ["CR8DE8KE8NCW","03050CME","Fixed Board","1-4",[[2],[2],[3],[4],null,[6],[6],[9],[10]]],
+  ["CR8DE8KE8NCW","03050CME-001","Fixed Board","1-4",[[4],[4],[4],[4],null,[6],[6],[9],[10]]],
+  ["CR8DE8KE8NCW","03050SUD","Fixed Board","1-4",[[7,8,10],[7,8,10],[7,8,10],[7,8,10],null,[7,8,10],[7,8,10],[9,8,10],[11,8,10]]],
+  ["CR8DE8KE8ND1","03050JVU","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8DE8KE8ND1","03050SUC","Fixed Board","1-4",[[7,8,10],[7,8,10],[7,8,10],[7,8,10],null,[7,8,10],[7,8,10],[9,8,10],[11,8,10]]],
+  ["CR8DE8KE8ND9","03050LLY","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8DEANCJXCB","03050HGV","Fixed Board","1-4",[[5],[5],[5],[5],[6],[6],[6],[9],[10]]],
+  ["CR8DEANCJXCB","03050HGV-001","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEANCJXCC","03050HTA","Fixed Board","1-4",[[5],[5],[5],[5],[6],[6],[6],[9],[10]]],
+  ["CR8DEANCJXCC","03050HTA-001","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEANCJXDB","03050KPF","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEANCJXDC","03050KQL","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEANEJXD1","03050KBL","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEANEJXD9","03050LLA","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEANEJXDM","03050KBK","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEANEJXDQ","03050LLC","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEANEJYD1","03050JVW","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEANEJYD9","03050LLE","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEENBFED1","03050JVT","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEENBFED9","03050LLV","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DEKNBFED1","03050JVS","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8DEKNBFED9","03050LLW","Fixed Board","1-4",[[6],[6],[6],[6],null,[6],[6],[9],[10]]],
+  ["CR8DERYBFED1","03050JVR","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DERYBFED9","03050LLU","Fixed Board","1-4",[[6],[6],[6],[6],[6],[6],[6],[9],[10]]],
+  ["CR8DVSUIK0C3","03050LDT","Fixed Board","1-4",[[7],[7],[7],[7],[7],[7],[7],[9],[10]]],
+  ["CR8DVSUIK0C6","03050QRF","Fixed Board","1-4",[[10],[10],[10],[10],[10],[10],[10],[10],[10]]],
+  ["CR8D0TPUFEF1","03050UBJ","Mother Flexible Board","1-4",[[13],[13],[13],[13],[13],[13],[13],[13],[13]]],
+  ["CR8DLPUFT0D1","03050LCV","Mother Flexible Board","1-4",[[7],[7],[7],[7],[7],[7],[7],[9],[10]]],
+  ["CR8DLPUFT171","03050LCT","Mother Flexible Board","1-4",[[7],[7],[7],[7],[7],[7],[7],[9],[10]]],
+  ["CR8DLPUFT181","03050LCU","Mother Flexible Board","1-4",[[7],[7],[7],[7],[7],[7],[7],[9],[10]]],
+  ["CR8DLPUFT6E4","03050NKC","Mother Flexible Board","1-4",[null,null,[9],null,null,null,[9],[9],[10]]],
+  ["CR8DLPUFT6L4","03050NKD","Mother Flexible Board","1-4",[null,null,[9],null,null,null,[9],[9],[10]]],
+  ["CR8DLPUFT6T4","03050NKB","Mother Flexible Board","1-4",[null,null,[9],null,null,null,[9],[9],[10]]],
+  ["CR8DMSUF80C0","03050RDA","Mother Flexible Board","1-4",[[11],[11],[11],[11],[11],[11],[11],[11],[11]]],
+  ["CR8DVSUF80C1","03050RAQ","Mother Flexible Board","1-4",[[11],[11],[11],[11],[11],[11],[11],[11],[11]]]
+ ];
+ const records=matrix.map(([model,part,type,slots,pairs])=>({
+  model,part,type,slots,pairs,key:part==='03059123'?mpu:part==='03050BDG'?lpu:'X4-'+part
+ }));
+ const byKey=new Map(records.map(r=>[r.key,r]));
  function issue(config,sku){
   if(!config||typeof config!=='object'||Array.isArray(config)||Object.keys(config).some(k=>!['sfu','version'].includes(k)))return 'ชุด X4 ต้องระบุ SFU หนึ่ง BOM และรุ่นซอฟต์แวร์';
   const row=lookup(config.sfu);
   if(!row)return 'ไม่พบ BOM ของ SFU นี้ในตาราง Huawei สำหรับ X4 '+chassis+' · '+part;
   if(!versions.includes(config.version))return 'ไม่พบซอฟต์แวร์รุ่นนี้ในรายการที่ตรวจสอบแล้ว เลือกเวอร์ชัน V800 พร้อมเลข SPC';
-  if(sku&&!Object.hasOwn(row.min,sku))return 'ไม่พบข้อมูลจับคู่การ์ดนี้กับ '+row.name+' ใน X4 '+part;
-  const required=row.min[sku||mpu];
-  if(versions.indexOf(config.version)<versions.indexOf(required)){
-   const board=sku?(sku===mpu?'MPUA1 ':'LPUI-2T-CM ')+sku+' กับ ':'';
-   return board+row.name+' ('+row.bom+') ต้องใช้ '+required+' ขึ้นไป ขณะนี้เลือก '+config.version;
-  }
+  const board=byKey.get(sku||mpu);
+  if(!board)return 'ไม่พบรหัสการ์ดหรือ BOM นี้ในตาราง X4 '+part;
+  const pair=board.pairs[fabrics.indexOf(row)];
+  const name=board.model+' ('+board.part+') กับ '+row.name+' ('+row.bom+')';
+  if(!pair)return name+' · ไม่พบคู่ใน Huawei Matched Parts ของ '+part+' จึงยังวางไม่ได้';
+  const [minimum,...excluded]=pair;
+  const version=versions.indexOf(config.version);
+  if(excluded.includes(version))return name+' · Huawei ระบุข้อยกเว้นสำหรับ '+config.version;
+  if(version<minimum)return name+' ต้องใช้ '+versions[minimum]+' ขึ้นไป ขณะนี้เลือก '+config.version;
   return '';
  }
  function planIssue(boards,config){
@@ -47,7 +161,8 @@
   for(let i=0;i<slots.length;i++){
    const code=slots[i];
    if(code==='')continue;
-   if(code!==(i<4?lpu:mpu))return 'X4 สล็อต '+(i+1)+' รับเฉพาะ '+(i<4?'LPU '+lpu:'MPU '+mpu);
+   const record=byKey.get(code);
+   if(!record||record.slots!==(i<4?'1-4':'5,6'))return 'X4 สล็อต '+(i+1)+' รับเฉพาะ '+(i<4?'LPU':'MPU')+' ที่มี BOM ในตาราง';
    const reason=issue(config,code);
    if(reason)return (boards==null?'Interface List เดิม · ':'')+'สล็อต '+(i+1)+' · '+reason;
   }
@@ -57,5 +172,5 @@
   const problem=planIssue(boards,config);if(problem)throw Error(problem);
   return {sfu:config.sfu,version:config.version};
  }
- globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,issue,planIssue,validate});
+ globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate});
 })();
