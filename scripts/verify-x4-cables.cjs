@@ -45,7 +45,7 @@ const lead=n=>({id:'f'+n,medium:'os2',label:'CORE-0'+n,speed:100000,path:'left',
    assert.match(await p.innerText('#dcToolStatus'),/CR8D00EENBC1/);
    await p.click('[data-action=emptyX4]');await p.waitForSelector('[data-action=emptyX4]',{state:'detached'});
    await select(ver,v0);
-   assert(await p.isDisabled(card(lpu)));assert(!await p.isDisabled(card(mpu)));
+   assert.equal(await p.locator(card(lpu)).count(),0);assert(!await p.isDisabled(card(mpu)));
    assert.match(await p.innerText(panel+'[data-x4-summary]'),/V800R012C10SPC300/);
    await shot('blocked');
    await p.click(card(mpu));await p.click(slot(4));await p.waitForSelector(slot(4)+'.installed');

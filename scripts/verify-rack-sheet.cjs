@@ -41,14 +41,14 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
   const paths=await p.locator('[data-wiring-path] path.wire-core').evaluateAll(els=>els.map(e=>e.getAttribute('d')));
   assert.equal(new Set(paths).size,24);assert(paths.every(d=>d.includes(' Q ')));
   await p.click('#bayfaceFitAll');await shot('routes');
-  for(const [id,sku] of [['M8','CR5D00LAXF91'],['M14','CR5D00E4XM25'],['X4','LPU'],['IXR','IMM36'],['R6D','MDA5'],['SR','XMA18']]){
+  for(const [id,sku] of [['M8','CR5D00LAXF91'],['M14','CR5D00E4XM25'],['X4','LPU-1'],['IXR','IMM36'],['R6D','MDA5'],['SR','XMA18']]){
    const index=old.items.find(i=>i.label.endsWith(' '+id)).id;
    if(await p.isVisible('#responsivePanelClose'))await p.click('#responsivePanelClose');
    await p.locator('[data-bayface-item="'+index+'"]').click();
    if(!await p.isVisible('[data-bay-plug]'))await p.click(touch?'#compactInspector':'#bayfaceInspectorToggle');
    await p.click('[data-bay-plug]');
    const card=p.locator('[data-plug-card="'+sku+'"]');
-   await card.waitFor();
+   await card.waitFor({state:id==='X4'?'attached':'visible'});
    const slot=p.locator('[data-plug-slot="1"]');
    async function unplug(){
     if(touch){await slot.tap();await p.tap('[data-unplug]')}
@@ -57,12 +57,16 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
     assert.equal((await state()).items.length,8);
    }
    if(id==='X4'){
-    assert.deepEqual(await p.locator('[data-plug-card]').evaluateAll(xs=>xs.map(b=>b.dataset.plugCard)),['LPU','MPU-MASTER','MPU-SLAVE']);
+    assert.equal(await p.locator('[data-plug-card]:visible').count(),0);
+    assert.match(await p.innerText('[data-pic-summary]'),/87 พอร์ต/);
+    assert.match(await p.innerText('[data-pic-summary]'),/2\/1 · ETH_5x100GB_CARD/);
     assert.equal(await p.locator('[data-x4-version],[data-x4-sfu]').count(),0);
     await unplug();
-    assert.equal((await state()).items.find(i=>i.id===index).boards[0],'LPU');
+    assert.equal((await state()).items.find(i=>i.id===index).boards[0],'LPU-1');
+    assert.equal(await p.locator('[data-plug-card]:visible').count(),1);
+    assert.match(await p.innerText('[data-pic-summary]'),/46 พอร์ต/);
     await p.click('[data-save]');
-    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).x4.inventory==='display-device-plan-v1',index);
+    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).x4.inventory==='display-pic-plan-v1',index);
     await slot.waitFor();assert.equal(await p.inputValue('[data-slot="1"]'),'');
     await shot('removed');
    }
@@ -94,7 +98,7 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
     }else await p.keyboard.press('Delete');
     await p.waitForSelector('[data-unplug]');
     assert.equal(await p.inputValue('[data-slot="2"]'),'');
-    assert.equal(await p.inputValue('[data-slot="1"]'),'LPU');
+    assert.equal(await p.inputValue('[data-slot="1"]'),'LPU-1');
     await p.click('#patchClose');await p.waitForSelector('#patchStudio',{state:'detached'});
     assert.deepEqual((await state()).items.find(i=>i.id===index).boards,hw.snapshot().boards);
     console.log('PASS board click, remove and cancel on Bayface canvas');

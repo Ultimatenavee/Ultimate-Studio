@@ -89,6 +89,20 @@ for(const row of X4.records){
  bom[key]=part;
  frames[X4.model][type==='MPU'?'processors':'options'].push(key);
 }
+// Illustrative split panels. P indices are diagram IDs, never VRP interface names.
+// The two matching families in X Series datasheet p.18 share connector formats.
+const picPlan=X4.snapshot();
+for(const [idx,key] of picPlan.boards.slice(0,3).entries()){
+ const parts=X4.picRows(picPlan.boards).filter(p=>p.slot===idx+1);
+ const ports=parts.flatMap(p=>Array.from({length:p.count},(_,j)=>{
+  const fast=p.gb===100,rows=fast?1:3;
+  return {connector:fast?'QSFP28':'SFP+',speeds:[p.gb*1000],pic:p.pic,n:j+1,
+   u:p.pic*.5+.038+((Math.floor(j/rows)+.5)/(p.count/rows))*.424,
+   v:.21+((j%rows+.5)/rows)*.74};
+ }));
+ cards[key]={inventory:true,pic:true,ports,count:ports.length,url:X4.picReference,
+  label:parts.map(p=>p.slot+'/'+p.pic+' · '+p.count+' × '+p.gb+'G').join(' / ')};
+}
 export const displayCode=sku=>cards[sku]?.model||sku.replace(/-(40|50)$/,'');
 // Face locations measured against the supplied catalog artwork. Coordinates are
 // shared by actual cage meshes, labels, cable ends, hit targets and Bayface.
@@ -116,6 +130,10 @@ export function socketPosition(model,index,k,count,sku){
   if(planned)return {x:slot.x+(planned.u-.5)*slot.w,y:slot.y+(planned.v-.5)*slot.h};
   const spec=nokia[model],p=spec.pins[k],first=frames[model].cells[0];
   return {x:slot.x+p.x-first.x,y:slot.y+p.y-first.y};
+ }
+ if(model===X4.model&&cards[sku]?.pic){
+  const p=cards[sku].ports[k];
+  return {x:slot.x+(p.u-.5)*slot.w,y:slot.y+(p.v-.5)*slot.h};
  }
  if(model===X4.model&&count!==20){
   const rows=count>40?3:2,cols=Math.ceil(count/rows);
@@ -153,6 +171,11 @@ export function cardInterfaces(item){
   return Array.from({length:count},(_,k)=>{
    const {connector,speeds}=cards[sku].ports?.[k]||cards[sku];
    const speed=speeds.at(-1),slot=i+1;
+   if(cards[sku].pic){
+    const {pic,n}=cards[sku].ports[k],id='pic-'+slot+'-'+pic+'-'+n;
+    const name=slot+'/'+pic+' · P'+n+' · '+speed/1000+'G (จำลอง)';
+    return {id,group:id,name,connector,speeds,slot,sku,position:socketPosition(item.model,i,k,count,sku)};
+   }
    if(f.cells){
     // Legacy names stay stable. A different adapter cannot silently
     // inherit a link attached to another board in this bay.

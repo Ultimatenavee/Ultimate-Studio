@@ -1,3 +1,8 @@
+#patchStudio [data-plug] [hidden],#patchStudio .iu-tools [hidden],#bayfaceBoardAssets[hidden],#bayfaceBoardAssets .board-asset-row[hidden],#bayfaceChassis figure[hidden]{display:none!important}
+.walk-touch-actions #walkFront{display:none}
+.stage:has(#viewport[data-area="datacenter"]) #walkFront{display:block;position:absolute;right:0;bottom:calc(100% + 10px);width:100%;padding:6px 4px;min-height:42px;color:white;background:#15354bea;border:1px solid #92b9c9;border-radius:13px;white-space:nowrap}
+#rackCameraMenu #dcFrontDevice{display:block;width:100%;min-width:0;margin-top:4px}
+#rackCameraMenu label{min-width:0}
 #patchStudio [data-plug]{margin:12px 0;padding:12px;border:1px solid #b5cbd9;border-radius:12px;background:#edf4f7;color:#12354a}
 #patchStudio .plug-tray{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,172px),1fr));gap:6px;max-height:166px;overflow:auto;margin:8px 0}
 #patchStudio .plug-tray button{display:block;text-align:left;padding:7px;white-space:normal;font-size:12px;overflow-wrap:anywhere;line-height:1.35;cursor:grab;min-height:66px}

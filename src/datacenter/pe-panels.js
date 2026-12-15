@@ -21,6 +21,11 @@ export function panelLayout(id,i,sku){
   for(let k=0;k<n;k++){
    const p=socketPosition(id,i,k,n,sku);
    const x=.5+(p.x-slot.x)/slot.w,y=.5+(p.y-slot.y)/slot.h;
+   if(card.pic){
+    const port=card.ports[k],fast=port.connector==='QSFP28';
+    cages.push({x,y,w:fast?19:11.4,h:fast?11:8,kind:'sfp',title:port.pic+' · P'+port.n});
+    continue;
+   }
    if(card.face){
     const copper=card.connector==='RJ45';
     cages.push({x,y,w:copper?15:n===2?19:n===10?12.8:14,h:copper?12:10.6,kind:copper?'rj':'sfp',title:String(k)});

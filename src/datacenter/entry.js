@@ -127,13 +127,38 @@ async function goToAisle(index){
  await scene.restore(pose);scene.focusWalkInput();
 }
 document.querySelectorAll('[data-aisle]').forEach(button=>button.onclick=()=>goToAisle(Number(button.dataset.aisle)));
+function syncFrontList(){
+ const list=$('dcFrontDevice'),units=(racks[Number($('dcRack').value)]?.items||[]).slice().sort((a,b)=>b.u-a.u);
+ list.replaceChildren(...units.map(i=>new Option('U'+i.u+' · '+i.name,i.id)));
+ $('focusFront').disabled=list.disabled=!units.length;
+}
+function zoomStraight(aim,centerOnly=false){
+ if(!scene||scene.currentArea()!=='datacenter')return;
+ const ok=aim?scene.frontDevice(undefined,undefined,centerOnly):scene.frontDevice(Number($('dcRack').value),$('dcFrontDevice').value);
+ if(!ok){
+  syncRackPicker();$('rackCameraMenu').hidden=false;$('rackCameraToggle').setAttribute('aria-expanded','true');
+  $('dcFrontDevice').focus();return;
+ }
+ designer?.close();closeRackCamera();setWalkMenu(false);
+ const index=scene.snapshot().interior.selected;
+ if(index!==selected)showRack(index,false);
+ $('deviceLibrary').hidden=$('inspector').hidden=true;
+ $('toggleLibrary').setAttribute('aria-expanded','false');$('toggleInspector').setAttribute('aria-expanded','false');
+ scene.focusWalkInput();
+}
+$('focusFront').onclick=()=>zoomStraight(false);
+$('aimFront').onclick=$('walkFront').onclick=()=>zoomStraight(true,true);
+document.addEventListener('keydown',e=>{
+ if(e.code!=='KeyF'||e.defaultPrevented||e.isComposing||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]')||scene?.currentArea()!=='datacenter')return;
+ e.preventDefault();zoomStraight(true);
+});
 function syncRackPicker(){
  const picker=$('dcRack');
  picker.replaceChildren(...racks.map((r,i)=>new Option(r.id+' · '+r.name,String(i))));
- picker.disabled=!racks.length;picker.value=String(selected);
+ picker.disabled=!racks.length;picker.value=String(selected);syncFrontList();
 }
 $('dcRack').onchange=()=>{
- const i=Number($('dcRack').value);
+ syncFrontList();const i=Number($('dcRack').value);
  if(!racks[i])return;
  showRack(i,false);scene?.select(i);
 };

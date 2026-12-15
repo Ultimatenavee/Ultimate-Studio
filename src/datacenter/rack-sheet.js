@@ -24,7 +24,7 @@ export function sheetData(racks,rack){
   const i=row.item,{model,ports}=lookup.get(i.id);
   const lines=[(model?.name||key(i)||i.kind||'—')+'    /    SN '+(i.serialNumber||'—')];
   lines.push([row.known?watts(row.watts)+' / '+loadBasisLabel(row):'ยังไม่ทราบกำลังไฟ',
-   X4.isObserved(i.x4)?'ยังไม่ทราบพอร์ต':ports.length+' จุดต่อในผัง',
+   X4.hasPics(i.x4)?ports.length+' พอร์ตจำลอง':X4.isObserved(i.x4)?'ยังไม่ทราบพอร์ต':ports.length+' จุดต่อในผัง',
    cables.filter(l=>l.a.device===i.id||l.b.device===i.id).length+' สาย'].join('    ·    '));
   const types=new Map();
   for(const port of ports){
@@ -35,9 +35,10 @@ export function sheetData(racks,rack){
   if(i.x4){
    if(X4.isObserved(i.x4)){
     const [lpu,mpu]=X4.inventoryLines(i.boards);
-    lines.push(i.x4.inventory===X4.snapshot().x4.inventory?'ตัวอย่าง display device · 19 รายการ Present / Registered / Normal':'แบบร่าง X4 จากตัวอย่าง display device',
+    lines.push(i.x4.inventory===X4.snapshot(i.x4).x4.inventory?'ตัวอย่าง display device · 19 รายการ Present / Registered / Normal':'แบบร่าง X4 จากตัวอย่าง display device',
      'LPU '+lpu+' · ไม่พบ Slot 4 ในข้อมูลต้นทาง · MPU '+mpu,
      'SFU1–8 · CLK 30 Master / 31 Slave · PWRA · FAN1–3','ยังไม่ทราบ BOM และ Software Version');
+    if(X4.hasPics(i.x4))lines.push(...X4.picRows(i.boards).map(X4.picLabel),...(i.boards[2]?['3/1 · ไม่มีข้อมูล']:[]),'พอร์ตจำลองตามประเภท PIC · ยังไม่ยืนยัน RTU หรือสถานะพอร์ตจริง');
    }
    else lines.push('SFU '+i.x4.sfu+' × 8 · '+i.x4.version);
   }

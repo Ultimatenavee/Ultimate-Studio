@@ -158,25 +158,38 @@
  const observed=Object.freeze({inventory:'display-device-v1'});
  const installed=Object.freeze(['LPU','LPU','LPU','','MPU-MASTER','MPU-SLAVE']);
  const draft='display-device-plan-v1';
- const isObserved=config=>config?.inventory===observed.inventory||config?.inventory===draft;
+ // The CLI supplies logical PIC labels. It does not identify a SKU, RTU or live interface list.
+ const picFull='display-pic-v1',picDraft='display-pic-plan-v1';
+ const picBoards=Object.freeze(['LPU-1','LPU-2','LPU-3','','MPU-MASTER','MPU-SLAVE']);
+ const hasPics=c=>c?.inventory===picFull||c?.inventory===picDraft;
+ const isObserved=config=>hasPics(config)||config?.inventory===observed.inventory||config?.inventory===draft;
+ const picReference='https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/f274014bf341427ba955064d5919b2fe/M2T1A669N992206662674575488/NetEngine%208000%20X%20Series%20Universal%20Service%20Router%20Datasheet.pdf#page=18';
+ const hundred='ETH_5x100GB_CARD',ten='LAN_WAN_36x10GF_CARD';
+ const pics=Object.freeze([[hundred,ten],[ten,hundred],[hundred]].flatMap((types,i)=>types.map((type,j)=>Object.freeze({
+  slot:i+1,pic:j,type,count:type===hundred?5:36,gb:type===hundred?100:10
+ }))));
+ const picRows=boards=>pics.filter(p=>boards?.[p.slot-1]===picBoards[p.slot-1]);
+ const picLabel=p=>p.slot+'/'+p.pic+' · '+p.type+' · '+p.count+' × '+p.gb+'G';
  // A partial fit is a design derived from the sample, never device telemetry.
- function inventoryProfile(boards){
+ function inventoryProfile(boards,config){
+  if(hasPics(config))return {inventory:picBoards.every((sku,i)=>boards?.[i]===sku)?picFull:picDraft};
   return {inventory:installed.every((sku,i)=>boards?.[i]===sku)?observed.inventory:draft};
  }
  function inventoryLines(boards){
   const slots=(start,end)=>installed.slice(start,end).flatMap((sku,n)=>{
    const i=start+n;
-   return boards?.[i]===sku?[String(i+1)+(i===4?' Master':i===5?' Slave':'')]:[];
+   return (boards?.[i]===sku||boards?.[i]===picBoards[i])?[String(i+1)+(i===4?' Master':i===5?' Slave':'')]:[];
   }).join(', ')||'—';
   return [slots(0,3),slots(4,6)];
  }
- function snapshot(){
+ function snapshot(config){
+  if(!config||hasPics(config))return {x4:{inventory:picFull},boards:picBoards.slice()};
   return {x4:{...observed},boards:installed.slice()};
  }
  function planIssue(boards,config){
   if(isObserved(config)){
    if(Object.keys(config).length!==1||!Array.isArray(boards)||boards.length!==6||
-      installed.some((slot,i)=>boards[i]!==slot&&!(config.inventory===draft&&boards[i]==='')))
+      (hasPics(config)?picBoards:installed).some((slot,i)=>boards[i]!==slot&&!([draft,picDraft].includes(config.inventory)&&boards[i]==='')))
     return 'ผัง X4 รองรับเฉพาะ LPU 1–3 และ MPU 5 Master / 6 Slave ตามผังต้นทาง';
    return '';
   }
@@ -196,7 +209,7 @@
  }
  function validate(boards,config){
   const problem=planIssue(boards,config);if(problem)throw Error(problem);
-  return isObserved(config)?inventoryProfile(boards):{sfu:config.sfu,version:config.version};
+  return isObserved(config)?inventoryProfile(boards,config):{sfu:config.sfu,version:config.version};
  }
- globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved,inventoryProfile,inventoryLines});
+ globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved,inventoryProfile,inventoryLines,hasPics,picRows,picLabel,picReference});
 })();

@@ -161,24 +161,24 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
   const selectDevice=()=>{selectedPE=$('peDevice').value;configure()};
   if(transport(item.model))return editShelf({item,header,article,save,selectDevice,esc});
   const observed=X4.isObserved(item.x4);
-  const original=observed?X4.snapshot().boards:null;
+  const original=observed?X4.snapshot(item.x4).boards:null;
   const f=frames[item.model],slots=slotCount(f);
   const choices=Array.from({length:slots},(_,i)=>{
    const old=item.boards?.[i],rp=i>=f.count,options=observed?(original[i]?[original[i]]:[]):rp?f.processors:f.options;
    return `<label class="${rp?'rp':''}">${rp?'RP / '+f.control:f.family} · Slot ${i+1}
-    <select data-slot="${i+1}">${option('','ว่าง')}${legacyBoard(item.model,old)?option(old,'IPU-480 · รุ่นเดิมของ M8 กรุณาถอด',true):''}${options.map(sku=>option(sku,displayCode(sku)+' · '+(bom[sku]||'')+' · '+cards[sku].label+(picIssue(item.model,sku,i)?' · '+picIssue(item.model,sku,i):''),item.boards?.[i]===sku,!!picIssue(item.model,sku,i))).join('')}</select></label>`;
+    <select data-slot="${i+1}">${option('','ว่าง')}${legacyBoard(item.model,old)?option(old,'IPU-480 · รุ่นเดิมของ M8 กรุณาถอด',true,true):''}${options.filter(sku=>sku===old||item.model!==X4.model||observed||rp||!cards[sku].placeholder).map(sku=>option(sku,displayCode(sku)+' · '+(bom[sku]||'')+' · '+cards[sku].label+(picIssue(item.model,sku,i)?' · '+picIssue(item.model,sku,i):''),item.boards?.[i]===sku,!!picIssue(item.model,sku,i))).join('')}</select></label>`;
   });
   article.innerHTML=`${header}
-   <p>${esc(model.name)} · ${f.family==='PIC'?'DC · ':''}${esc(observed?'เฉพาะตำแหน่งการ์ดจาก display device':item.boards?'การ์ดที่ออกแบบเอง':'Interface List เดิม · '+unit.ports.length+' พอร์ต')}</p>
+   <p>${esc(model.name)} · ${f.family==='PIC'?'DC · ':''}${esc(X4.hasPics(item.x4)?'ผัง PIC จำลอง · เลือกการ์ดที่ติดตั้งเพื่อถอด':observed?'เฉพาะตำแหน่งการ์ดจาก display device':item.boards?'การ์ดที่ออกแบบเอง':'Interface List เดิม · '+unit.ports.length+' พอร์ต')}</p>
    <div class="patch-actions"><button id="pePreset">${observed?'คืนผังตัวอย่าง X4':'ใช้ Interface List เดิม'}</button>${item.model===m14?'<button id="peMixed">ลองชุด M14 แบบผสม</button>':''}<button id="peClear">ถอดทุกการ์ด</button></div>
-   ${observed?'':item.model===X4.model?'<button id="peSampleX4">ใช้ผังตัวอย่าง X4 · LPU 1–3</button>':''}
+   ${observed&&X4.hasPics(item.x4)?'':item.model===X4.model?'<button id="peSampleX4">ใช้ผังตัวอย่าง X4 · LPU 1–3 พร้อม PIC</button>':''}
    ${observed?'':x4Panel(item)}
    <section data-plug></section>
    ${observed?'<div data-inventory-preview></div>':''}
-   <h3>${f.control?"Route processor · "+f.control:"สล็อตบริการ · ตรวจ IA และความจุรวม"}</h3><div class="patch-grid">${choices.slice(f.count).join('')}</div>
-   ${f.family==='PIC'?'<p>ช่องสีจางใช้ไม่ได้ในสล็อตนี้ · รุ่นซอฟต์แวร์ขั้นต่ำของ PIC แยกจาก IPU · ตรวจ RTU และความจุจริงก่อนติดตั้ง</p><div id="picNotes"></div>':''}
+   <details ${observed?'':'open'}><summary>เลือกการ์ดรายช่อง</summary><h3>${f.control?"Route processor · "+f.control:"สล็อตบริการ · ตรวจ IA และความจุรวม"}</h3><div class="patch-grid">${choices.slice(f.count).join('')}</div>
+   ${f.family==='PIC'?'<p>รุ่นซอฟต์แวร์ขั้นต่ำของ PIC แยกจาก IPU · ตรวจ RTU และความจุจริงก่อนติดตั้ง</p><div id="picNotes"></div>':''}
    ${f.cells?'<p id="nokiaNotes"></p>':''}
-   <h3>Interface · ${f.family}</h3><div class="patch-grid">${choices.slice(0,f.count).join('')}</div>
+   <h3>Interface · ${f.family}</h3><div class="patch-grid">${choices.slice(0,f.count).join('')}</div></details>
    <div class="patch-actions"><b id="slotCount"></b><button id="peApply" class="action">บันทึกการ์ด</button></div>
    <details><summary>ตรวจ Interface List ตามการ์ด</summary><div id="slotPreview"></div></details>
    <p>จำลองสล็อตเพื่อวางแผน สามารถเว้นช่องควบคุมระหว่างออกแบบได้ ตรวจเวอร์ชัน VRP, IPU, SFU, ไฟเลี้ยง, RTU และข้อจำกัดแบนด์วิดท์รวมตาม BOM จริงอีกครั้ง ค่าไฟไม่เปลี่ยนอัตโนมัติ</p>
@@ -188,7 +188,7 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
   if(boardOnly)$('peDevice').disabled=true;
   function update(){
    if(selectedPE!==item.id)return;
-   const boards=selectors.map(s=>s.value),x4=observed?X4.inventoryProfile(boards):x4Selection(article);
+   const boards=selectors.map(s=>s.value),x4=observed?X4.inventoryProfile(boards,item.x4):x4Selection(article);
    if(observed){
     article.querySelector('[data-inventory-preview]').innerHTML=x4Panel({...item,boards,x4});
    }else if(item.model===X4.model){

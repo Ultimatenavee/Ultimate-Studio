@@ -29,7 +29,10 @@ export function bindIU({article,profile,fields,commit,rules,relocate}){
  function refresh(){
   const remaining=candidate(),available=[];
   const supported=!!board&&profile.referenceCards.some(r=>r.code===board);
-  for(const b of tiles)b.setAttribute('aria-pressed',String(!from&&b.dataset.board===board));
+  for(const b of tiles){
+   b.hidden=!cells.some(cell=>rules.cardPlacement(profile,fields,b.dataset.board,Number(cell.dataset.bay)));
+   b.setAttribute('aria-pressed',String(!from&&b.dataset.board===board));
+  }
   for(const cell of cells){
    const slot=Number(cell.dataset.bay);
    const placement=supported&&rules.cardPlacement(profile,remaining,board,slot);

@@ -1,8 +1,9 @@
 import {X4,cards} from './pe-boards.js';
 
-export function installedPanel(boards=X4.snapshot().boards){
+export function installedPanel(boards=X4.snapshot().boards,config=X4.snapshot().x4){
  const [lpu,mpu]=X4.inventoryLines(boards);
- const edited=X4.inventoryProfile(boards).inventory!==X4.snapshot().x4.inventory;
+ const edited=X4.inventoryProfile(boards,config).inventory!==X4.snapshot(config).x4.inventory;
+ const pics=X4.picRows(boards);
  return `<section class="x4-observed" data-x4-inventory>
   <strong>X4 · ${edited?'ผังที่แก้ไขจากตัวอย่าง':'ผังตัวอย่างจาก display device'}</strong>
   <p>${edited?'แบบร่าง · เฉพาะตำแหน่งจากผังเดิม':'สถานะเมื่อบันทึก · 19 รายการ<br>Present · Registered · Normal'}</p>
@@ -15,14 +16,15 @@ export function installedPanel(boards=X4.snapshot().boards){
    <dt>FAN</dt><dd>FAN1–FAN3</dd>
   </dl>
   <small>LsId 0 ทุกแถว · SFU, CLK, PWR และ FAN มี Role เป็น OTHER</small>
-  <p>ยังไม่ทราบ BOM และเวอร์ชันซอฟต์แวร์ จึงยังไม่มีพอร์ตให้เดินสาย ตรวจรุ่นด้วย display elabel ?</p>
+  ${X4.hasPics(config)?`<p data-pic-summary><b>ผัง PIC · ${pics.reduce((s,p)=>s+p.count,0)} พอร์ตจำลอง</b><br>${pics.map(X4.picLabel).join('<br>')}${boards[2]?'<br>3/1 · ไม่มีข้อมูล':''}</p>
+  <small>ตำแหน่งและเลข P เป็นภาพจำลอง · เทียบรูปแบบพอร์ตกับ <a href="${X4.picReference}" target="_blank" rel="noopener">Huawei X Series หน้า 18</a> ยังไม่ยืนยัน BOM, RTU หรือพอร์ตที่เปิดจริง</small>`:'<p>ยังไม่ทราบพอร์ต · ตรวจรุ่นด้วย display elabel ?</p>'}
  </section>`;
 }
 // All strings in this panel are static vendor identifiers from the allowlist.
 // The UI refers to a homogeneous set of 8 SFUs, not 8 independent mixed SKUs.
 export function x4Panel(item,direct=false){
  if(item.model!==X4.model)return '';
- if(X4.isObserved(item.x4))return installedPanel(item.boards);
+ if(X4.isObserved(item.x4))return installedPanel(item.boards,item.x4);
  const current=item.x4||X4.reference;
  const row=X4.lookup(current.sfu);
  const option=(value,label,selected)=>'<option value="'+value+'"'+(selected?' selected':'')+'>'+label+'</option>';

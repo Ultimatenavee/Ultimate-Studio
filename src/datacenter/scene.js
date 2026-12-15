@@ -179,8 +179,8 @@ for(let u=1;u<=units;u++){const tag=label(String(u),-.286,.19+(u-.5)*.04445,.63,
  const selection=new T.Box3Helper(new T.Box3(),0x678b93);scene.add(selection);selection.visible=false;
  let rackReturnPose=null;
  function beginRackView(){if(!rackReturnPose)rackReturnPose=api.snapshot();areaOverview=null;campusOverviewMode=museumFullOverview=overviewMode=false;transition=null;}
- function exitRackView(){if(!selection.visible&&!layoutPose&&!rackReturnPose)return false;const pose=rackReturnPose;rackReturnPose=null;layoutPose=null;stopInput();clearRackSelection();orbit.enableRotate=true;if(pose)api.restore({...pose,rackEditing:false});dirty=true;return true;}
- function clearRackSelection(){rackReturnPose=null;selection.visible=false;if(layoutPose){layoutPose=null;orbit.enableRotate=true;}opts.onPowerDeviceAnchors?.([]);opts.onPowerAnchor?.({visible:false});powerVisible=false;opts.onDeselect?.();dirty=true;}
+ function exitRackView(){orbit.maxPolarAngle=Math.PI*.49;if(!selection.visible&&!layoutPose&&!rackReturnPose)return false;const pose=rackReturnPose;rackReturnPose=null;layoutPose=null;stopInput();clearRackSelection();orbit.enableRotate=true;if(pose)api.restore({...pose,rackEditing:false});dirty=true;return true;}
+ function clearRackSelection(){orbit.maxPolarAngle=Math.PI*.49;rackReturnPose=null;selection.visible=false;if(layoutPose){layoutPose=null;orbit.enableRotate=true;}opts.onPowerDeviceAnchors?.([]);opts.onPowerAnchor?.({visible:false});powerVisible=false;opts.onDeselect?.();dirty=true;}
  function updateSelection(i){const r=racks[i];selection.box.set(new T.Vector3(r.x-.405,.06,r.z-.63),new T.Vector3(r.x+.405,.35+(r.units||42)*.04445,r.z+.63));selection.visible=true;dirty=true}
  function changeLayer(v){currentLayer={...v};fiber.visible=!!v.fiber;power.visible=!!v.power;dirty=true}
  function stopInput(){velocity.x=velocity.z=0;keys.clear();touchMove.forward=touchMove.strafe=0;touchCrouch=false;touchSprint=false;lookDrag=null}
@@ -331,6 +331,47 @@ for(let u=1;u<=units;u++){const tag=label(String(u),-.286,.19+(u-.5)*.04445,.63,
   if(!deviceDrag?.active)renderer.domElement.style.cursor=link?'pointer':'';
   opts.onCableHover?.(link);
  }
+ // Front inspection is a temporary camera pose. Walking height, jump physics
+ // and the original heading are restored by exitRackView.
+ function frontDevice(index,id,centerOnly=false){
+  if(interiorArea!=='datacenter'||placing||deviceDrag?.active||document.querySelector('dialog[open]'))return false;
+  if(index===undefined){
+   camera.updateMatrixWorld(true);
+   const ray=new T.Raycaster();
+   ray.far=isWalking?3:Infinity;
+   // Narrow 1U faces can sit behind the rack's pick volume. Try a short
+   // vertical sweep around the reticle before falling back to the list.
+   const aims=!centerOnly&&hasMuseumPointer&&!lookDrag?[museumPointer,centerAim]:[centerAim];
+   const dy=12/Math.max(1,boundsCache.height);
+   for(let k=1;k<=6;k++)aims.push(new T.Vector2(0,k*dy),new T.Vector2(0,-k*dy));
+   for(const aim of aims){
+    ray.setFromCamera(aim,camera);
+    const hits=ray.intersectObjects(rackCandidates(),false).filter(interactionNear);
+    const near=hits[0]?.object.userData.rack;
+    const hit=hits.find(h=>h.object.userData.rack===near&&h.object.userData.u!==undefined);
+    if(!hit)continue;
+    index=near;id=racks[index]?.items.find(d=>d.u===hit.object.userData.u)?.id;break;
+   }
+  }
+  const rack=racks[index],item=rack?.items.find(d=>d.id===id);
+  if(!item)return false;
+  const size=deviceResources.find(d=>d.itemId===id)?.dimensions;
+  const y=.19+(item.u-1+item.size/2)*.04445;
+  const extent=Math.max((size?.width||.48)/Math.max(.15,camera.aspect),size?.height||item.size*.04445);
+  beginRackView();stopDrone();stopInput();interruptPresentation();jumpState.reset();
+  selected=index;updateSelection(index);
+  hasMuseumPointer=false;opts.onDeviceHover?.({visible:false});
+  layoutPose=rackReturnPose;isWalking=false;roof.visible=frontWall.visible=false;
+  orbit.enabled=true;orbit.enableRotate=false;orbit.maxPolarAngle=Math.PI/2;
+  const plane=.579-rackSpace.setback;
+  const d=T.MathUtils.clamp(extent/(1.56*Math.tan(Math.PI/9)),.34,.9);
+  camera.fov=T.MathUtils.clamp(2*Math.atan(extent/(1.56*d))*180/Math.PI,24,100);
+  camera.updateProjectionMatrix();
+  orbit.target.set(rack.x,y,rack.z);
+  camera.position.set(...world(rack,0,y,plane+d));
+  orbit.update();camera.updateMatrixWorld(true);
+  opts.onWalk?.(false);notifyRotation();dirty=true;return true;
+ }
  function updateRackHover(t){if(t-lastHoverAt<50)return;lastHoverAt=t;let hit=null,lead=null;const aim=lookDrag||isWalking&&!hasMuseumPointer?centerAim:museumPointer;
   if(!placing&&!deviceDrag?.active&&(isWalking||hasMuseumPointer)){camera.updateMatrixWorld(true);hoverRay.setFromCamera(aim,camera);hoverRay.far=isWalking?3:Infinity;const hits=hoverRay.intersectObjects(rackCandidates(),false).filter(interactionNear),closest=hits[0]?.object.userData.rack;
    if(opts.onCablePick&&hasMuseumPointer&&!lookDrag&&!heldPointers.size&&interiorArea==='datacenter')lead=loom.hit(hoverRay,camera,boundsCache.height,hits)[0]||null;
@@ -396,7 +437,7 @@ for(let u=1;u<=units;u++){const tag=label(String(u),-.286,.19+(u-.5)*.04445,.63,
 
  }
  const api={
-  deviceProjection,year:()=>epoch?.year()||2026,
+  deviceProjection,frontDevice,year:()=>epoch?.year()||2026,
   travelYear(next,instant=false){
    if(!datacenterRoot)return;
    showLead(null);stopInput();stopPresentation();cancelTour();render();

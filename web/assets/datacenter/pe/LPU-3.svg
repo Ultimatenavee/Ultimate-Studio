@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 112" width="2000" height="224" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".14" stop-color="#c1c7cb"/><stop offset=".7" stop-color="#edf0f3"/><stop offset="1" stop-color="#959ea9"/></linearGradient>
+  <linearGradient id="well" x2="0" y2="1"><stop stop-color="#02080e"/><stop offset=".8" stop-color="#17242a"/><stop offset="1" stop-color="#42505b"/></linearGradient>
+  <g id="screw"><circle r="6" fill="url(#steel)" stroke="#36404b" stroke-width="2"/><path d="M-3 0H3 M0 -3V3" stroke="#39444a" stroke-width="2"/></g>
+ </defs>
+ <rect width="1000" height="112" fill="#343c40"/>
+ <g transform="translate(0 0)">
+  <rect x="2" y="3" rx="4" width="496" height="106" fill="url(#steel)"/>
+  <path d="M32 22H468" stroke="#849095"/>
+  <text x="35" y="18" fill="#253a44" font-family="Arial,sans-serif" font-size="14" font-weight="bold">3/0   ·   ETH_5x100GB_CARD</text>
+  <use href="#screw" x="17" y="17"/><use href="#screw" x="17" y="95"/><use href="#screw" x="483" y="17"/><use href="#screw" x="483" y="95"/>
+  <rect x="456" y="9" width="10" height="8" fill="#3f5058"/>
+ </g><g transform="translate(500 0)">
+  <rect x="2" y="3" rx="4" width="496" height="106" fill="url(#steel)"/>
+  <path d="M32 22H468" stroke="#849095"/>
+  <text x="35" y="18" fill="#253a44" font-family="Arial,sans-serif" font-size="14" font-weight="bold">3/1   ·   NO DATA</text>
+  <use href="#screw" x="17" y="17"/><use href="#screw" x="17" y="95"/><use href="#screw" x="483" y="17"/><use href="#screw" x="483" y="95"/>
+
+ </g>
+ <g transform="translate(51.40 49.46)"><rect width="58" height="31" rx="1" fill="url(#well)" stroke="#687785" stroke-width="2"/><path d="M2 1H56 M3 28H55" stroke="#e1e4e3" stroke-width="1.6"/><path d="M4 5H54" stroke="#ad996d" stroke-dasharray="1 2"/></g>
+ <g transform="translate(136.20 49.46)"><rect width="58" height="31" rx="1" fill="url(#well)" stroke="#687785" stroke-width="2"/><path d="M2 1H56 M3 28H55" stroke="#e1e4e3" stroke-width="1.6"/><path d="M4 5H54" stroke="#ad996d" stroke-dasharray="1 2"/></g>
+ <g transform="translate(221.00 49.46)"><rect width="58" height="31" rx="1" fill="url(#well)" stroke="#687785" stroke-width="2"/><path d="M2 1H56 M3 28H55" stroke="#e1e4e3" stroke-width="1.6"/><path d="M4 5H54" stroke="#ad996d" stroke-dasharray="1 2"/></g>
+ <g transform="translate(305.80 49.46)"><rect width="58" height="31" rx="1" fill="url(#well)" stroke="#687785" stroke-width="2"/><path d="M2 1H56 M3 28H55" stroke="#e1e4e3" stroke-width="1.6"/><path d="M4 5H54" stroke="#ad996d" stroke-dasharray="1 2"/></g>
+ <g transform="translate(390.60 49.46)"><rect width="58" height="31" rx="1" fill="url(#well)" stroke="#687785" stroke-width="2"/><path d="M2 1H56 M3 28H55" stroke="#e1e4e3" stroke-width="1.6"/><path d="M4 5H54" stroke="#ad996d" stroke-dasharray="1 2"/></g>
+</svg>
