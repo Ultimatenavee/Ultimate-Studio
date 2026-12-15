@@ -1,0 +1,77 @@
+#patchStudio{width:min(780px,96vw);max-height:93dvh;border:1px solid #9fbbcb;border-radius:18px;padding:0;background:#f6fafc;color:#193849;font:14px/1.5 system-ui,sans-serif;box-shadow:0 24px 90px #091a3670;overscroll-behavior:contain}
+#patchStudio[open]{display:flex;flex-direction:column}
+#patchStudio::backdrop{background:#0715268c}
+#patchStudio *{box-sizing:border-box}
+#patchStudio header,#patchStudio nav,#patchStudio output,#patchStudio article{padding:12px 22px}
+#patchStudio header,#patchStudio nav,#patchStudio .patch-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#patchStudio header{background:#102d41;color:#f1fbff;justify-content:space-between}
+#patchStudio h2{margin:0;font:700 20px system-ui}
+#patchStudio h3{margin:13px 0 6px;font-size:15px}
+#patchStudio header small{color:#97dcd7;letter-spacing:2px;font-size:10px}
+#patchStudio article{overflow:auto;overscroll-behavior:contain;min-height:100px}
+#patchStudio nav,#patchStudio output{border-bottom:1px solid #d5e1e9;background:#eaf1f5}
+#patchStudio output{display:block;font-size:13px;font-weight:600;color:#08665e}
+#patchStudio output:empty{display:none}
+#patchStudio output.fault{background:#ffefe6;color:#932f13}
+#patchStudio .patch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#patchStudio .patch-inputs{grid-template-columns:1fr 1fr 1fr;margin:14px 0}
+#patchStudio label{display:grid;min-width:0;gap:3px;color:#385469;font-weight:600;font-size:13px}
+#patchStudio select,#patchStudio input,#patchStudio button{outline-offset:2px;border-radius:8px;border:1px solid #b4cbd7;padding:7px 10px;font:inherit;color:#142d43;background:#fff;min-height:38px}
+#patchStudio select,#patchStudio input{font-size:13px;width:100%;min-width:0}
+#patchStudio button{cursor:pointer;font-weight:650}
+#patchStudio button[aria-pressed=true],#patchStudio button.action{background:#126897;border-color:#126897;color:white}
+#patchStudio button:disabled{opacity:.46;cursor:default}
+#patchStudio button:hover{border-color:#008891;box-shadow:0 1px 4px #0c1e3630}
+#patchStudio fieldset,#patchStudio #wirePreview,#patchStudio .patch-entry{background:white;margin:0;min-width:0;border:1px solid #c1d7df;padding:12px;border-radius:10px}
+#patchStudio legend,#patchStudio .rp{font-weight:700;color:#007267}
+#patchStudio #wirePreview,#patchStudio .patch-entry{border-left:7px solid;margin:10px 0;font:13px/1.8 system-ui;overflow-wrap:anywhere}
+#patchStudio .patch-entry button{margin:6px 6px 0 0;min-height:34px;padding:4px 10px}
+#patchStudio fieldset label{margin-bottom:8px}
+#patchStudio fieldset small,#patchStudio p{color:#496575;font-size:12px}
+#patchStudio .patch-actions{justify-content:flex-end;margin:10px 0}
+#patchStudio .patch-actions b{margin-right:auto}
+#patchStudio a{color:#075d88}
+#patchStudio details{padding:9px 0;overflow-wrap:anywhere}
+#patchStudio .patch-empty{text-align:center;padding:30px 0}
+@media(max-width:600px){
+ #patchStudio header,#patchStudio nav,#patchStudio output,#patchStudio article{padding:9px 11px}
+ #patchStudio .patch-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ #patchStudio .patch-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #patchStudio nav{flex-wrap:nowrap;gap:4px}
+ #patchStudio nav button{flex:auto;font-size:12px;padding:6px}
+ #patchStudio select,#patchStudio input{font-size:16px}
+}
+
+#patchStudio header{height:auto;min-height:76px;flex:none;position:static}
+#patchStudio nav,#patchStudio output{flex:none}
+/* IU editor. The compact view scrolls within the dialog, never the page. */
+#patchStudio .iu-actions,#patchStudio .iu-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#patchStudio .iu-actions input{max-width:200px;margin-left:5px}
+#patchStudio .iu-tools button{display:flex;gap:8px;align-items:center;font-size:13px;min-height:44px}
+.iu-tools img{width:18px;height:32px;object-fit:contain}
+.iu-scroll{max-width:100%;overflow-x:auto;overscroll-behavior:contain}
+.iu-layout{display:grid;grid-template-columns:repeat(var(--cols),minmax(40px,1fr));grid-template-rows:repeat(2,102px);gap:3px;padding:9px;background:#14293a;min-width:calc(var(--cols) * 43px + 18px);border-radius:8px}
+#patchStudio .iu-layout button{display:flex;position:relative;align-items:center;justify-content:space-between;flex-direction:column;background:#233c50;border:1px solid #456379;color:#dcebf4;border-radius:3px;margin:0;padding:4px 1px;overflow:hidden;min-width:0}
+#patchStudio .iu-layout b{font:600 12px/16px monospace}
+#patchStudio .iu-layout span{z-index:1;font-size:10px;line-height:16px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.iu-layout img{height:calc(100% - 42px);width:100%;object-fit:contain}
+#patchStudio .iu-layout .filled{color:#0c303d;background:#cfdae1}
+#patchStudio .iu-layout .target{color:#c9fff0;border:2px solid #68dcc2;background:#075749}
+#patchStudio .iu-layout .target:after{content:'+';position:absolute;top:40%;font:22px system-ui}
+#patchStudio .iu-layout [aria-pressed=true]{border:3px solid #f1ad41;background:#fdf1cd}
+#patchStudio .iu-layout button:focus-visible{outline:3px solid white;outline-offset:-4px}
+.iu-info{font-size:13px;padding:10px 0;color:#275b73}
+#patchStudio #iuRemove{color:#a12727}
+.x4-config{display:grid;gap:7px;border:1px solid var(--dc-border,#b6cdd7);padding:10px;border-radius:11px;margin:8px 0;min-width:0;font-size:12px}
+.x4-config>div{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.x4-config label{display:grid;gap:3px;min-width:0}
+.x4-config label select{width:100%;max-width:100%;min-width:0}
+.x4-config summary{cursor:pointer;font-weight:600}
+.x4-config small{font-size:12px;line-height:1.52;overflow-wrap:anywhere}
+.x4-config small.x4-blocked{color:#91301b}
+.x4-observed{margin:12px 0;border:1px solid var(--dc-border,#91afbe);padding:12px;border-radius:10px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.x4-observed p{margin:6px 0}
+.x4-observed dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:10px 0}
+.x4-observed dt{font-weight:700}
+.x4-observed dd{margin:0}
+.x4-observed small{font-size:12px}

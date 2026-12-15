@@ -1,3 +1,5 @@
+import {nokia} from './nokia-layout.js';
+import {adapterSize} from './nokia-cards.js';
 import {frames,cards,slotPosition,socketPosition} from './pe-boards.js';
 
 // Normalised panel coordinates. Control board maintenance ports are visual
@@ -9,15 +11,44 @@ export function panelLayout(id,i,sku){
  const cages=[],lamps=[],vents=[],levers=[];
  const ctrl=(x,y,kind,title,w,h)=>cages.push({x,y,kind,title,w,h,control:true});
  const led=(x,y,n,step,vertical=false)=>{for(let j=0;j<n;j++)lamps.push([x+(vertical?0:step*j),y+(vertical?step*j:0),j])};
+ if(card?.placeholder||card?.pic&&!card.count)return {slot,holes,cages,lamps,vents,levers,tall};
+ if(card?.face&&!card.count){
+  if(card.face==='4s')for(let j=0;j<4;j++)ctrl(.353+.145*j,.524,'sfp','POS',14,10);
+  return {slot,holes,cages,lamps,vents,levers,tall};
+ }
  if(card?.count){
   const n=card.count;
   for(let k=0;k<n;k++){
-   const p=socketPosition(id,i,k,n);
+   const p=socketPosition(id,i,k,n,sku);
    const x=.5+(p.x-slot.x)/slot.w,y=.5+(p.y-slot.y)/slot.h;
+   if(card.pic){
+    const port=card.ports[k],fast=port.connector==='QSFP28';
+    cages.push({x,y,w:fast?19:11.4,h:fast?11:8,kind:'sfp',title:port.pic+' · P'+port.n});
+    continue;
+   }
+   if(card.face){
+    const copper=card.connector==='RJ45';
+    cages.push({x,y,w:copper?15:n===2?19:n===10?12.8:14,h:copper?12:10.6,kind:copper?'rj':'sfp',title:String(k)});
+    continue;
+   }
+   if(card.nokia&&card.ports){
+    cages.push({x,y,...adapterSize(card.ports[k],slot.w*nokia[id].width,slot.h*nokia[id].height),kind:'sfp',title:String(k+1)});
+    continue;
+   }
+   if(card.ports){
+    const rows=n>40?3:2,cols=Math.ceil(n/rows);
+    cages.push({x,y,w:Math.min(card.ports[k].connector.startsWith('Q')?18:13.8,327/cols),h:Math.min(11,40/rows),kind:'sfp',title:String(k+1)});
+    continue;
+   }
+   if(card.nokia){
+    cages.push({x,y,w:n===36?17:18,h:10,kind:'sfp',title:String(k+1)});
+    continue;
+   }
    const w=tall?(n===2?21:11.6):n===20?16.3:n===10?12.8:n===4?14.2:19;
    const h=tall?(n===2?63:16):n===20?11.9:10.6;
    cages.push({x,y,w,h,kind:'sfp',title:String(k)});
   }
+  if(card.nokia||card.ports)return {slot,holes,cages,lamps,vents,levers,tall};
   if(type==='IPU'){
    led(.096,.295,2,.032);
    if(n<4){

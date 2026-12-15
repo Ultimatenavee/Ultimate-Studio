@@ -50,12 +50,20 @@ export function cableFocus(root){
   }
   return true;
  }
- function hit(caster,camera,height,cover,touch=false){
+ function hit(caster,camera,height,hits,touch=false){
   if(!paths.size||!root.parent?.visible||height<=0)return [];
   const ray=caster.ray,pixel=2/(camera.projectionMatrix.elements[5]*height);
   const pad=touch?11:5,candidates=[];
-  // A transparent rack selection box extends 85 mm beyond the port plane.
-  const far=Math.min(caster.far,cover?cover.distance+(cover.object.userData.u===undefined ? .093 : .006):Infinity);
+  // Pick recessed leads through the transparent front selection box only.
+  // Keep the first solid device hit as a separate depth stop.
+  const cover=hits[0],solid=hits.find(h=>h.object.userData.u!==undefined);
+  let far=Math.min(caster.far,solid?solid.distance+.006:Infinity);
+  if(cover&&cover!==solid){
+   const front=cover.face?.normal.z>.99;
+   const cosine=front?-ray.direction.dot(probe.set(0,0,1).transformDirection(cover.object.matrixWorld)):0;
+   const extra=cosine>0 ? (.65-.275)/cosine : .006;
+   far=Math.min(far,cover.distance+extra);
+  }
   tagHits.length=0;
   for(const tag of tags)if(tag.visible)tag.raycast(caster,tagHits);
   const flags=new Map(tagHits.filter(h=>h.distance<=far).map(h=>[h.object.userData.lead,h.distance]));

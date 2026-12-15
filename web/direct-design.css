@@ -201,3 +201,10 @@ body[data-dc-tool=wire] #cablingOpen{background:#9deedb;color:#13293b}
 }
 
 @media(max-width:530px){#stage #viewport #epochInvite button{font-size:13px;gap:6px;padding:8px}#epochInvite .epoch-orbit{width:42px}#stage #viewport #epochInvite #dismiss2126{width:31px}}
+
+.x4-observed{margin:12px 0;border:1px solid var(--dc-border,#91afbe);padding:12px;border-radius:10px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.x4-observed p{margin:6px 0}
+.x4-observed dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:10px 0}
+.x4-observed dt{font-weight:700}
+.x4-observed dd{margin:0}
+.x4-observed small{font-size:12px}

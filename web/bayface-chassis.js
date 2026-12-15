@@ -106,6 +106,17 @@
     e.preventDefault();e.stopPropagation();place(e.target);
    }
   },true);
+  return ()=>{
+   const targets=[...root.querySelectorAll('#bayfaceCanvas [data-bayface-item]')].map(targetFor).filter(t=>t?.profile?.slotLayout);
+   let any=false;
+   for(const b of library.querySelectorAll('[data-board-asset]')){
+    const ok=targets.some(({profile,item})=>map(profile,item).some(s=>placement(profile,item,b.dataset.boardAsset,s.slot)));
+    b.closest('.board-asset-row').hidden=!ok;
+    if(!ok&&selected===b.dataset.boardAsset)clear();
+    any ||= ok;
+   }
+   library.hidden=!any;
+  };
  }
  function mount(host,profile,initial={}){
   if(!host)return;
@@ -155,6 +166,12 @@
   const installed=document.createElement('div');
   installed.className='installed-boards';get('[data-face]').after(installed);
   const draw=()=>{
+   const slots=map(profile,item);
+   for(const [n,figure] of [...refs.querySelectorAll('figure')].entries()){
+    const {code}=profile.referenceCards[n];
+    figure.hidden=!code||!slots.some(s=>window.NOAH_BAYFACE_MODEL.cardPlacement(profile,item,code,s.slot));
+   }
+   refs.hidden=!refs.querySelector('figure:not([hidden])');
    get('[data-face]').innerHTML=preview(profile,item);
    installed.innerHTML=item.cards.map(c=>`<div><span>IU${c.slot} · ${esc(c.board)}</span><button type="button" data-remove-board="${c.slot}" aria-label="ถอด ${esc(c.board)} จาก IU${c.slot}">ถอด</button></div>`).join('');
   };

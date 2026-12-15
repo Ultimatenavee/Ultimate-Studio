@@ -213,3 +213,21 @@ body[data-year="2126"] #deviceLibrary{
 @media(max-height:580px){.walking #deviceLibrary:not([hidden]),#deviceLibrary:not([hidden]){top:8px;bottom:8px;max-height:calc(100% - 16px);z-index:50}#deviceLibrary{gap:5px;padding:8px}}
 
 #undoPlacement:disabled,#redoPlacement:disabled{opacity:.46;cursor:progress}
+/* IU editor. The compact view scrolls within the dialog, never the page. */
+#patchStudio .iu-actions,#patchStudio .iu-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#patchStudio .iu-actions input{max-width:200px;margin-left:5px}
+#patchStudio .iu-tools button{display:flex;gap:8px;align-items:center;font-size:13px;min-height:44px}
+.iu-tools img{width:18px;height:32px;object-fit:contain}
+.iu-scroll{max-width:100%;overflow-x:auto;overscroll-behavior:contain}
+.iu-layout{display:grid;grid-template-columns:repeat(var(--cols),minmax(40px,1fr));grid-template-rows:repeat(2,102px);gap:3px;padding:9px;background:#14293a;min-width:calc(var(--cols) * 43px + 18px);border-radius:8px}
+#patchStudio .iu-layout button{display:flex;position:relative;align-items:center;justify-content:space-between;flex-direction:column;background:#233c50;border:1px solid #456379;color:#dcebf4;border-radius:3px;margin:0;padding:4px 1px;overflow:hidden;min-width:0}
+#patchStudio .iu-layout b{font:600 12px/16px monospace}
+#patchStudio .iu-layout span{z-index:1;font-size:10px;line-height:16px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.iu-layout img{height:calc(100% - 42px);width:100%;object-fit:contain}
+#patchStudio .iu-layout .filled{color:#0c303d;background:#cfdae1}
+#patchStudio .iu-layout .target{color:#c9fff0;border:2px solid #68dcc2;background:#075749}
+#patchStudio .iu-layout .target:after{content:'+';position:absolute;top:40%;font:22px system-ui}
+#patchStudio .iu-layout [aria-pressed=true]{border:3px solid #f1ad41;background:#fdf1cd}
+#patchStudio .iu-layout button:focus-visible{outline:3px solid white;outline-offset:-4px}
+.iu-info{font-size:13px;padding:10px 0;color:#275b73}
+#patchStudio #iuRemove{color:#a12727}

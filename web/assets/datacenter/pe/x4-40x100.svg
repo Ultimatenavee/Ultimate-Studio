@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 395.59000000000003 53.874" width="1800" height="245" preserveAspectRatio="none">
+ <defs>
+ <linearGradient id="al" x2="0" y2="1"><stop stop-color="#829099"/><stop offset=".04" stop-color="#fafbfb"/><stop offset=".18" stop-color="#c3c9ce"/><stop offset=".57" stop-color="#eceeef"/><stop offset=".93" stop-color="#b6c0c8"/><stop offset=".97" stop-color="#f3f5f6"/><stop offset="1" stop-color="#767c85"/></linearGradient>
+ <pattern id="mesh" width="4" height="3.5" patternUnits="userSpaceOnUse"><path d="M.4 1.7 1.1 .3H2.8L3.6 1.7 2.8 3.1H1.1Z" fill="#1c2427"/></pattern>
+ <pattern id="grain" width="37" height="1.1" patternUnits="userSpaceOnUse"><path d="M0 .2h26m-17 .6h28" stroke="white" stroke-width=".22" opacity=".46"/></pattern>
+ </defs>
+ <rect width="100%" height="100%" fill="url(#al)" stroke="#53616e"/><rect width="100%" height="100%" fill="url(#grain)"/>
+ <rect x="3" y="2" width="5" height="49" rx="1" fill="#3c4146"/>
+ <text x="-49" y="6.8" transform="rotate(-90)" font-family="Arial" font-size="3.3" fill="white">40X100</text>
+<circle cx="13.845650000000003" cy="26.39826" r="4.7" fill="#dadee1" stroke="#707984"/><path d="M11.845650000000003 26.39826h4m-2 -2v4" stroke="#434953"/>
+<circle cx="381.74435" cy="26.39826" r="4.7" fill="#dadee1" stroke="#707984"/><path d="M379.74435 26.39826h4m-2 -2v4" stroke="#434953"/>
+<g transform="translate(20.51 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(20.51 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(38.31 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(38.31 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(56.11 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(56.11 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(73.91 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(73.91 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(91.71 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(91.71 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(109.51 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(109.51 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(127.31 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(127.31 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(145.12 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(145.12 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(162.92 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(162.92 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(180.72 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(180.72 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(198.52 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(198.52 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(216.32 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(216.32 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(234.12 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(234.12 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(251.93 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(251.93 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(269.73 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(269.73 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(287.53 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(287.53 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(305.33 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(305.33 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(323.13 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(323.13 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(340.93 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(340.93 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(358.73 9.58)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+<g transform="translate(358.73 33.29)">
+  <rect width="16.35" height="11" fill="#080e13" stroke="#58656c" stroke-width=".65"/>
+  <rect x="1" y="1" width="14.350000000000001" height="9" stroke="#9aa3aa" stroke-width=".35" fill="#10171a"/>
+  <path d="M1 8h14.350000000000001" stroke="#576976" stroke-width=".9"/>
+  <rect x=".5" y="-1.9" width="3" height="1.2" fill="#2d4247"/></g>
+</svg>

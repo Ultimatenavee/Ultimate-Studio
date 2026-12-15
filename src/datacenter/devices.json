@@ -18962,5 +18962,495 @@
       "status": "unknown",
       "note": "ยังไม่มีค่า Consumption ที่ยืนยันจาก Datasheet ของรุ่นนี้"
     }
+  },
+  {
+    "id": "cisco-3925",
+    "name": "Cisco 3925",
+    "brand": "Cisco",
+    "category": "router",
+    "u": 3,
+    "images": {
+      "front": {
+        "width": 2065,
+        "height": 761,
+        "frame": [
+          52,
+          111,
+          1961,
+          548
+        ],
+        "src": "assets/cisco-3925e-illustration-v03.png",
+        "status": "illustration",
+        "note": "ภาพประกอบด้านหน้าร่วมกันในตระกูล Cisco 3900"
+      },
+      "rear": {
+        "src": "assets/vendor-faces-v59/cisco/cisco-3925-rear.svg",
+        "width": 1100,
+        "height": 330,
+        "frame": [
+          0,
+          0,
+          1100,
+          330
+        ],
+        "status": "illustration",
+        "source": "https://csrc.nist.gov/csrc/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp1521.pdf#page=21",
+        "note": "อ้างอิง Cisco รูป 1-11 และภาพแผงหลังรูป 8"
+      }
+    },
+    "rackProfile": {
+      "occupiedU": 3,
+      "chassisU": 3,
+      "heightMm": 133.4,
+      "basis": "vendor-u",
+      "sourceUrl": "https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html",
+      "sourceTitle": "Cisco 3900",
+      "section": "Table 1-18",
+      "checkedAt": "2026-12-15",
+      "note": ""
+    },
+    "source": "https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html",
+    "sources": [
+      {
+        "title": "Cisco 3900 Hardware Installation Guide",
+        "url": "https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html"
+      },
+      {
+        "title": "Cisco 3925 · rear",
+        "url": "https://csrc.nist.gov/csrc/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp1521.pdf#page=21"
+      }
+    ],
+    "ports": [
+      {
+        "id": "gigabitethernet0-0",
+        "name": "GigabitEthernet0/0",
+        "connector": "RJ45",
+        "speeds": [
+          10,
+          100,
+          1000
+        ],
+        "group": "GigabitEthernet0/0",
+        "face": "rear",
+        "kind": "network",
+        "cliVerified": true,
+        "cliAliases": [
+          "Gi0/0",
+          "GE0/0"
+        ],
+        "box": [
+          92.91666666666667,
+          6.25,
+          3.5,
+          10.5
+        ]
+      },
+      {
+        "id": "gigabitethernet0-1-r",
+        "name": "GigabitEthernet0/1",
+        "connector": "RJ45",
+        "speeds": [
+          10,
+          100,
+          1000
+        ],
+        "group": "GigabitEthernet0/1",
+        "face": "rear",
+        "kind": "network",
+        "cliVerified": true,
+        "cliAliases": [
+          "Gi0/1",
+          "GE0/1"
+        ],
+        "box": [
+          87.58333333333333,
+          17.75,
+          3.5,
+          10.5
+        ]
+      },
+      {
+        "id": "gigabitethernet0-1-s",
+        "name": "GigabitEthernet0/1",
+        "connector": "SFP",
+        "speeds": [
+          100,
+          1000
+        ],
+        "group": "GigabitEthernet0/1",
+        "face": "rear",
+        "kind": "network",
+        "cliVerified": true,
+        "cliAliases": [
+          "Gi0/1",
+          "GE0/1"
+        ],
+        "box": [
+          83.25,
+          17.75,
+          3.5,
+          10.5
+        ]
+      },
+      {
+        "id": "gigabitethernet0-2-r",
+        "name": "GigabitEthernet0/2",
+        "connector": "RJ45",
+        "speeds": [
+          10,
+          100,
+          1000
+        ],
+        "group": "GigabitEthernet0/2",
+        "face": "rear",
+        "kind": "network",
+        "cliVerified": true,
+        "cliAliases": [
+          "Gi0/2",
+          "GE0/2"
+        ],
+        "box": [
+          87.58333333333333,
+          6.25,
+          3.5,
+          10.5
+        ]
+      },
+      {
+        "id": "gigabitethernet0-2-s",
+        "name": "GigabitEthernet0/2",
+        "connector": "SFP",
+        "speeds": [
+          100,
+          1000
+        ],
+        "group": "GigabitEthernet0/2",
+        "face": "rear",
+        "kind": "network",
+        "cliVerified": true,
+        "cliAliases": [
+          "Gi0/2",
+          "GE0/2"
+        ],
+        "box": [
+          83.25,
+          6.25,
+          3.5,
+          10.5
+        ]
+      },
+      {
+        "id": "console",
+        "name": "Console",
+        "connector": "RJ45",
+        "speeds": [],
+        "group": null,
+        "face": "rear",
+        "kind": "console",
+        "cliVerified": false,
+        "box": [
+          77.91666666666667,
+          17.75,
+          3.5,
+          10.5
+        ]
+      }
+    ],
+    "interfacePreset": null,
+    "powerModes": [
+      "AC"
+    ],
+    "powerSlots": 2,
+    "summary": "SPE 100 · GE0/0 RJ45 · GE0/1 และ GE0/2 เลือก RJ45 หรือ SFP ต่ออินเทอร์เฟซ",
+    "specs": {
+      "Model": "Cisco 3925",
+      "SPE": 100,
+      "EHWIC": 4,
+      "SM": 2,
+      "Logical network interfaces": 3,
+      "Physical network sockets": 5,
+      "Copper sockets": 3,
+      "SFP sockets": 2,
+      "SFP+ sockets": 0,
+      "SFP Combo": 2,
+      "PSU / Feed positions": 2,
+      "Bayface occupied rack units": "3U",
+      "Chassis height (mm)": 133.4
+    },
+    "originalSpecs": {},
+    "physical": {
+      "status": "partial",
+      "checkedAt": "2026-12-15",
+      "dimensionsMm": {
+        "width": 438.2,
+        "height": 133.4,
+        "depth": 476.2
+      },
+      "dimensionStatus": "vendor-verified",
+      "sources": [
+        "https://csrc.nist.gov/csrc/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp1521.pdf#page=21",
+        "https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html"
+      ],
+      "note": "ผังอ้างอิงสำหรับออกแบบ · ไม่รวมการ์ดเสริม การสลับสื่ออัตโนมัติ หรือการใช้ไฟของชุดจริง"
+    },
+    "accessory": false,
+    "interfaceSide": "rear",
+    "faceAudit": {
+      "checkedAt": "2026-12-15",
+      "missingFaces": [],
+      "sources": [
+        "https://csrc.nist.gov/csrc/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp1521.pdf#page=21",
+        "https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html"
+      ]
+    },
+    "power": {
+      "status": "unknown",
+      "note": "ยังไม่มีค่า Consumption ที่ยืนยันจาก Datasheet ของรุ่นนี้"
+    }
+  },
+  {
+    "id": "cisco-3945",
+    "name": "Cisco 3945",
+    "brand": "Cisco",
+    "category": "router",
+    "u": 3,
+    "images": {
+      "front": {
+        "width": 2170,
+        "height": 725,
+        "frame": [
+          80,
+          111,
+          2011,
+          513
+        ],
+        "src": "assets/cisco-3945e-illustration-v03.png",
+        "status": "illustration",
+        "note": "ภาพประกอบด้านหน้าร่วมกันในตระกูล Cisco 3900"
+      },
+      "rear": {
+        "src": "assets/vendor-faces-v59/cisco/cisco-3945-rear.svg",
+        "width": 1100,
+        "height": 330,
+        "frame": [
+          0,
+          0,
+          1100,
+          330
+        ],
+        "status": "illustration",
+        "source": "https://csrc.nist.gov/csrc/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp1521.pdf#page=24",
+        "note": "อ้างอิง Cisco รูป 1-11 และภาพแผงหลังรูป 14"
+      }
+    },
+    "rackProfile": {
+      "occupiedU": 3,
+      "chassisU": 3,
+      "heightMm": 133.4,
+      "basis": "vendor-u",
+      "sourceUrl": "https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html",
+      "sourceTitle": "Cisco 3900",
+      "section": "Table 1-18",
+      "checkedAt": "2026-12-15",
+      "note": ""
+    },
+    "source": "https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html",
+    "sources": [
+      {
+        "title": "Cisco 3900 Hardware Installation Guide",
+        "url": "https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html"
+      },
+      {
+        "title": "Cisco 3945 · rear",
+        "url": "https://csrc.nist.gov/csrc/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp1521.pdf#page=24"
+      }
+    ],
+    "ports": [
+      {
+        "id": "gigabitethernet0-0",
+        "name": "GigabitEthernet0/0",
+        "connector": "RJ45",
+        "speeds": [
+          10,
+          100,
+          1000
+        ],
+        "group": "GigabitEthernet0/0",
+        "face": "rear",
+        "kind": "network",
+        "cliVerified": true,
+        "cliAliases": [
+          "Gi0/0",
+          "GE0/0"
+        ],
+        "box": [
+          92.91666666666667,
+          6.25,
+          3.5,
+          10.5
+        ]
+      },
+      {
+        "id": "gigabitethernet0-1-r",
+        "name": "GigabitEthernet0/1",
+        "connector": "RJ45",
+        "speeds": [
+          10,
+          100,
+          1000
+        ],
+        "group": "GigabitEthernet0/1",
+        "face": "rear",
+        "kind": "network",
+        "cliVerified": true,
+        "cliAliases": [
+          "Gi0/1",
+          "GE0/1"
+        ],
+        "box": [
+          87.58333333333333,
+          17.75,
+          3.5,
+          10.5
+        ]
+      },
+      {
+        "id": "gigabitethernet0-1-s",
+        "name": "GigabitEthernet0/1",
+        "connector": "SFP",
+        "speeds": [
+          100,
+          1000
+        ],
+        "group": "GigabitEthernet0/1",
+        "face": "rear",
+        "kind": "network",
+        "cliVerified": true,
+        "cliAliases": [
+          "Gi0/1",
+          "GE0/1"
+        ],
+        "box": [
+          83.25,
+          17.75,
+          3.5,
+          10.5
+        ]
+      },
+      {
+        "id": "gigabitethernet0-2-r",
+        "name": "GigabitEthernet0/2",
+        "connector": "RJ45",
+        "speeds": [
+          10,
+          100,
+          1000
+        ],
+        "group": "GigabitEthernet0/2",
+        "face": "rear",
+        "kind": "network",
+        "cliVerified": true,
+        "cliAliases": [
+          "Gi0/2",
+          "GE0/2"
+        ],
+        "box": [
+          87.58333333333333,
+          6.25,
+          3.5,
+          10.5
+        ]
+      },
+      {
+        "id": "gigabitethernet0-2-s",
+        "name": "GigabitEthernet0/2",
+        "connector": "SFP",
+        "speeds": [
+          100,
+          1000
+        ],
+        "group": "GigabitEthernet0/2",
+        "face": "rear",
+        "kind": "network",
+        "cliVerified": true,
+        "cliAliases": [
+          "Gi0/2",
+          "GE0/2"
+        ],
+        "box": [
+          83.25,
+          6.25,
+          3.5,
+          10.5
+        ]
+      },
+      {
+        "id": "console",
+        "name": "Console",
+        "connector": "RJ45",
+        "speeds": [],
+        "group": null,
+        "face": "rear",
+        "kind": "console",
+        "cliVerified": false,
+        "box": [
+          77.91666666666667,
+          17.75,
+          3.5,
+          10.5
+        ]
+      }
+    ],
+    "interfacePreset": null,
+    "powerModes": [
+      "AC"
+    ],
+    "powerSlots": 2,
+    "summary": "SPE 150 · GE0/0 RJ45 · GE0/1 และ GE0/2 เลือก RJ45 หรือ SFP ต่ออินเทอร์เฟซ",
+    "specs": {
+      "Model": "Cisco 3945",
+      "SPE": 150,
+      "EHWIC": 4,
+      "SM": 4,
+      "Logical network interfaces": 3,
+      "Physical network sockets": 5,
+      "Copper sockets": 3,
+      "SFP sockets": 2,
+      "SFP+ sockets": 0,
+      "SFP Combo": 2,
+      "PSU / Feed positions": 2,
+      "Bayface occupied rack units": "3U",
+      "Chassis height (mm)": 133.4
+    },
+    "originalSpecs": {},
+    "physical": {
+      "status": "partial",
+      "checkedAt": "2026-12-15",
+      "dimensionsMm": {
+        "width": 438.2,
+        "height": 133.4,
+        "depth": 476.2
+      },
+      "dimensionStatus": "vendor-verified",
+      "sources": [
+        "https://csrc.nist.gov/csrc/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp1521.pdf#page=24",
+        "https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html"
+      ],
+      "note": "ผังอ้างอิงสำหรับออกแบบ · ไม่รวมการ์ดเสริม การสลับสื่ออัตโนมัติ หรือการใช้ไฟของชุดจริง"
+    },
+    "accessory": false,
+    "interfaceSide": "rear",
+    "faceAudit": {
+      "checkedAt": "2026-12-15",
+      "missingFaces": [],
+      "sources": [
+        "https://csrc.nist.gov/csrc/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp1521.pdf#page=24",
+        "https://www.cisco.com/c/en/us/td/docs/routers/access/2900/hardware/installation/guide/Hardware_Installation_Guide/Overview.html"
+      ]
+    },
+    "power": {
+      "status": "unknown",
+      "note": "ยังไม่มีค่า Consumption ที่ยืนยันจาก Datasheet ของรุ่นนี้"
+    }
   }
 ]

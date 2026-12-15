@@ -106,7 +106,7 @@ function link(a, ap, b, bp, extra = {}) { return { id: 'test-' + crypto.randomUU
 const cisco = 'cisco-asr-1001-x', huawei = 'huawei-s5735-l8t4x-qa-v2', ale = 'alcatel-os6450-10';
 
 check('Catalog includes 44 display assets, 29 documented profiles and 15 PE illustrations', () => {
-  const catalog = app.getCatalog().filter(m=>!m.hidden); assert.equal(catalog.length,44); assert.equal(catalog.filter(m => m.physicalReady).length,44); assert.equal(catalog.filter(m => m.calibrated).length, 7);
+  const catalog = app.getCatalog().filter(m=>!m.hidden); assert.equal(catalog.length,46); assert.equal(catalog.filter(m => m.physicalReady).length,46); assert.equal(catalog.filter(m => m.calibrated).length, 7);
   for (const m of catalog) {
     assert(m.sources.length); for (const s of m.sources) assert(/^https:\/\//.test(s.url));
     assert(fs.statSync(path.join(root, 'web', m.thumbnail)).size > 500); assert(fs.statSync(path.join(root,'web',m.displayImage)).size>500); if(m.topologyOnly){assert.equal(m.ports.length,0);assert.equal(m.powerSlots,0);if(m.brand==='Nokia'){assert(m.verifiedSpecs.Configuration);assert(m.verifiedSpecs.Connectors);assert(m.nokiaService.groups.every(g=>g.names.length===g.count))}else assert.deepEqual(plain(m.verifiedSpecs),{});assert.deepEqual(plain(m.originalSpecs),{});continue;} if (!m.physicalReady) continue;
@@ -746,8 +746,8 @@ check('Equipment drops preserve U coordinates at 200 percent zoom',()=>{
 await checkAsync('Mixed-height rack exports share a ground line and retain free horizontal positions',async()=>{
  const before=plain(app.getProject());app.transaction(p=>{p.bayface.racks[1].units=48;p.bayface.racks[1].x=650;});const s=await context.NOAH_BAYFACE.svg(async()=> 'data:image/png;base64,aA==');const frames=[...s.svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="294" height="([^"]+)"/g)];assert.equal(frames.length,2);assert.equal(+frames[0][2]+ +frames[0][3],+frames[1][2]+ +frames[1][3]);assert.equal(+frames[1][1],703);app.undo();assert.deepEqual(plain(app.getProject()),before);
 });
-check('All 44 library models have auditable rack dimensions and PE defaults use their actual chassis size',()=>{
- const visible=app.getCatalog().filter(m=>!m.hidden),B=context.NOAH_BAYFACE;assert.equal(visible.length,44);for(const m of visible){assert(m.rackProfile,m.id);assert(Number.isInteger(m.rackProfile.occupiedU));assert(m.rackProfile.heightMm>0);assert(m.rackProfile.sourceUrl.startsWith('https://'));assert.equal(B.defaultHeight(m),m.rackProfile.occupiedU);}
+check('All 46 library models have auditable rack dimensions and PE defaults use their actual chassis size',()=>{
+ const visible=app.getCatalog().filter(m=>!m.hidden),B=context.NOAH_BAYFACE;assert.equal(visible.length,46);for(const m of visible){assert(m.rackProfile,m.id);assert(Number.isInteger(m.rackProfile.occupiedU));assert(m.rackProfile.heightMm>0);assert(m.rackProfile.sourceUrl.startsWith('https://'));assert.equal(B.defaultHeight(m),m.rackProfile.occupiedU);}
  for(const [id,u] of [['huawei-ne8000-f1a',1],['huawei-ne8000-m8',3],['huawei-ne8000-m14',5],['huawei-ne8000-x4',10],['huawei-ne40e-x8a',21]])assert.equal(B.defaultHeight(app.getCatalog().find(m=>m.id===id)),u);assert.equal(app.getCatalog().find(m=>m.id==='huawei-ne8000-x4').rackProfile.chassisU,9.8);
 });
 check('Click and Delete removes the selected Bayface item without touching Topology or intercepting text editing',()=>{
@@ -800,7 +800,7 @@ check('Long project names survive editing, JSON round-trip and duplication witho
 context.URLSearchParams=URLSearchParams;
 for(const f of ['spec-matrix-data.js','specs.js'])vm.runInContext(fs.readFileSync(path.join(root,'web',f),'utf8'),context);
 check('Device Specs integrates every Library and accessory model and preserves all uploaded Matrix fields',()=>{
- const S=context.NOAH_SPECS;assert.equal(S.devices.length,52);assert.equal(S.filterModels('',{type:'dwdm'}).length,2);assert.equal(S.devices.filter(d=>d.matrix).length,18);
+ const S=context.NOAH_SPECS;assert.equal(S.devices.length,54);assert.equal(S.filterModels('',{type:'dwdm'}).length,2);assert.equal(S.devices.filter(d=>d.matrix).length,18);
  for(const raw of context.NOAH_SPEC_MATRIX){const m=S.devices.find(d=>d.id===raw.id);assert(m);for(const [key,value]of Object.entries(raw.fields).filter(([,v])=>!['','-','—','NaN'].includes(String(v))))assert(m.groups.some(g=>g.fields[key]===value),raw.name+' '+key);}
  assert.equal(S.filterModels('',{type:'pe'}).length,15);assert.equal(S.filterModels('',{type:'odf'}).length,2);assert.equal(S.filterModels('',{type:'power'}).length,4);
  assert.deepEqual(plain(S.filterModels('S5735 QA V2').map(m=>m.id)),['huawei-s5735-l8t4x-qa-v2']);assert.equal(S.filterModels('unmatched-model-0000').length,0);
@@ -960,5 +960,22 @@ check('Link endpoints touch visible artwork after resize across External icons a
  const a={id:'a',modelId:'external-router',x:100,y:100,width,height,iconStyle,externalIconStyle},b={...a,id:'b',modelId:'external-switch',x:1100,y:100},p={presentation,devices:[a,b],links:[{id:'l',a:{device:'a',port:'P1'},b:{device:'b',port:'P1'},speed:10000,cable:'fiber',role:'main',shape:'straight'}],labels:[],groups:[]},g=G.linkLayout(p.links[0],p,models),ab=G.deviceArtBounds(a,models,presentation==='external'),bb=G.deviceArtBounds(b,models,presentation==='external');assert(Math.abs(g.points[0][0]-(ab.x+ab.width))<=1.01);assert(Math.abs(g.points[3][0]-bb.x)<=1.01);assert(g.points[0][1]>=ab.y&&g.points[0][1]<=ab.y+ab.height);
  b.x=100;b.y=1100;const v=G.linkLayout(p.links[0],p,models),vb=G.deviceArtBounds(b,models,presentation==='external');assert(Math.abs(v.points[0][1]-(ab.y+ab.height))<=1.01);assert(Math.abs(v.points[3][1]-vb.y)<=1.01);
  }
+});
+check('Cisco SPE 100 and 150 projects keep distinct E variants and lock both combo groups',()=>{
+ app.startProject('internal');
+ const a=device('cisco-3925'),b=device('cisco-3945');
+ ['cisco-3925e','cisco-3945e'].forEach(device);
+ const key=n=>'gigabitethernet0-'+n;
+ const s=key('1-s'),c=key('2-r');
+ app.saveLink(link(a,s,b,s,{cable:'sm'}),{[a+':'+s]:'lx',[b+':'+s]:'lx'});
+ app.saveLink(link(a,c,b,c));
+ assert.throws(()=>app.saveLink(link(a,key('1-r'),b,key('1-r'))),/Combo Port/);
+ const f=key('2-s');
+ assert.throws(()=>app.saveLink(link(a,f,b,f,{cable:'sm'}),{[a+':'+f]:'lx',[b+':'+f]:'lx'}),/Combo Port/);
+ app.saveLink(link(a,key('0'),b,key('0')));
+ const p=plain(app.getProject());
+ assert.deepEqual(p.devices.map(d=>d.modelId),['cisco-3925','cisco-3945','cisco-3925e','cisco-3945e']);
+ assert.equal(p.links.length,3);
+ assert.deepEqual(plain(app.sanitizeProject(plain(p))),p);
 });
 console.log(`Verified ${count} behavior groups. Browser layout, canvas downloads and native WebMCP were not tested.`);

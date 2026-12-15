@@ -1,5 +1,8 @@
+import {Mpic} from './m-series.js';
+import {opticIssue} from './optical-plan.js';
+import {shelf} from './transport.js';
 import {nokia} from './nokia-layout.js';
-import {cardInterfaces,checkBoards,legacyBoard,X4} from './pe-boards.js';
+import {cards,cardInterfaces,checkBoards,legacyBoard,X4} from './pe-boards.js';
 
 export const media={
  cat6a:{name:'Cat 6A · RJ45',copper:true,color:'#418bf1'},
@@ -46,6 +49,8 @@ export function resolveEnd(map,end){
 }
 export function mediumIssue(port,type){
  if(!Object.hasOwn(media,type))return 'เลือกชนิดสายก่อนเชื่อมต่อ';
+ if(port.connector==='CFP2-DCO')return 'CFP2-DCO · ยังไม่มีแผนคลื่นและโหมด coherent สำหรับช่องนี้';
+ if(port.connector==='cSFP')return 'cSFP · ต้องตรวจคู่เส้นใยและการแบ่งช่องก่อนต่อสาย';
  const name=port.name+' ('+port.connector+')';
  if(media[type].copper&&port.connector!=='RJ45')return name+' ไม่ใช่ RJ45 จึงเสียบ Cat 6A ไม่ได้ เลือกสายไฟเบอร์พร้อมหัวหรือโมดูลที่รองรับ';
  if(!media[type].copper&&port.connector==='RJ45')return name+' รับสายทองแดง ใช้ Cat 6A หรือเลือกพอร์ตไฟเบอร์แทน '+media[type].name.split(' · ')[0];
@@ -68,9 +73,12 @@ export function links(racks){
  return racks.flatMap(r=>r.items.flatMap(i=>i.patchLeads||[]));
 }
 export function validatePlan(racks,models){
+ const loads=new Map();
  const occupied=new Set(),labels=new Set(),ids=new Set();
  const map=inventory(racks,models);
  for(const r of racks)for(const item of r.items){
+  shelf(item);
+  Mpic.validate(item.model,item.boards,item.mPic);
   checkBoards(item.model,item.boards,true,item.x4);
   if(item.patchLeads!==undefined&&!Array.isArray(item.patchLeads))throw Error('รายการสายไม่ถูกต้อง');
   for(const l of item.patchLeads||[]){
@@ -83,9 +91,17 @@ export function validatePlan(racks,models){
    const a=resolveEnd(map,l.a),b=resolveEnd(map,l.b);
    if(a.item.id===b.item.id)throw Error('เลือกปลายคนละอุปกรณ์');
    if(!compatible(a.port,b.port,l.medium).includes(l.speed))throw Error(connectionIssue(a.port,b.port,l.medium)||'ความเร็วที่เลือกไม่ตรงกับพอร์ตทั้งสองด้าน');
+   const issue=opticIssue(a.port,b.port,l);if(issue)throw Error(issue);
    for(const end of [a,b]){
     if(occupied.has(end.key))throw Error(end.port.name+' หรือช่อง Combo เดียวกันถูกใช้แล้ว');
     occupied.add(end.key);
+    const card=cards[end.port.sku];
+    if(card?.limit){
+     const key=JSON.stringify([end.item.id,end.port.slot]);
+     const load=(loads.get(key)||0)+l.speed;
+     if(load>card.limit)throw Error(end.item.name+' · Slot '+end.port.slot+' · เกิน '+rate(card.limit)+' ในผังนี้ · '+card.note);
+     loads.set(key,load);
+    }
    }
   }
  }
@@ -109,15 +125,26 @@ export function trimLinks(racks){
   item.patchLeads=item.patchLeads.filter(l=>present.has(l.b.device));
 }
 
-export function changeBoards(racks,models,device,boards,profile){
+export function changeBoards(racks,models,device,boards,profile,mPic){
  const item=racks.flatMap(r=>r.items).find(i=>i.id===device);
  if(!item)throw Error('ไม่พบอุปกรณ์ในตู้');
- const x4=profile===undefined?item.x4:profile;
+ const tag=boards==null||mPic===null?undefined:mPic??item.mPic;
+ Mpic.validate(item.model,boards,tag);
+ const x4=profile===undefined&&X4.isObserved(item.x4)?X4.inventoryProfile(boards,item.x4):profile===undefined?item.x4:profile;
  checkBoards(item.model,boards,Array.isArray(boards)&&boards.every((sku,i)=>!legacyBoard(item.model,sku)||sku===item.boards?.[i]),x4);
  const model=models.find(m=>m.id===item.model);
  const available=new Set(interfaces(model,{...item,boards,x4}).map(p=>p.id));
+ // A draft can remove then replace a PIC before Save. The new adapter
+ // must never silently inherit a live link with the same diagram index.
+ for(const p of X4.picRows(item.boards)){
+  const parent=X4.carrier(item.boards[p.slot-1]);
+  const target=boards?.[p.slot-1];
+  if(X4.parts(target)?.[p.pic]!==p.type||parent&&X4.carrier(target)!==parent||p.spec&&X4.picSpec(target,p.pic)!==p.spec)
+   for(let n=1;n<=p.count;n++)available.delete('pic-'+p.slot+'-'+p.pic+'-'+n);
+ }
  const blocked=links(racks).filter(l=>[l.a,l.b].some(e=>e.device===device&&!available.has(e.port)));
  if(blocked.length)throw Error('ย้ายหรือถอดสาย '+blocked.map(l=>l.label).join(', ')+' ก่อนเปลี่ยนการ์ดที่ใช้งานอยู่');
  if(item.model===X4.model)item.x4={...(x4||X4.reference)};
+ if(tag)item.mPic=tag;else delete item.mPic;
  if(boards)item.boards=boards.slice();else delete item.boards;
 }

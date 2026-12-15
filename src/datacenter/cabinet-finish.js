@@ -1,3 +1,4 @@
+import {rackSpace} from './rack-space.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -97,20 +98,20 @@ export function cabinetFinish({box,mat,mats,geos,canvasTexture}){
   const h=top-.1,units=r.units||42,span=units*.04445;
   // Each face of the open rack has two EIA rails. The inner faces stay clear.
   for(const s of [-1,1]){
-   for(const z of [-.48,.55]){
+   for(const z of [-.48,.55-rackSpace.setback]){
     const face=z>0?1:-1;
     box(.049,span,.034,s*.2495,.19+span/2,z,edge,g,true);
     const upright=box(.049,span,.002,s*.2495,.19+span/2,z+.018*face,rail(units,s*face),g,true);
     if(face<0)upright.rotation.y=Math.PI;
     box(.009,span,.08,s*.272,.19+span/2,z-.024*face,cap,g,true);
     for(const y of [.18,top-.078]){
-     box(.12,.035,.065,s*.315,y,z,cap,g,true);
-     box(.014,.014,.006,s*.326,y,z+face*.034,bolt,g,true);
+     box(.12,.035,.065,s*.315,y,face>0?.24:z,cap,g,true);
+     box(.014,.014,.006,s*.326,y,(face>0?.24:z)+face*.034,bolt,g,true);
     }
    }
    for(const y of [.18,.19+span/2,top-.08]){
-    box(.071,.042,1.13,s*.326,y,0,cap,g,true);
-    box(.012,.012,1.13,s*.291,y+.014,0,edge,g,true);
+    box(.071,.042,.82,s*.326,y,-.155,cap,g,true);
+    box(.012,.012,.82,s*.291,y+.014,-.155,edge,g,true);
    }
   }
   box(.698,.013,1.12,0,.149,0,grille,g,true);
@@ -122,13 +123,17 @@ export function cabinetFinish({box,mat,mats,geos,canvasTexture}){
    for(const face of [-1,1]){
     rounded(g,.053,h,.053,sign*.368,.1+h/2,face*.59,cap,.006);
     box(.009,h-.08,.006,sign*.38,.1+h/2,face*.619,aluminium,g,true);
-    box(.017,h-.09,.027,sign*.299,.1+h/2,face*.557,inset,g,true);
+    box(.017,h-.09,.027,sign*(face>0?.351:.299),.1+h/2,face*.557,inset,g,true);
     for(const y of [.18,top-.075])box(.017,.017,.008,.36*sign,y,face*.618,bolt,g,true);
    }
    box(.05,.038,1.05,sign*.33,.02,0,inset,g,true);
   }
-  rounded(g,.8,.088,1.25,0,top,0,cap,.012);
-  box(.68,.008,.99,0,top+.047,0,grille,g,true);
+  // Two roof entries line up with the side ducts, clear of the top fascia.
+  box(.8,.088,.895,0,top,-.1775,cap,g,true);
+  box(.8,.088,.135,0,top,.5575,cap,g,true);
+  box(.55,.088,.22,0,top,.38,cap,g,true);
+  for(const sign of [-1,1])box(.052,.088,.22,sign*.374,top,.38,cap,g,true);
+  box(.54,.008,.99,0,top+.047,0,grille,g,true);
   rounded(g,.8,.102,1.25,0,.09,0,inset,.007);
   for(const sign of [-1,1]){
    box(.685,.066,.022,0,.094,.621*sign,grille,g,true);

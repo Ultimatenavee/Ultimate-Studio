@@ -1,0 +1,55 @@
+#patchStudio [data-plug] [hidden],#patchStudio .iu-tools [hidden],#bayfaceBoardAssets[hidden],#bayfaceBoardAssets .board-asset-row[hidden],#bayfaceChassis figure[hidden]{display:none!important}
+.walk-touch-actions #walkFront{display:none}
+.stage:has(#viewport[data-area="datacenter"]) #walkFront{display:block;position:absolute;right:0;bottom:calc(100% + 10px);width:100%;padding:6px 4px;min-height:42px;color:white;background:#15354bea;border:1px solid #92b9c9;border-radius:13px;white-space:nowrap}
+#rackCameraMenu #dcFrontDevice{display:block;width:100%;min-width:0;margin-top:4px}
+#rackCameraMenu label{min-width:0}
+#patchStudio [data-plug]{margin:12px 0;padding:12px;border:1px solid #b5cbd9;border-radius:12px;background:#edf4f7;color:#12354a}
+#patchStudio .plug-tray{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,172px),1fr));gap:6px;max-height:166px;overflow:auto;margin:8px 0}
+#patchStudio .plug-tray button{display:block;text-align:left;padding:7px;white-space:normal;font-size:12px;overflow-wrap:anywhere;line-height:1.35;cursor:grab;min-height:66px}
+#patchStudio .plug-tray button[hidden]{display:none}
+#patchStudio .plug-tray img{display:block;max-width:100%;width:150px;height:24px;object-fit:contain;margin:0 auto 4px}
+.plug-frame{position:relative;height:clamp(300px,37vh,450px);background:#152f40;border:4px solid #324d5f;border-radius:8px;margin:10px 0}
+#patchStudio .plug-frame button{position:absolute;min-height:0;min-width:0;border:2px solid #132736;overflow:hidden;background:#324e61 center/100% 100% no-repeat;padding:0;text-align:left;font:bold 13px system-ui;color:white;text-shadow:0 0 3px #000,0 1px 4px black;box-shadow:inset 21px 0 #14263099}
+#patchStudio .plug-frame .target{border-color:#5ff1c9;box-shadow:inset 0 0 8px 4px #21c6a666;background-color:#14685d}
+#patchStudio .plug-frame button:hover{outline:2px solid #ffbf49;z-index:1}
+#patchStudio .plug-frame button:focus-visible{outline:3px solid #ffbf49;z-index:2}
+#patchStudio .plug-frame button{padding-left:3px}
+#patchStudio .patch-actions{flex-wrap:wrap}
+#patchStudio[open]{margin:auto;max-width:96vw;inset:0;position:fixed}
+#patchStudio header{position:static;width:100%;box-sizing:border-box}
+#patchStudio h2{color:white}
+#patchStudio article,#patchStudio section{min-width:0}
+#bayfaceInspector [data-bay-plug]{display:block;width:100%;background:#08697f;color:#fff;border:0;border-radius:8px;min-height:40px;margin:10px 0}
+.bayface-wires .wire-tag{display:none}
+.bayface-wires g:hover>.wire-tag{display:inline}
+.bayface-wires g:hover>.wire-core{stroke-width:3.5;stroke-opacity:1}
+.bayface-wires:has(g[data-wiring-path]:hover)>g[data-wiring-path]:not(:hover){opacity:.2}
+
+.rack-files{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:9px 0}
+.rack-files button{min-height:38px;flex:1;font:600 13px system-ui;border:1px solid #7aa0b0;border-radius:7px;padding:6px;background:#eaf6fa;color:#103f58;cursor:pointer}
+.rack-files button:disabled{opacity:.55}
+
+body #patchStudio .plug-tray button[aria-pressed=true]{background:#085f73!important;color:white!important;outline:2px solid #3dbca9;outline-offset:-3px}
+body #patchStudio .plug-frame button.target{outline:2px solid #50f3c8!important;outline-offset:-3px;background-color:#006555!important;border-radius:3px}
+body #patchStudio .plug-frame button.target:after{content:'+';color:white;background:#006555;display:inline-block;min-width:19px;margin-left:6px;border-radius:3px;text-align:center}
+body #patchStudio .plug-tray button{transition:none!important}
+body #patchStudio .plug-frame button[aria-pressed=true]{outline:3px solid #ffc658!important;outline-offset:-3px;z-index:1}
+body #patchStudio [data-unplug]:enabled{background:#9a3226!important;color:#fff!important}
+#patchStudio [data-unplug]:disabled{opacity:.55}
+#bayfaceCanvas rect.picked-board{stroke:#ffb329;stroke-width:3;vector-effect:non-scaling-stroke}
+#bayfaceInspector [data-bay-remove]{color:#fff;background:#9a3226;border:0;border-radius:8px;min-height:40px;width:100%;margin-bottom:10px}
+
+body :is(#dcDesigner,#patchStudio) [data-flex-picker]{display:grid;gap:6px;margin:9px 0;padding:10px;border:1px solid #6798a8;border-radius:10px;background:#132e40;color:#f0fbff;font:600 13px/1.4 system-ui;grid-template-columns:minmax(0,1fr)}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] button{display:flex;justify-content:space-between;text-align:left;align-items:center;white-space:normal;overflow-wrap:anywhere;border:1px solid #568092!important;background:#1c4053!important;color:#fff!important;padding:6px 9px;min-height:39px;font:600 12px/1.4 system-ui;border-radius:7px;min-width:0;cursor:pointer}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] small{display:block;color:#c1d9e7!important;font:500 11px/1.45 system-ui;overflow-wrap:anywhere}
+body :is(#dcDesigner,#patchStudio) .pic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] button[aria-pressed=true]{border-color:#ffc45b!important;background:#575039!important}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] button.pic-target{border-color:#56eac7!important;background:#006453!important}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] button:disabled{opacity:.65;cursor:default}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] button[hidden],body :is(#dcDesigner,#patchStudio) [data-flex-picker]:empty{display:none!important}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] [data-remove-pic]{background:#95362b!important}
+
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] .lpuf-flow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border-top:1px solid #41657a;padding-top:8px}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] a{color:#70e6db!important}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] [data-lpuf-blocked]{color:#ffdb9b!important}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] [data-remove-lpuf]{justify-content:center;min-height:32px}

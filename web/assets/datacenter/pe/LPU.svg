@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="200" viewBox="0 0 800 100" preserveAspectRatio="none">
+ <defs><linearGradient id="plate" x2="0" y2="1"><stop stop-color="#fafafa"/><stop offset=".45" stop-color="#d8dde1"/><stop offset="1" stop-color="#aab2b8"/></linearGradient>
+ <pattern id="vent" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.2" fill="#465058"/></pattern></defs>
+ <rect width="100%" height="100%" fill="url(#plate)"/>
+ <rect x="12%" width="13%" y="18" height="64" rx="4" fill="url(#vent)"/>
+ <rect x="75%" width="13%" y="18" height="64" rx="4" fill="url(#vent)"/>
+ <path d="M0 3 H800 M0 96 H800" stroke="#828991" stroke-width="2"/>
+ <rect x="29%" width="42%" y="18" height="64" rx="5" fill="#ebf0f2" stroke="#9ba9b2"/>
+ <text x="50%" y="48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="bold" fill="#152f42">LPU</text>
+ <text x="50%" y="69" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#246160" letter-spacing="2">PRESENT</text>
+</svg>

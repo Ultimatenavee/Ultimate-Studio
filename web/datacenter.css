@@ -212,3 +212,73 @@ body.immersive-active{overflow:hidden;overscroll-behavior:none}
 @media(max-width:600px){.drone-active #viewport .ayothaya-sky-toggle{top:auto;bottom:150px;right:10px}}
 
 .drone-panel button{min-height:40px}
+
+/* Rack elevation stays usable if a GPU context is unavailable. */
+#rack2d{position:absolute;inset:0;z-index:42;background:#f3f8fb;color:#163448;padding:clamp(12px,2.4vw,32px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:left;line-height:1.5}
+#rack2d>*{max-width:960px;margin:0 auto}
+#rack2d .flat-head,#rack2d .flat-actions{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#rack2d .flat-head small{letter-spacing:2px;font-size:11px;color:#00786f;font-weight:750}
+#rack2d h2{font-size:clamp(19px,2vw,26px);margin:0}
+#rack2d [data-reason]{padding:6px 0 14px;font-size:14px;color:#47657b}
+#rack2d button,#rack2d select{font:inherit;font-size:14px;font-weight:600;min-height:42px;max-width:100%;margin:0;padding:8px 13px;border-radius:8px;border:1px solid #b5cbd7;color:#143d54;background:white;cursor:pointer}
+#rack2d button:hover{background:#dfeff5}
+#rack2d [data-export]{background:#106aa1;color:white;border-color:#106aa1}
+#rack2d button:disabled{opacity:.55;cursor:default}
+#rack2d select{min-width:0;flex:1 1 190px}
+#rack2d [data-feedback]:not(:empty){padding:10px 0;color:#a63b23}
+#rack2d .flat-body{display:grid;grid-template-columns:minmax(120px,31%) 1fr;align-items:start;gap:clamp(12px,3vw,32px);margin-top:16px}
+#rack2d canvas{width:100%;height:auto;display:block}
+#rack2d [data-list]{min-width:0;overflow-wrap:anywhere;font-size:14px}
+#rack2d h3{font-size:16px;margin:0 0 8px}
+#rack2d details{border:1px solid #d5e2ec;background:white;border-radius:9px;margin-bottom:6px;padding:10px 12px}
+#rack2d summary{font-weight:650;cursor:pointer}
+#rack2d details p{margin:6px 0;color:#34596e}
+@media(max-width:640px){
+ #rack2d .flat-actions{gap:5px}
+ #rack2d button,#rack2d select{font-size:13px;padding:7px 9px}
+ #rack2d .flat-actions button{flex:1 1 45%}
+ #rack2d select{flex-basis:100%}
+ #rack2d .flat-body{grid-template-columns:30% minmax(0,1fr);gap:8px}
+ #rack2d details{padding:9px;font-size:13px}
+}
+
+/* Keep room controls outside the scrollable report. */
+.stage:has(#rack2d) .dc-panel,.stage:has(#rack2d) #placementBar{z-index:48}
+.stage:has(#rack2d) #editStatus{z-index:49;bottom:108px}
+#rack2d .lite-world{position:absolute;inset:0;max-width:none;background:#30475a;color:#fff}
+#rack2d .lite-world canvas{width:100%;height:100%;outline:none;touch-action:none;cursor:grab}
+#rack2d .lite-world canvas:active{cursor:grabbing}
+#rack2d .lite-bar{display:flex;align-items:center;justify-content:center;gap:5px;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#0f293eee;border:1px solid #7795aa;border-radius:13px;padding:6px;width:max-content;max-width:96%;flex-wrap:wrap}
+#rack2d .lite-hint{position:absolute;bottom:82px;left:50%;transform:translateX(-50%);font-size:12px;text-align:center;white-space:nowrap;background:#0a2035cd;color:white;padding:4px 12px;border-radius:6px;pointer-events:none}
+#rack2d.room-open{padding:0;overflow:hidden}
+#rack2d.room-open .flat-body,#rack2d.room-open [data-reason],#rack2d.room-open .flat-head>div{display:none}
+#rack2d.room-open .flat-head,#rack2d.room-open .flat-actions{position:absolute;z-index:1;top:14px;display:flex;gap:6px;padding:6px;background:#0e283eee;border:1px solid #88a4b5;border-radius:12px}
+#rack2d.room-open .flat-head{left:14px}
+#rack2d.room-open .flat-actions{right:14px}
+#rack2d.room-open button,#rack2d.room-open select{background:#203e55;color:#eff8ff;border:1px solid #476880;font-size:13px;padding:6px 11px;min-height:37px;touch-action:manipulation}
+#rack2d.room-open button:hover,#rack2d.room-open button:active{background:#345b76}
+#rack2d.room-open [data-detail],#rack2d.room-open [data-aisle-view]{color:#0b3341;background:#9fe6e7;border-color:#93eef1}
+#rack2d.room-open [data-move]{min-width:38px;user-select:none;touch-action:none;font-size:17px}
+#rack2d.room-open .flat-actions select{width:180px;flex:0 1 auto}
+#rack2d.room-open [data-feedback]:not(:empty){position:absolute;top:30%;left:10%;background:#fff;padding:12px;z-index:2}
+#rack2d:not(.room-open) .flat-head{position:sticky;top:0;background:#f3f8fb;z-index:2;padding-bottom:6px}
+#rack2d:not(.room-open) .flat-head>div{flex:1}
+#rack2d:not(.room-open) [data-detail]{background:#106aa1;color:#fff}
+@media(max-width:1010px){
+ #rack2d.room-open .flat-head,#rack2d.room-open .flat-actions{left:8px;right:8px;justify-content:center;top:8px;padding:4px;gap:4px}
+ #rack2d.room-open .flat-actions{top:58px}
+ #rack2d.room-open button,#rack2d.room-open select{font-size:12px;padding:5px 8px}
+ #rack2d.room-open .flat-actions button{flex:0 0 auto}
+ #rack2d.room-open .flat-actions select{width:auto;max-width:170px;flex:1 1 110px}
+ #rack2d .lite-hint{display:none}
+}
+@media(max-width:595px){
+ #rack2d.room-open .flat-actions{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}
+ #rack2d.room-open [data-project]{display:none}
+ #rack2d.room-open .flat-actions select{width:95px;flex:1 1 90px}
+ #rack2d.room-open button,#rack2d.room-open select{font-size:12px;padding:4px 6px}
+ #rack2d .lite-bar{bottom:8px;gap:3px;padding:4px}
+ #rack2d.room-open [data-move]{min-width:31px}
+ #rack2d .lite-bar button{min-width:30px}
+ #rack2d:not(.room-open) .flat-head>div{display:none}
+}

@@ -1,3 +1,5 @@
+import {rackFallback} from './rack-fallback.js';
+import {fpsDisplay} from './fps.js';
 import {mountDesignTools} from './design-tools.js';
 import {bindFullscreen} from './fullscreen.js';
 const AREA_NAMES={datacenter:'Datacenter',museum:'Device Library 3D'};
@@ -20,7 +22,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let campusMenu=null;let powerHover=null;let museumUI=null,walkJoystick=null,powerNotices=null,panelResizers=[];let editor=null,powerPreview=null,powerKey='',powerPanelKey='';
 const $=id=>document.getElementById(id);
 let designer=null,selected=0,scene=null,loading=null,walking=false,walkHelpShown=false;
-function openRackLibrary(){if(designer?.active())return;campusMenu?.close();setWalkMenu(false);$('rackCameraMenu').hidden=true;$('rackCameraToggle').setAttribute('aria-expanded','false');$('helpPanel').hidden=true;$('deviceLibrary').hidden=false;$('toggleLibrary').setAttribute('aria-expanded','true');if(matchMedia('(max-width:900px)').matches){$('inspector').hidden=true;$('toggleInspector').setAttribute('aria-expanded','false');}window.dispatchEvent(new Event('uts-panel-layout'));}
+function openRackLibrary(keepMenu=false){if(designer?.active())return;campusMenu?.close();setWalkMenu(false);if(!keepMenu){$('rackCameraMenu').hidden=true;$('rackCameraToggle').setAttribute('aria-expanded','false');}$('helpPanel').hidden=true;$('deviceLibrary').hidden=false;$('toggleLibrary').setAttribute('aria-expanded','true');if(matchMedia('(max-width:900px)').matches){$('inspector').hidden=true;$('toggleInspector').setAttribute('aria-expanded','false');}window.dispatchEvent(new Event('uts-panel-layout'));}
 function closeRackCamera(){$('rackCameraMenu').hidden=true;$('rackCameraToggle').setAttribute('aria-expanded','false');}
 const media=matchMedia('(prefers-reduced-motion: reduce)');$('motion').checked=!media.matches;
 function syncMotionHint(){document.body.classList.toggle('motion-paused',!$('motion').checked);}
@@ -28,7 +30,7 @@ syncMotionHint();
 const names={gpu:'GPU Server · 8U reference',storage:'Generic NVMe/JBOD',server:'Generic CPU Server',fabric:'Generic network fabric',odf:'Optical Distribution',copper:'Management panel'};
 function deviceMarkup(item){const m=devices.find(d=>d.id===item.model),power=inspectionPower(m||{id:item.model},{item,powerBasis:racks[selected]?.powerBasis||'auto'});return `<button class="device-row" title="ดับเบิลคลิกเพื่อบันทึก Serial number" data-u="${item.u}"><span class="unit">U${item.u}${item.size>1?'–'+(item.u+item.size-1):''}</span><span><strong>${esc(item.name)}</strong><small>${m?.name||names[item.kind]||'Generic infrastructure'} · ${item.size}U · ${esc(power.value)} · ${esc(power.basis)}${item.serialNumber?'<br>S/N: '+esc(item.serialNumber):''}</small></span></button>`}
 function tabs(){const zone=$('zoneSelect').value;$('rackTabs').innerHTML=racks.map((r,i)=>zone==='all'||r.zone===zone?`<button data-rack="${i}" aria-pressed="${i===selected}" title="${esc(r.name)}">${r.id}<br>${esc(r.name.split(' /')[0])}</button>`:'').join('');$('rackTabs').querySelectorAll('[data-rack]').forEach(b=>b.onclick=()=>showRack(+b.dataset.rack));}
-function showRack(i,focus=true){selected=Math.max(0,i);designer?.refresh();const r=racks[selected];editor?.refreshRack();powerPreview=null;refreshPower();if(!r){$('rackTabs').innerHTML='';$('rackTitle').textContent='เริ่มออกแบบ Datacenter';$('rackDetails').innerHTML='<p class=small>เพิ่ม Rack ว่างเพื่อเริ่มจัดวางอุปกรณ์</p>';return;}if($('zoneSelect').value!=='all'&&$('zoneSelect').value!==r.zone)$('zoneSelect').value=r.zone;tabs();$('rackTitle').textContent=r.id+' / '+r.name;$('rackDetails').innerHTML=`<p class="small">ห้อง: ${esc(r.room||'ยังไม่ระบุ')}<br>${r.units||42}U cabinet · ${occupied(r)}U occupied · ${(r.units||42)-occupied(r)}U ว่าง</p>${r.items.map(deviceMarkup).join('')}<div class="detail" id="deviceDetail">${esc(r.note)}</div>`;$('rackDetails').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{if(!designer?.pick(selected,+b.dataset.u))selectDevice(+b.dataset.u)});if(focus){scene?.select(selected);$('inspector').hidden=false;$('toggleInspector').setAttribute('aria-expanded','true');openRackLibrary();}if(walking)$('inspectCard').hidden=true;}
+function showRack(i,focus=true){selected=Math.max(0,i);flat?.refresh();designer?.refresh();const r=racks[selected];editor?.refreshRack();powerPreview=null;refreshPower();if(!r){$('rackTabs').innerHTML='';$('rackTitle').textContent='เริ่มออกแบบ Datacenter';$('rackDetails').innerHTML='<p class=small>เพิ่ม Rack ว่างเพื่อเริ่มจัดวางอุปกรณ์</p>';return;}if($('zoneSelect').value!=='all'&&$('zoneSelect').value!==r.zone)$('zoneSelect').value=r.zone;tabs();$('rackTitle').textContent=r.id+' / '+r.name;$('rackDetails').innerHTML=`<p class="small">ห้อง: ${esc(r.room||'ยังไม่ระบุ')}<br>${r.units||42}U cabinet · ${occupied(r)}U occupied · ${(r.units||42)-occupied(r)}U ว่าง</p>${r.items.map(deviceMarkup).join('')}<div class="detail" id="deviceDetail">${esc(r.note)}</div>`;$('rackDetails').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{if(!designer?.pick(selected,+b.dataset.u))selectDevice(+b.dataset.u)});if(focus){scene?.select(selected);$('inspector').hidden=false;$('toggleInspector').setAttribute('aria-expanded','true');openRackLibrary();}if(walking)$('inspectCard').hidden=true;}
 function selectDevice(u,focus=true){const r=racks[selected];if(!r)return;const item=r.items.find(i=>i.u===u);if(!item)return;editor?.select(item);const m=devices.find(d=>d.id===item.model),source=m?.source||item.source;$('deviceDetail').innerHTML=`<strong>${esc(item.name)}</strong><br>${m?.name||names[item.kind]||'Generic infrastructure'} · ${item.size}U${m?.referenceConfiguration?'<br>ชุดอ้างอิง: '+esc(m.referenceConfiguration):''}<br>${esc(r.note)}${source?`<br><a href="${source}" target="_blank" rel="noopener">ข้อมูลอ้างอิงผู้ผลิต ↗</a>`:''}<br><span class="small">ตำแหน่งช่องต่อใน 3D เป็นภาพประกอบ ดูชื่อ Interface จริงใน Device Specs ของ Studio</span>`;if(walking){$('inspectCard').hidden=false;$('inspectCard').innerHTML=`<strong>${r.id} / ${esc(item.name)}</strong><span>U${item.u} · ${item.size}U · ${m?.name||names[item.kind]||'Infrastructure'}</span><small>ข้อมูลเต็มในแผงรายละเอียด</small>`}if(focus)scene?.select(selected,u);const preview=m||{id:item.kind,name:item.name,u:item.size,images:{},ports:[],physical:{note:'Generic reference model ไม่ใช่ SKU ของผู้ผลิต'},summary:names[item.kind]};$('inspector').hidden=false;$('toggleInspector').setAttribute('aria-expanded','true');if(matchMedia('(max-width:900px)').matches){$('deviceLibrary').hidden=true;$('toggleLibrary').setAttribute('aria-expanded','false');}}
 
 function onRackSelect(i,u){scene?.pauseWalkInput();showRack(i,false);$('inspector').hidden=false;$('toggleInspector').setAttribute('aria-expanded','true');panelResizers.forEach(r=>r.fit?.());if(u)selectDevice(u,false);else editor?.select(null);openRackLibrary()}
@@ -81,13 +83,32 @@ function walkState(v){walking=v;$('walkSprint').setAttribute('aria-pressed','fal
 function blessingState(state){if(state.cancelled){$('blessingCard').hidden=true;$('prayButton').disabled=false;return;}$('blessingCard').hidden=false;$('blessingCard').classList.toggle('is-praying',!!state.praying);$('blessingNumber').textContent=state.praying?'••':state.number;$('blessingTitle').textContent=state.praying?'กำลังไหว้พระ…':'ขอให้วันนี้มีสติและพบสิ่งดี ๆ';$('prayButton').disabled=!!state.praying;}
 // A project can be selected while the initial textures are decoding.
  // Keep the in-flight scene alive until its startup code finishes.
+let flat=null;
+function useElevation(reason){
+ designer?.close();
+ if(walking)walkState(false);
+ $('fallback').hidden=true;
+ flat??=rackFallback({host:$('stage'),racks,editor,select:showRack,selected:()=>selected,exportRack:()=>designer.export()});
+ flat.open(reason,start);
+}
+function watchContext(current){
+ const canvas=$('viewport').querySelector('.ayothaya-surface canvas');
+ canvas?.addEventListener('webglcontextlost',async event=>{
+  event.preventDefault();
+  if(loading)await loading;
+  if(scene!==current||!canvas.isConnected)return;
+  scene=null;delete window.__UTS_WORLD__;
+  try{current.dispose()}catch(error){console.warn('Context cleanup',error)}
+  useElevation('การเชื่อมต่อ WebGL 2 หยุดทำงาน');
+ },{once:true});
+}
 function start(){
  if(loading)return loading;
  if(scene)return Promise.resolve();
  loading=bootScene().finally(()=>{loading=null});
  return loading;
 }
-async function bootScene(){$('fallback').hidden=false;$('fallback').classList.add('is-loading');$('loadCount').textContent='เตรียมระบบและฉาก 3D';$('viewport').setAttribute('aria-busy','true');$('openMuseum').disabled=true;$('load3d').disabled=true;$('loadStatus').textContent='กำลังโหลด AI Datacenter…';try{const {createScene}=await waitForStartup(import('./site.js'),30000,'โหลดโปรแกรม 3D');scene=await createScene($('viewport'),{onCabling:()=>designer?.wire(),onDesignExport:()=>designer?.export(),onToolPick:(i,u)=>designer?.pick(i,u),onCablePick:ids=>designer?.cable(ids),onCableHover:lead=>designer?.hoverCable(lead),onToolFrame:project=>designer?.frame(project),editingHardware:()=>designer?.active(),onStartup:message=>{$('loadStatus').textContent=message;},onArea:id=>{if(id!=='datacenter')designer?.close();$('workspaceLabel').textContent=AREA_NAMES[id];campusMenu?.refresh();},onTempleModel:status=>{const label=$('templeModelStatus');label.hidden=!['loading','fallback'].includes(status);label.textContent=status==='loading'?'กำลังโหลดองค์พระรูปทรงใหม่…':'โหลดโมเดลใหม่ไม่สำเร็จ · กำลังใช้แบบสำรอง';},onTemple:near=>{$('templeAction').hidden=!near;},onBlessing:blessingState,onDeviceInspect:inspectRackDevice,onDeviceHover:anchor=>powerHover?.show(anchor),onAssets:state=>{$('loadCount').textContent=`ภาพอุปกรณ์ ${state.loaded} / ${state.total} รายการ`+(state.failed?` · โหลดไม่ได้ ${state.failed} รายการ`:'');},onMuseumReady:()=>museumUI?.applyLighting(),onDrone:droneState,onMuseumDevice:id=>museumUI?.inspect(id),onMuseumAction:action=>museumUI?.action(action),onMuseumZone:id=>museumUI?.zone(id),onMuseumNear:model=>museumUI?.near(model),onTour:value=>museumUI?.tour(value),onPerformance:showPerformance,onQuality:qualityChanged,onRotate:active=>{$('rotateOverview').textContent=active?'Ⅱ หมุน':'▶ หมุน';$('rotateOverview').setAttribute('aria-pressed',String(active));},onDeselect:()=>{editor?.cancel();editor?.select(null);powerNotices?.clear();powerPanelKey='';$('inspector').hidden=true;$('toggleInspector').setAttribute('aria-expanded','false');$('inspectCard').hidden=true;$('rackLayout').textContent='จัดวางหน้าตรง';closeRackCamera();},onPowerDeviceAnchors:anchors=>powerNotices?.position(anchors),onSelect:onRackSelect,onPowerAnchor:({visible})=>{ $('rackPowerBadge').hidden=!visible;if(!visible)setPowerOpen(false);},onDeviceDragStart:origin=>editor?.beginDirectMove(origin),onDeviceDragMove:hit=>editor?.previewDirectMove(hit),onDeviceDragEnd:hit=>editor?.endDirectMove(hit),onDeviceDragCancel:()=>editor?.cancelDirectMove(),onLanding:hit=>editor?.landing(hit),onCancelPlace:()=>editor?.cancel(),onWalk:walkState,onHint:t=>$('navHint').textContent=t,onPosition:(x,z,yaw)=>{if(['museum','datacenter'].includes(scene?.currentArea?.()))museumUI?.position(x,z,yaw);campusMenu?.position(x,z,yaw)},motion:$('motion').checked});$('loadStatus').textContent='กำลังเตรียมภาพอุปกรณ์และพื้นผิว…';await scene.assetsReady(1800);setLayer();scene.quality($('qualitySelect').value);const launch=new URLSearchParams(location.search);
+async function bootScene(){flat?.close();$('fallback').hidden=false;$('fallback').classList.add('is-loading');$('loadCount').textContent='เตรียมระบบและฉาก 3D';$('viewport').setAttribute('aria-busy','true');$('openMuseum').disabled=true;$('load3d').disabled=true;$('loadStatus').textContent='กำลังโหลด AI Datacenter…';try{const {createScene}=await waitForStartup(import('./site.js'),30000,'โหลดโปรแกรม 3D');scene=await createScene($('viewport'),{onReducedGraphics:()=>qualityChanged('performance'),onCabling:()=>designer?.wire(),onDesignExport:()=>designer?.export(),onToolPick:(i,u)=>designer?.pick(i,u),onCablePick:ids=>designer?.cable(ids),onCableHover:lead=>designer?.hoverCable(lead),onToolFrame:project=>designer?.frame(project),editingHardware:()=>designer?.active(),onStartup:message=>{$('loadStatus').textContent=message;},onArea:id=>{if(id!=='datacenter')designer?.close();$('workspaceLabel').textContent=AREA_NAMES[id];campusMenu?.refresh();},onTempleModel:status=>{const label=$('templeModelStatus');label.hidden=!['loading','fallback'].includes(status);label.textContent=status==='loading'?'กำลังโหลดองค์พระรูปทรงใหม่…':'โหลดโมเดลใหม่ไม่สำเร็จ · กำลังใช้แบบสำรอง';},onTemple:near=>{$('templeAction').hidden=!near;},onBlessing:blessingState,onDeviceInspect:inspectRackDevice,onDeviceHover:anchor=>powerHover?.show(anchor),onAssets:state=>{$('loadCount').textContent=`ภาพอุปกรณ์ ${state.loaded} / ${state.total} รายการ`+(state.failed?` · โหลดไม่ได้ ${state.failed} รายการ`:'');},onMuseumReady:()=>museumUI?.applyLighting(),onDrone:droneState,onMuseumDevice:id=>museumUI?.inspect(id),onMuseumAction:action=>museumUI?.action(action),onMuseumZone:id=>museumUI?.zone(id),onMuseumNear:model=>museumUI?.near(model),onTour:value=>museumUI?.tour(value),onPerformance:showPerformance,onQuality:qualityChanged,onRotate:active=>{$('rotateOverview').textContent=active?'Ⅱ หมุน':'▶ หมุน';$('rotateOverview').setAttribute('aria-pressed',String(active));},onDeselect:()=>{editor?.cancel();editor?.select(null);powerNotices?.clear();powerPanelKey='';$('inspector').hidden=true;$('toggleInspector').setAttribute('aria-expanded','false');$('inspectCard').hidden=true;$('rackLayout').textContent='จัดวางหน้าตรง';closeRackCamera();},onPowerDeviceAnchors:anchors=>powerNotices?.position(anchors),onSelect:onRackSelect,onRackFront:i=>{showFrontRack(i);openRackLibrary()},onPowerAnchor:({visible})=>{ $('rackPowerBadge').hidden=!visible;if(!visible)setPowerOpen(false);},onDeviceDragStart:origin=>editor?.beginDirectMove(origin),onDeviceDragMove:hit=>editor?.previewDirectMove(hit),onDeviceDragEnd:hit=>editor?.endDirectMove(hit),onDeviceDragCancel:()=>editor?.cancelDirectMove(),onLanding:hit=>editor?.landing(hit),onCancelPlace:()=>editor?.cancel(),onWalk:walkState,onHint:t=>$('navHint').textContent=t,onPosition:(x,z,yaw)=>{if(['museum','datacenter'].includes(scene?.currentArea?.()))museumUI?.position(x,z,yaw);campusMenu?.position(x,z,yaw)},motion:$('motion').checked});watchContext(scene);$('loadStatus').textContent='กำลังเตรียมภาพอุปกรณ์และพื้นผิว…';await scene.assetsReady(1800);setLayer();scene.quality($('qualitySelect').value);const launch=new URLSearchParams(location.search);
   if(launch.get('room')!=='museum'){
    scene.stopPresentation();await waitForStartup(scene.visitCampus('datacenter',false));
    if(launch.get('view')==='aisle'||(!launch.has('view')&&!launch.has('room')&&!launch.has('workspace')))await goToAisle(1);
@@ -101,9 +122,10 @@ async function bootScene(){$('fallback').hidden=false;$('fallback').classList.ad
     });
    }
   }else{scene.stopPresentation();await waitForStartup(scene.visitCampus('museum',false));scene.renderReady();}
-  $('fallback').hidden=true;if(['ayothaya','dc'].includes(launch.get('debug')))window.__UTS_WORLD__=scene;}catch(e){$('fallback').hidden=false;scene?.dispose();scene=null;$('loadStatus').textContent='โหลดฉากไม่สำเร็จ: '+e.message;$('load3d').textContent='ลองโหลด 3D อีกครั้ง';console.warn('Datacenter fallback:',e.message)}finally{$('fallback').classList.remove('is-loading');$('viewport').setAttribute('aria-busy','false');$('openMuseum').disabled=false;$('load3d').disabled=false}}
+  $('fallback').hidden=true;if(['ayothaya','dc'].includes(launch.get('debug')))window.__UTS_WORLD__=scene;}catch(e){$('fallback').hidden=false;scene?.dispose();scene=null;if(e.code==='GL_UNAVAILABLE'){useElevation('เบราว์เซอร์เปิด WebGL 2 ไม่ได้');return}$('loadStatus').textContent='โหลดฉากไม่สำเร็จ: '+e.message;$('load3d').textContent='ลองโหลด 3D อีกครั้ง';console.warn('Datacenter fallback:',e.message)}finally{$('fallback').classList.remove('is-loading');$('viewport').setAttribute('aria-busy','false');$('openMuseum').disabled=!!flat?.active();$('load3d').disabled=false}}
 function qualityChanged(value){$('qualitySelect').value=value;document.body.classList.toggle('performance-mode',value==='performance'||value==='low');}
-function showPerformance(p){$('performanceHud').textContent=p.paused?'พักฉาก · '+p.paused:(p.fps?p.fps+' FPS':'Idle')+' · '+p.calls+' draw calls'+(p.quality==='performance'?' · เป้า 120':'')+(p.scale<1?' · Scale '+Math.round(p.scale*100)+'%':'');museumUI?.performance(p);}
+const rateDisplay=$('performanceHud')?.tagName==='BUTTON'?fpsDisplay($('performanceHud')):null;
+function showPerformance(p){rateDisplay?.show(p);museumUI?.performance(p);}
 qualityChanged($('qualitySelect').value);
 function droneState(state){document.body.dataset.presentation=state.presentation||'';if(state.shots)$('droneZone').innerHTML=state.shots.map((s,i)=>'<option value="'+i+'">'+(i+1)+' · '+s.title+'</option>').join('');$('dronePanel').hidden=!state.active;document.body.classList.toggle('drone-active',state.active);$('droneStart').setAttribute('aria-pressed',String(state.active));if(!state.active)return;$('droneTitle').textContent=state.title;$('droneNote').textContent=state.note;$('droneCount').textContent=(state.index+1)+' / '+state.total;$('droneZone').value=String(state.index);$('dronePause').textContent=state.paused?'▶ เล่นต่อ':'Ⅱ พัก';$('dronePause').setAttribute('aria-pressed',String(state.paused));}
 $('droneZone').innerHTML=DRONE_SHOTS.map((s,i)=>'<option value="'+i+'">'+(i+1)+' · '+s.title+'</option>').join('');
@@ -125,15 +147,43 @@ async function goToAisle(index){
  await scene.restore(pose);scene.focusWalkInput();
 }
 document.querySelectorAll('[data-aisle]').forEach(button=>button.onclick=()=>goToAisle(Number(button.dataset.aisle)));
+function syncFrontList(){
+ const list=$('dcFrontDevice'),units=(racks[Number($('dcRack').value)]?.items||[]).slice().sort((a,b)=>b.u-a.u);
+ list.replaceChildren(...units.map(i=>new Option('U'+i.u+' · '+i.name,i.id)));
+ $('focusFront').disabled=list.disabled=!units.length;
+}
+function zoomStraight(aim,centerOnly=false){
+ if(!scene||scene.currentArea()!=='datacenter')return;
+ const ok=aim?scene.frontDevice(undefined,undefined,centerOnly):scene.frontDevice(Number($('dcRack').value),$('dcFrontDevice').value);
+ if(!ok){
+  syncRackPicker();$('rackCameraMenu').hidden=false;$('rackCameraToggle').setAttribute('aria-expanded','true');
+  $('dcFrontDevice').focus();return;
+ }
+ showFrontRack(scene.snapshot().interior.selected);
+}
+function showFrontRack(index){
+ designer?.close();closeRackCamera();setWalkMenu(false);
+ editor?.select(null);
+ if(index!==selected)showRack(index,false);
+ $('deviceLibrary').hidden=$('inspector').hidden=true;
+ $('toggleLibrary').setAttribute('aria-expanded','false');$('toggleInspector').setAttribute('aria-expanded','false');
+ scene.focusWalkInput();
+}
+$('focusFront').onclick=()=>zoomStraight(false);
+$('aimFront').onclick=$('walkFront').onclick=()=>zoomStraight(true,true);
+document.addEventListener('keydown',e=>{
+ if(e.code!=='KeyF'||e.defaultPrevented||e.isComposing||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]')||scene?.currentArea()!=='datacenter')return;
+ e.preventDefault();zoomStraight(true);
+});
 function syncRackPicker(){
  const picker=$('dcRack');
  picker.replaceChildren(...racks.map((r,i)=>new Option(r.id+' · '+r.name,String(i))));
- picker.disabled=!racks.length;picker.value=String(selected);
+ picker.disabled=!racks.length;picker.value=String(selected);syncFrontList();
 }
 $('dcRack').onchange=()=>{
- const i=Number($('dcRack').value);
+ syncFrontList();const i=Number($('dcRack').value);
  if(!racks[i])return;
- showRack(i,false);scene?.select(i);
+ showRack(i,false);scene?.select(i);if(!designer?.active())openRackLibrary(true);
 };
 $('rackCameraToggle').onclick=()=>{const open=$('rackCameraMenu').hidden;if(open)syncRackPicker();campusMenu?.close();$('rackCameraMenu').hidden=!open;$('rackCameraToggle').setAttribute('aria-expanded',String(open));scene?.pauseWalkInput();};
 $('exitRackView').onclick=()=>{scene?.exitRackView();closeRackCamera();};
@@ -161,7 +211,7 @@ function stopPresentation(){scene?.interruptPresentation();}
 window.addEventListener('pagehide',()=>{fullscreenMode.dispose();campusMenu?.dispose();powerHover?.dispose();walkJoystick?.dispose();powerNotices?.dispose();panelResizers.forEach(r=>r.dispose());scene?.dispose();museumUI?.dispose()});window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 
-async function rebuild(){if(loading)await loading;updateMap();if(scene?.syncRacks())return;const pose=scene?.snapshot();scene?.dispose();scene=null;await start();await scene?.restore(pose);}
+async function rebuild(){if(loading)await loading;updateMap();if(flat?.active()||scene?.syncRacks())return;const pose=scene?.snapshot();scene?.dispose();scene=null;await start();await scene?.restore(pose);}
 $('qualitySelect').onchange=()=>{qualityChanged($('qualitySelect').value);scene?.quality($('qualitySelect').value)};$('rackLayout').onclick=()=>{const active=scene?.layout();$('rackLayout').textContent=active?'กลับมุมมองเดิม':'จัดวางหน้าตรง';if(active)openRackLibrary();else closeRackCamera();};
 editor=setupEditor({ready:()=>loading,getScene:()=>scene,rebuild,showRack,getSelected:()=>selected,stopPresentation,previewPower});
 designer=mountDesignTools({

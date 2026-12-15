@@ -1,13 +1,14 @@
+import {wireRoutes} from './bayface-routing.js';
 import {importRackIntoStudio} from './rack-import.js';
 window.NOAH_BAYFACE_REPORT={powerSlides:async(pptx,project,options)=>{const [{appendPowerSlides},{default:models}]=await Promise.all([import('./ppt-power-report.js'),import('./devices.json',{with:{type:'json'}})]);return appendPowerSlides(pptx,project,models,options);},export:async project=>(await import('./bayface-report.js')).exportBayfaceReport(project)};
 import {openDeviceViewer} from './viewer-ui.js';
 import {cards,frames,slotPosition,plateFile,checkBoards} from './pe-boards.js';
 
 // Match the normalized faceplate footprints used by the 3D card picker.
-function pePlates(item,box){
+function pePlates(item,box,sources){
  if(!item?.boards||!Object.hasOwn(frames,item.modelId))return '';
  const id=item.modelId;
- try{checkBoards(id,item.boards,true)}catch{return ''}
+ try{checkBoards(id,item.boards,true,item.x4)}catch{return ''}
  const [x0,y0,W,H]=box;
  const pad=Math.min(W*.002,H*.009);
  const plate=(x,y,w,h,c)=>'<rect x="'+(x0+x*W-w/2)+'" y="'+(y0+y*H-h/2)+'" width="'+w+'" height="'+h+'" rx="'+pad+'" fill="'+c+'"/>';
@@ -16,7 +17,7 @@ function pePlates(item,box){
   const width=w*W-2*pad,height=h*H-2*pad,card=cards[sku];
   let shape=plate(x,y,width,height,'#182634');
   if(!card)return shape;
-  shape+='<image href="'+plateFile(sku)+'" x="'+(x0+x*W-width/2)+'" y="'+(y0+y*H-height/2)+'" width="'+width+'" height="'+height+'" preserveAspectRatio="none"/>';
+  shape+='<image href="'+(sources?.get(plateFile(sku))||plateFile(sku))+'" x="'+(x0+x*W-width/2)+'" y="'+(y0+y*H-height/2)+'" width="'+width+'" height="'+height+'" preserveAspectRatio="none"/>';
   return '<g data-board-slot="'+(n+1)+'"><title>'+sku+'</title>'+shape+'</g>';
  }).join('')+'</g>';
 }
@@ -39,7 +40,15 @@ function openSimulator(){
  }
  window.addEventListener('message',receive);close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{closed=true;window.removeEventListener('message',receive);frame.src='about:blank';dialog.remove()},{once:true});dialog.showModal();
 }
-window.NOAH_DEVICE_VIEWER={open:openDeviceViewer,openSimulator,pePlates};
+window.NOAH_DEVICE_VIEWER={open:openDeviceViewer,openSimulator,pePlates,
+ async sheet(id,format){
+  const project=A.getProject().bayface;
+  const [{fromBayface},{exportSheet}]=await Promise.all([import('./rack-placement.js'),import('./rack-sheet.js')]);
+  return exportSheet(fromBayface(project),project.racks.findIndex(r=>r.id===id),format);
+ },
+ wireRoutes,plateFile:sku=>Object.hasOwn(cards,sku)?plateFile(sku):null,modular:id=>Object.hasOwn(frames,id),
+ editRackCards:async (id,pick)=>{try{(await import('./bayface-cards.js')).editRackCards(id,pick)}catch(e){A.toast(e.message)}}
+};
 if(A){
  const button=document.createElement('button');button.id='bayfaceSimulator';button.type='button';button.textContent='◈ เปิดใน Simulator';document.getElementById('addRackBtn')?.insertAdjacentElement('afterend',button);button.onclick=openSimulator;
  const bc=document.getElementById('bayfaceCanvas');let moved=false,origin=null;bc?.addEventListener('pointerdown',e=>{moved=false;origin={x:e.clientX,y:e.clientY}},true);bc?.addEventListener('pointermove',e=>{if(origin&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>4)moved=true},true);bc?.addEventListener('pointerup',()=>{origin=null},true);

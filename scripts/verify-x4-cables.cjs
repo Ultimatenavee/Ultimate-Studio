@@ -45,7 +45,7 @@ const lead=n=>({id:'f'+n,medium:'os2',label:'CORE-0'+n,speed:100000,path:'left',
    assert.match(await p.innerText('#dcToolStatus'),/CR8D00EENBC1/);
    await p.click('[data-action=emptyX4]');await p.waitForSelector('[data-action=emptyX4]',{state:'detached'});
    await select(ver,v0);
-   assert(await p.isDisabled(card(lpu)));assert(!await p.isDisabled(card(mpu)));
+   assert.equal(await p.locator(card(lpu)).count(),0);assert(!await p.isDisabled(card(mpu)));
    assert.match(await p.innerText(panel+'[data-x4-summary]'),/V800R012C10SPC300/);
    await shot('blocked');
    await p.click(card(mpu));await p.click(slot(4));await p.waitForSelector(slot(4)+'.installed');
@@ -65,17 +65,28 @@ const lead=n=>({id:'f'+n,medium:'os2',label:'CORE-0'+n,speed:100000,path:'left',
    await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).racks[0].items[0].x4.sfu==='03059130',key);
    await p.click('#patchClose');console.log('X4 panel, disabled options, wrong release, slots, alternate form passed');
   }
+  if(!touch&&!process.argv.includes('--cable')){
+   r.items[0].boards=['X4-03050DCJ','X4-03050LLA','X4-03050DMJ','X4-03050KPH','',''];
+   r.items[0].x4={sfu:'03050BBK',version:'V800R026C00SPC500'};
+   await p.evaluate(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),{key,data});
+   await p.reload({waitUntil:'domcontentloaded'});await ready();
+   await pose(-4,1.49,-4.43,30,false);
+   await p.mouse.move(124,520);
+   await p.waitForTimeout(1300);
+   await shot('mixed');
+   assert.deepEqual((await state())[0].boards,r.items[0].boards);
+  }
   for(const x of r.items){x.x4={sfu:'03059130',version:v1};x.boards=[lpu,'','','',mpu,mpu]}
   r.items[0].patchLeads=[lead(1),lead(2)];
   await p.evaluate(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),{key,data});
   await p.reload({waitUntil:'domcontentloaded'});await ready();
   const aim=async()=>{
-   await pose(touch?-4.318:-4,1.1,-4.27,44);
+   await pose(touch?-4.332:-4,1.1,-4.27,44);
    return p.evaluate(()=>{
     const w=window.__UTS_WORLD__,s=w.snapshot().interior,b=document.querySelector('#viewport').getBoundingClientRect();
     const [x,y,z]=s.position;
-    const scale=(b.height/2)/Math.tan(s.fov*Math.PI/360)/(z-(-6+.713));
-    return [b.left+b.width/2+(-4-.318-x)*scale,b.top+b.height/2+(y-1.10)*scale];
+    const scale=(b.height/2)/Math.tan(s.fov*Math.PI/360)/(z-(-6+.454));
+    return [b.left+b.width/2+(-4-.332-x)*scale,b.top+b.height/2+(y-1.10)*scale];
    });
   };
   const pt=await aim();console.log('cable point',pt);

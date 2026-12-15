@@ -10,3 +10,15 @@ dialog.dv-dialog{font-family:Inter,"Noto Sans Thai",Tahoma,Arial,sans-serif}.dv-
 .dv-power-current{display:grid;gap:6px;margin:18px 0;padding:15px;border:1px solid #bad7df;border-radius:12px;background:#e8f5f8;color:#163e50}.dv-power-current strong{font-size:26px;font-weight:800;color:#103447}.dv-power-current small,.dv-power-current span{font-size:13px;font-weight:650}.dv-power-current p{font-size:12px;line-height:1.5;margin:0;color:#36586a}
 
 .dv-library-card img{display:block;width:100%;height:80px;object-fit:contain;box-sizing:border-box;background:radial-gradient(ellipse at 50% 110%,#6b8694,#182f40 89%);border-radius:7px;margin:0 auto 8px;padding:7px}
+
+/* A compact, keyboard-accessible meter shared by both rooms and close-up views. */
+button.uts-rate{display:inline-flex;align-items:center;justify-content:center;gap:7px;position:absolute;right:14px;bottom:105px;z-index:9;min-width:73px;min-height:32px;padding:5px 10px;border:1px solid #ccecf038;border-radius:9px;background:#0a2133ed;color:#eefbff;font:650 12px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 2px 7px #061a2826;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+button.uts-rate::before{content:'';width:6px;height:6px;border-radius:50%;background:#6ce6ca}
+button.uts-rate[aria-pressed=false]{min-width:44px;color:#c2d4dc}
+button.uts-rate[aria-pressed=false]::before{display:none}
+button.uts-rate:focus-visible{outline:3px solid #71cdfa;outline-offset:2px}
+.walking #performanceHud{right:12px;bottom:clamp(125px,19%,170px)}
+.dv-canvas button.viewer-rate{top:12px;right:12px;bottom:auto;z-index:3}
+.stage .museum-performance{display:none!important}
+@media(max-height:540px){.walking #performanceHud{top:8px;left:8px;bottom:auto;right:auto}}
+@media(max-width:600px){button.uts-rate{font-size:11px;min-height:34px;right:9px}.dv-canvas button.viewer-rate{right:8px;top:8px}}

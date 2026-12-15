@@ -5,7 +5,7 @@ import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 // Device dimensions are separate from the engineering catalog. Unknown surfaces remain blank.
 export function dimensions(model){if(model.category==='optic')return opticalDimensions(model);const d=model.physical?.dimensionsMm;return {width:(d?.width||440)/1000,height:(d?.height||model.rackProfile?.heightMm||model.u*44.45)/1000,depth:(d?.depth||450)/1000,verified:!!(d?.width&&d?.depth&&d?.height)}}
-export function createDeviceModel(model,{invalidate=()=>{},detail=true,boards=null,textureCache=null,preserveFaceColors=false,loadingManager=undefined}={}){
+export function createDeviceModel(model,{invalidate=()=>{},detail=true,boards=null,x4,dwdm,textureCache=null,preserveFaceColors=false,loadingManager=undefined}={}){
  if(model.category==='optic')return createOpticalModel(model,{detail});
  const refiners=[];const pending=[];const group=new T.Group(),textures=new Set(),geometries=new Set(),materials=new Set();let disposed=false;
  const dim=dimensions(model),{width:w,height:h,depth:d}=dim;
@@ -19,10 +19,24 @@ export function createDeviceModel(model,{invalidate=()=>{},detail=true,boards=nu
  const loader=new T.TextureLoader(loadingManager);
  for(const [side,info]of Object.entries(model.images||{})){
   if(!['front','rear'].includes(side)||!info.src)continue;
+  // Never project the old perspective illustration (including its lid) on the front plane.
+  if(model.id==='huawei-ne8000-f1a'&&side==='front')continue;
   const cacheKey=info.src+JSON.stringify(info.frame||[]);let tex=textureCache?.get(cacheKey);if(!tex){let resolve;pending.push(new Promise(r=>resolve=r));tex=loader.load(info.src,loaded=>{packDeviceTexture(loaded,info);resolve(true);if(disposed&&!textureCache){tex.dispose();return}invalidate()},undefined,()=>{resolve(false);invalidate()});if(textureCache)textureCache.set(cacheKey,tex);else textures.add(tex);}tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
   if(!tex.userData.framePacked&&info.width&&info.height&&info.frame){const [x,y,fw,fh]=info.frame;tex.repeat.set(fw/info.width,fh/info.height);tex.offset.set(x/info.width,1-(y+fh)/info.height)}
   const material=preserveFaceColors?new T.MeshBasicMaterial({map:tex,toneMapped:false}):new T.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:.00015,roughness:.6,metalness:.12});material.userData.referenceColors=preserveFaceColors;
   // Keep the printed scale and dark connector wells legible under the hall's bright IBL.
+  if(preserveFaceColors){
+   // Soft lip shadow follows UV edges on every front and rear panel.
+   material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+     #include <map_fragment>
+     vec2 inset=min(vMapUv,1.-vMapUv);
+     float relief=min(inset.x*5.,inset.y);
+     diffuseColor.rgb*=.70+.30*smoothstep(.0,.039,relief);
+     diffuseColor.rgb+=vec3(.07,.078,.09)*exp(-abs(inset.y-.017)*280.);
+    `);
+   };
+  }
   if(!preserveFaceColors){
    material.metalness=.22;material.roughness=.49;material.envMapIntensity=.35;material.toneMapped=false;
    material.onBeforeCompile=shader=>{
@@ -58,16 +72,17 @@ export function createDeviceModel(model,{invalidate=()=>{},detail=true,boards=nu
   return tex;
  }
  let hardware;
+ const hasPlan=!!boards||!!dwdm&&model.id.startsWith('huawei-osn9800-m');
  function setClose(visible){
   if(!detail&&!hasAssembly(model.id))return;
-  if(boards)visible=true;
+  if(hasPlan||model.id==='huawei-ne8000-f1a')visible=true;
   if(visible&&!hardware&&!disposed){
-   hardware=buildHardware(model.id,dim,detail,boards,panelMap);
+   hardware=buildHardware(model.id,dim,detail,boards,panelMap,x4,dwdm,!dwdm);
    group.add(hardware.root);
   }
   if(hardware)hardware.root.visible=visible;
  }
- if(detail||boards)setClose(true);
+ if(detail||hasPlan||(model.images?.front&&model.id==='huawei-ne8000-f1a'))setClose(true);
  group.userData.dimensions=dim;
  return {group,dimensions:dim,setClose,sockets(){const was=!!hardware?.root.visible;setClose(true);setClose(was);return hardware?.sockets||[]},refine:()=>{let done=true;for(const fn of refiners)if(fn()===false)done=false;return done;},ready:Promise.all(pending).then(v=>v.every(Boolean)),dispose(){if(disposed)return;disposed=true;hardware?.dispose();textures.forEach(t=>t.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose())}};
 }
