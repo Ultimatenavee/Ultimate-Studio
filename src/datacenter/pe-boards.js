@@ -10,6 +10,9 @@ import {picRows,picIssue,mGuide} from './m-series.js';
 const layout='https://portal.dataprev.gov.br/sites/default/files/consultas_publicas/ata_consulta_publica_roteadores_concentracao_mpls.pdf';
 const pic=['CR5D00LAXF91','CR5D00E4XM25','CR5D0E5XMF94','CR5D0E5XMF94-40','CR5D0E5XMF94-50'];
 export const cards={
+ LPU:{placeholder:true,label:'LPU · ยังไม่ทราบรุ่น',inventory:true},
+ 'MPU-MASTER':{placeholder:true,label:'MPU · Master',inventory:true},
+ 'MPU-SLAVE':{placeholder:true,label:'MPU · Slave',inventory:true},
  CR8DIPU480C1:{label:'IPU-480 · Integrated processing',url:mGuide+27},
  CR8DIPU1T2C1:{label:'IPU-1T2 · Integrated processing',url:mGuide+21},
  CR8DIPU1T2C3:{label:'IPU-1T2 · Integrated processing',url:mGuide+15},
@@ -63,7 +66,10 @@ for(const [id,family,key] of [
 }
 export const slotCount=f=>f.count+(f.control?2:0);
 export function checkBoards(model,boards,readLegacy=false,x4){
- if(model===X4.model)X4.validate(boards,x4===undefined?X4.reference:x4);
+ if(model===X4.model){
+  X4.validate(boards,x4===undefined?X4.reference:x4);
+  if(X4.isObserved(x4))return;
+ }
  else if(x4!==undefined)throw Error('กำหนดชุด SFU นี้ได้เฉพาะ X4 '+X4.part);
  if(boards==null)return;
  const f=frames[model];
@@ -129,6 +135,7 @@ export function socketPosition(model,index,k,count,sku){
 }
 export const legacyBoard=(id,sku)=>id==='huawei-ne8000-m14'&&sku==='CR8DIPU480C1';
 export function plateFile(sku){
+ if(cards[sku]?.inventory)return 'assets/datacenter/pe/'+sku+'.svg';
  if(sku===X4.lpu)return 'assets/datacenter/pe/x4-20x100.svg';
  if(sku?.startsWith('X4-')&&cards[sku]?.layout)return 'assets/datacenter/pe/x4-'+cards[sku].layout+'.svg';
  if(cards[sku]?.nokia)return 'assets/datacenter/pe/'+sku+'.svg';

@@ -153,7 +153,21 @@
   if(version<minimum)return name+' ต้องใช้ '+versions[minimum]+' ขึ้นไป ขณะนี้เลือก '+config.version;
   return '';
  }
+ // An anonymised display device snapshot. Slot occupancy conveys no SKU,
+ // uniformity of fabric boards, software release, or port entitlement.
+ const observed=Object.freeze({inventory:'display-device-v1'});
+ const installed=Object.freeze(['LPU','LPU','LPU','','MPU-MASTER','MPU-SLAVE']);
+ const isObserved=config=>config?.inventory===observed.inventory;
+ function snapshot(){
+  return {x4:{...observed},boards:installed.slice()};
+ }
  function planIssue(boards,config){
+  if(isObserved(config)){
+   if(Object.keys(config).length!==1||!Array.isArray(boards)||boards.length!==6||
+      installed.some((slot,i)=>boards[i]!==slot))
+    return 'ผังตัวอย่าง X4 ต้องตรงกับรายการที่บันทึกไว้ · เลือกโหมดวางแผนเพื่อระบุ BOM';
+   return '';
+  }
   // The original Interface List represents four 20-port LPUs with an MPU.
   const slots=boards==null?[lpu,lpu,lpu,lpu,mpu,mpu]:boards;
   if(!Array.isArray(slots)||slots.length!==6)return 'X4 ต้องมี LPU 1–4 และ MPU 5–6';
@@ -170,7 +184,7 @@
  }
  function validate(boards,config){
   const problem=planIssue(boards,config);if(problem)throw Error(problem);
-  return {sfu:config.sfu,version:config.version};
+  return isObserved(config)?{...observed}:{sfu:config.sfu,version:config.version};
  }
- globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate});
+ globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved});
 })();

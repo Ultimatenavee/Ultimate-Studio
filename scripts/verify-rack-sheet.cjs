@@ -1,0 +1,67 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+const dir='artifacts/rack-sheet/';
+fs.mkdirSync(dir,{recursive:true});
+require('../web/x4-hardware.js');
+const hw=globalThis.UTS_X4;
+const item=(id,model,u,size)=>({id,model,name:'ตัวอย่าง '+id,u,size,serialNumber:'DEMO-'+id});
+const snap={...item('X4',hw.model,29,10),...hw.snapshot()};
+const rack=(id,x,items)=>({id,x,z:-6,zone:'network',rotation:0,room:'ห้องอุปกรณ์',name:'Rack '+id,units:42,items});
+const m='huawei-ne8000-';
+const r=rack('R01',-4,[snap,item('M8',m+'m8',24,3),item('M14',m+'m14',17,5),item('IXR','nokia-7250-ixr-6',8,7),item('R6D','nokia-7250-ixr-r6d',1,4)]);
+const demo={format:'ultimate-datacenter',version:1,info:{name:'X4 Sample',site:'Demo',code:'DEMO',building:'',floor:'',room:'ห้องอุปกรณ์',owner:'',notes:''},racks:[rack('R01',-4,[{...snap,serialNumber:'',name:'NetEngine 8000 X4'}])]};
+fs.writeFileSync(dir+'X4.uts-dc.json',JSON.stringify(demo,null,2));
+const s=rack('R02',-2.4,[item('SR','nokia-7750-sr-7s',1,16),item('A',m+'f1a',31,1),item('B',m+'f1a',21,1)]);
+s.items[1].patchLeads=Array.from({length:24},(_,i)=>({id:'C'+i,label:'LINK-'+(i+1),speed:10000,medium:'os2',path:i<12?'left':'right',slack:.5,color:['#f2a71b','#45c4ff','#33b89e'][i%3],a:{device:'A',port:'GigabitEthernet0/1/'+i},b:{device:'B',port:'GigabitEthernet0/1/'+i}}));
+const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes('--touch');
+(async()=>{
+ const b=await chromium.launch({channel:'msedge'}),p=await b.newPage(touch?{viewport:tablet?{width:820,height:1180}:{width:393,height:852},hasTouch:true,isMobile:true}:{viewport:{width:1440,height:960}}),errors=[];
+ const shot=name=>p.screenshot({path:dir+(tablet?'ipad-':touch?'mobile-':'')+name+'.jpg',quality:93});
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,160))});
+ p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url().slice(-105))});
+ p.setDefaultTimeout(15000);
+ const get=async(sel,name)=>{
+  const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.click(sel)]);
+  await dl.saveAs(dir+name);assert(fs.statSync(dir+name).size>2000);
+  console.log('PASS download',dl.suggestedFilename());
+ };
+ try{
+  await p.goto(process.env.UTS_TEST_URL||'http://127.0.0.1:8080/',{timeout:60000,waitUntil:'domcontentloaded'});
+  await p.waitForSelector('#siteProject[open]',{timeout:50000});
+  await p.setInputFiles('#siteFile',{name:'example.uts-dc.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...demo,racks:[r,s]}))});
+  await p.waitForSelector('#siteProject',{state:'hidden'}).catch(async e=>{throw Error((await p.innerText('#siteError'))||e.message)});
+  await p.click('#designExport',{timeout:45000});
+  await get('#dcExportSheet [data-rack-sheet=pdf]','sample.pdf');
+  await get('#dcExportSheet [data-rack-sheet=png]','sample.png');
+  await p.selectOption('#dcExportScope','all');
+  await p.click('#dcExportConfirm');await p.waitForURL('**/studio.html',{timeout:50000});
+  await p.waitForFunction(()=>window.NOAH_APP?.getProject().bayface?.items.length===8,null,{timeout:45000});
+  await p.waitForSelector('[data-wiring-path]',{state:'attached'});
+  const state=()=>p.evaluate(()=>window.NOAH_APP.getProject().bayface);
+  const old=await state();
+  const paths=await p.locator('[data-wiring-path] path.wire-core').evaluateAll(els=>els.map(e=>e.getAttribute('d')));
+  assert.equal(new Set(paths).size,24);assert(paths.every(d=>d.includes(' Q ')));
+  await p.click('#bayfaceFitAll');await shot('routes');
+  for(const [id,sku] of [['M8','CR5D00LAXF91'],['M14','CR5D00E4XM25'],['X4',hw.lpu],['IXR','IMM36'],['R6D','MDA5'],['SR','XMA18']]){
+   const index=old.items.find(i=>i.label.endsWith(' '+id)).id;
+   if(await p.isVisible('#responsivePanelClose'))await p.click('#responsivePanelClose');
+   await p.locator('[data-bayface-item="'+index+'"]').click();
+   if(!await p.isVisible('[data-bay-plug]'))await p.click(touch?'#compactInspector':'#bayfaceInspectorToggle');
+   await p.click('[data-bay-plug]');
+   const card=p.locator('[data-plug-card="'+sku+'"]');
+   await card.waitFor();
+   const slot=p.locator('[data-plug-slot="1"]');
+   if(!touch&&id==='M8')await card.dragTo(slot);
+   else{if(touch)await card.tap();else await card.click();if(id==='M14'){await p.waitForTimeout(320);await shot('cards')}if(touch)await slot.tap();else await slot.click()}
+   assert.equal(await p.inputValue('[data-slot="1"]'),sku);
+   await p.click('[data-save]');
+   await p.waitForFunction(([index,sku])=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===index)?.boards?.[0]===sku,[index,sku]);
+   await p.click('#patchClose');await p.waitForSelector('#patchStudio',{state:'detached'});
+   console.log('PASS plug',id,sku);
+  }
+  await get('[data-report=pdf]','bayface.pdf');
+  await get('[data-report=png]','bayface.zip');
+  assert.equal((await state()).items.flatMap(i=>i.patchLeads||[]).length,24);
+  assert.deepEqual(errors,[]);
+ }catch(e){await shot('error');console.log((await p.locator('#patchStudio output, #dcExportSheet output, #siteError').allTextContents()).join(' ').slice(-230));throw e}
+ finally{await b.close()}
+})().catch(e=>{console.error(e.stack.slice(0,660));process.exitCode=1});

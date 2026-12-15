@@ -78,6 +78,21 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
   $(id)?.addEventListener('click',()=>{if(active())close()},true);
  }
  $('rackExportToBayface').onclick=()=>exportDesign();
+ async function downloadSheet(index,format,output,root){
+  const buttons=root.querySelectorAll('[data-rack-sheet]');
+  buttons.forEach(b=>b.disabled=true);
+  output.textContent='กำลังสร้างรายงาน…';
+  try{
+   const {exportSheet}=await import('./rack-sheet.js');
+   const pages=await exportSheet(racks,index,format);
+   output.textContent='ส่งออก '+pages+' หน้าแล้ว'+(format==='png'&&pages>1?' · รวม PNG เป็น ZIP':'');
+  }catch(e){output.textContent=e.message}
+  finally{buttons.forEach(b=>b.disabled=false)}
+ }
+ const sheetButtons=(root,index,output)=>root.querySelectorAll('[data-rack-sheet]').forEach(b=>{
+  b.onclick=()=>downloadSheet(index(),b.dataset.rackSheet,output,root);
+ });
+ sheetButtons($('rackFiles'),selected,$('editStatus'));
  const lookup=()=>inventory(racks,devices);
  async function apply(mutate,message){
   if(saving)return false;
@@ -135,6 +150,17 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
  function pePanel(u){
   const {item,model}=u,f=frames[item.model],installed=item.boards||Array(slotCount(f)).fill('');
   $('dcToolTitle').textContent=model.name;
+  if(X4.isObserved(item.x4)){
+   body.innerHTML=`<div class="dc-line"><b>${esc(title(u))}</b><button data-action="inspect">360°</button></div>
+    ${x4Panel(item)}
+    <div class="dc-chassis" data-model="${item.model}">${installed.map((sku,i)=>{
+     const p=slotPosition(item.model,i);
+     return '<span class="dc-slot installed" style="left:'+((p.x-p.w/2)*100)+'%;top:'+((p.y-p.h/2)*100)+'%;width:'+p.w*100+'%;height:'+p.h*100+'%"><b>'+(i+1)+'</b>'+(sku?preview(sku):'—')+'</span>';
+    }).join('')}</div>
+    <button data-action="planX4">เลือก BOM เพื่อวางแผน</button>
+    <small>เปิดแบบฟอร์มเลือกการ์ดและ SFU · ผังตัวอย่างจะคงอยู่จนกว่าจะบันทึก</small>`;
+   return;
+  }
   const slot=(sku,i)=>{
    const pos=slotPosition(item.model,i),rp=i>=f.count;
    return `<button data-pe-slot="${i}" class="dc-slot ${rp?'rp':''}" style="left:${(pos.x-pos.w/2)*100}%;top:${(pos.y-pos.h/2)*100}%;width:${pos.w*100}%;height:${pos.h*100}%" title="${slotName(f,i)} · ${sku?cards[sku].label:'ว่าง'}" aria-label="${slotName(f,i)} ${sku?role(sku):'ว่าง'}" draggable="${!!sku}"><b>${i+1}</b>${sku?preview(sku):rp?f.control:''}</button>`;
@@ -142,6 +168,7 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
   const asset=sku=>`<button class="dc-board" data-pe-card="${sku}" draggable="true" aria-pressed="false">${preview(sku)}<span><strong>${cards[sku].label}</strong><small>${displayCode(sku)} · ${bom[role(sku)]||f.family} ${picNote(item.model,sku)}${esc(cards[sku].note||'')}</small></span><b>+</b></button>`;
   body.innerHTML=`<div class="dc-line"><span>${esc(title(u))}</span><button data-action="inspect">360°</button></div>
    <div class="dc-line"><b>${u.ports.length} พอร์ต</b><span>${item.boards?installed.filter(Boolean).length+' การ์ด':'Interface List เดิม'}</span><button data-action="wire">ต่อสาย</button></div>
+   ${item.model===X4.model?'<button data-action="sampleX4">ใช้ผังตัวอย่าง X4 · LPU 1–3</button>':''}
    ${x4Panel(item,true)}
    ${f.cells?'<small>'+esc(nokiaNotice(item.model,installed))+'</small>':''}
    ${item.model===X4.model?'<label>ค้นหา 104 BOM · รุ่นหรือรหัสการ์ด<input type="search" id="boardQuery" placeholder="CR8D… / 0305…"></label><small>ตรวจการจับคู่สล็อตเท่านั้น · แผงแม่ต้องตรวจบอร์ดลูกเพิ่ม · ช่องที่รอยืนยันไม่มีพอร์ตจำลอง</small>':''}
@@ -313,6 +340,8 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
    <label>ตู้หลัก<select id="dcExportRack">${rackOptions(selected())}</select></label>
    ${editor.embedded?'':`<label>ขอบเขต<select id="dcExportScope"><option value="connected">ตู้หลักและทุกตู้ที่เชื่อมด้วยสาย</option><option value="populated">ทุกตู้ที่ติดตั้งอุปกรณ์แล้ว</option><option value="all">ทุกตู้ รวมตู้ว่าง</option></select></label>`}
    <label style="display:flex;gap:8px;align-items:center"><input id="dcShowWiring" type="checkbox" checked style="width:18px;height:18px;min-height:0">แสดงสายและป้ายกำกับใน Bayface</label>
+   <div class="rack-files"><button data-rack-sheet="png">ภาพ PNG</button><button data-rack-sheet="pdf">รายงาน PDF</button></div>
+   <small>ส่งออกตู้หลักพร้อมรายละเอียด · ภาพหลายหน้ารวมเป็น ZIP</small>
    <div id="dcTransferSummary"></div><p>${editor.embedded?'กลับไปแก้ไขตู้เดิมใน Project ที่เชื่อมอยู่':'เปิดแบบในโปรเจกต์ Studio ใหม่และบันทึกในเครื่อง · สูงสุด 24 ตู้'}</p>
    <button class="dc-primary" id="dcExportConfirm">${editor.embedded?'กลับไปยัง Bayface':'ส่งไป Bayface'} ↗</button><output role="alert"></output>`;
   stage.append(modal);
@@ -326,11 +355,13 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
   modal.onchange=summary;modal.querySelector('[data-cancel]').onclick=()=>modal.close();
   modal.onclose=()=>{modal.remove();getScene()?.focusWalkInput()};
   $('dcExportConfirm').onclick=()=>{if(!editor.exportRack(scope(),+$('dcExportRack').value,$('dcShowWiring').checked))modal.querySelector('output').textContent=$('editStatus').textContent};
+  sheetButtons(modal,()=>+$('dcExportRack').value,modal.querySelector('output'));
   summary();modal.showModal();
  }
 
  function frame(project){
   if(!mode||!project||!map)return;
+  if(mode==='pe'&&X4.isObserved(map.get(unitID)?.item.x4))return;
   const ids=mode==='pe'?[unitID]:[wire.a?.device,wire.b?.device,unitID].filter(Boolean);
   const results=ids.map(id=>{
    const u=map.get(id);return u&&project(u.ri,id);
@@ -454,6 +485,17 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
   const u=map.get(unitID);
   switch(d.action){
    case 'inspect':inspect(u.ri,u.item.u);break;
+   case 'planX4':{
+    const id=unitID;
+    close();
+    const {openPatchStudio}=await import('./patch-ui.js');
+    openPatchStudio({scene:getScene(),editor,selected:selected(),initialTab:'boards',initialDevice:id});
+    break;
+   }
+   case 'sampleX4':{
+    const plan=X4.snapshot();
+    change(plan.boards,'ใช้ผังตัวอย่าง X4 แล้ว',plan.x4);break;
+   }
    case 'emptyX4':change(Array(6).fill(''),'เริ่มผัง X4 ที่มีสล็อตว่างแล้ว');break;
    case 'preset':change(null,'กลับมาใช้ Interface List เดิม');break;
    case 'remove':remove(picked);break;
