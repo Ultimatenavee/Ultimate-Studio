@@ -5,6 +5,17 @@ for(const name of ['catalog','bayface-accessories','pe-interfaces'])vm.runInNewC
 let audit={};try{audit=JSON.parse(await fs.readFile('research/datacenter-physical-audit.json','utf8'))}catch(e){if(e.code!=='ENOENT')throw e;}
 const devices=context.window.NOAH_CATALOG.filter(d=>!d.generic).map(d=>({id:d.id,name:d.name,brand:d.brand,category:d.category,u:d.rackProfile?.occupiedU||1,images:d.physicalImages||{},rackProfile:d.rackProfile,source:d.rackProfile?.sourceUrl,sources:d.sources||[],ports:d.ports||[],interfacePreset:context.window.NOAH_PE_INTERFACES?.profiles[d.id]||null,powerModes:d.powerModes||[],powerSlots:d.powerSlots,summary:d.confirmedSummary||d.summary,specs:d.verifiedSpecs||{},originalSpecs:d.originalSpecs||{},physical:audit[d.id]||{status:'incomplete',note:'ยังไม่มีข้อมูลสามมิติครบทุกด้าน'},accessory:false}));
 for(const d of context.window.NOAH_BAYFACE_ACCESSORIES)devices.push({id:d.id,name:d.name,brand:d.brand,category:d.kind,u:d.units,images:d.displayImage?{front:{src:d.displayImage,...d.displayDimensions,frame:d.displayFrame,status:'illustration'}}:{},source:d.sourceUrl,summary:d.useCase,specs:{Connector:d.connector,Input:d.input,Output:d.output},ports:[],physical:audit[d.id]||{status:'incomplete',note:'ภาพประกอบอุปกรณ์เสริม ยังไม่สอบเทียบสามมิติ'},accessory:true,kind:d.kind});
+// Share the DWDM accessory identity and original source with Bayface.
+for(const a of context.window.NOAH_DWDM_CHASSIS){
+ const [height,width,depth]=a.configuration.split(' mm')[0].split(' × ').map(Number);
+ const note='ด้านหน้าอ้างอิงภาพชุดอุปกรณ์เดิมของ Bayface ด้านหลังเป็นภาพประกอบ เลือกการ์ด DWDM ใน Bayface';
+ const src=a.displayImage,sources=[a.sourceUrl,a.slotSource];
+ const rear={src:'assets/datacenter/'+a.id+'-rear.svg',width:884,height:Math.round(2*height),frame:[0,0,884,Math.round(2*height)],status:'illustration'};
+ devices.push({id:a.id,name:a.name,brand:a.brand,category:a.kind,u:a.units,accessory:true,kind:a.kind,ports:[],
+  images:{front:{src,...a.displayDimensions,frame:a.displayFrame,status:'reference',source:a.slotSource},rear},
+  source:a.sourceUrl,summary:a.useCase,specs:{Type:a.role,Dimensions:a.configuration},physical:{status:'partial',checkedAt:'2026-12-15',dimensionsMm:{height,width,depth},sources,geometryStatus:'illustrative-not-calibrated',note},
+  faceAudit:{checkedAt:'2026-12-15',missingFaces:[],sources}});
+}
 const faceAudits={};
 for(const path of ['research/huawei-face-audit-v58.json','research/other-face-audit-v58.json']){try{const report=JSON.parse(await fs.readFile(path,'utf8'));Object.assign(faceAudits,report.models||report.items||{});}catch(e){if(e.code!=='ENOENT')throw e;}}
 for(const d of devices){const a=faceAudits[d.id];if(!a)continue;const sources=[a.primarySource,...(a.evidence||[]).map(e=>e.url),...(a.existingPhysicalSources||[])].filter(u=>typeof u==='string'&&u.startsWith('https://'));d.faceAudit={checkedAt:'2026-10-15',missingFaces:a.missingFaces||[],status:a.status,sources:[...new Set(sources)]};}
@@ -13,6 +24,7 @@ for(const path of ['research/cisco-face-assets-v59.json','research/huawei-face-a
  try{const report=JSON.parse(await fs.readFile(path,'utf8')),overlays=report.items||report.models||report;for(const d of devices){const extra=overlays[d.id];if(!extra)continue;if(extra.images)d.images={...d.images,...extra.images};if(extra.interfaceSide)d.interfaceSide=extra.interfaceSide;if(extra.referenceConfiguration)d.referenceConfiguration=extra.referenceConfiguration;if(extra.interfaceImage)d.interfaceImage=extra.interfaceImage;d.faceAudit={...d.faceAudit,checkedAt:'2026-10-15',missingFaces:['front','rear'].filter(side=>!d.images[side]),sources:[...new Set([...(d.faceAudit?.sources||[]),...Object.values(extra.images||{}).map(i=>i.source),extra.interfaceImage?.source].filter(u=>typeof u==='string'&&u.startsWith('https://')))]};}}
  catch(e){if(e.code!=='ENOENT')throw e;}
 }
+for(const d of devices)if(d.brand==='Nokia')d.faceAudit={checkedAt:'2026-12-15',missingFaces:['front','rear'].filter(side=>!d.images[side]),sources:d.physical.sources};
 const powerRecords={};
 for(const path of ['research/power-cisco-v64.json','research/power-huawei-v64.json','research/power-other-v64.json','research/power-extra-v66.json']){try{const report=JSON.parse(await fs.readFile(path,'utf8'));Object.assign(powerRecords,report.items||report.models||report);}catch(e){if(e.code!=='ENOENT')throw e;}}
 for(const d of devices)d.power=powerRecords[d.id]||{status:'unknown',note:'ยังไม่มีค่า Consumption ที่ยืนยันจาก Datasheet ของรุ่นนี้'};

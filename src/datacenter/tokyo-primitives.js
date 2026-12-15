@@ -240,7 +240,7 @@ export function passTexture() {
   return texture;
 }
 export async function waveTexture(lite) {
-  const n = lite ? 160 : 256;
+  const n = lite ? 224 : 384;
   const rng = random(51512);
   const dx = new Float32Array(n * n), dz = new Float32Array(n * n);
   const light = new Float32Array(n * n);

@@ -1,4 +1,5 @@
-import {cardInterfaces,checkBoards,legacyBoard} from './pe-boards.js';
+import {nokia} from './nokia-layout.js';
+import {cardInterfaces,checkBoards,legacyBoard,X4} from './pe-boards.js';
 
 export const media={
  cat6a:{name:'Cat 6A · RJ45',copper:true,color:'#418bf1'},
@@ -10,7 +11,12 @@ export function interfaces(model,item){
  if(!model)return [];
  if(item.boards)return cardInterfaces(item);
  if(model.interfacePreset){
+  let index=0;
   return model.interfacePreset.groups.flatMap((g,i)=>g.names.map(name=>{
+   if(nokia[model.id]){
+    const {x,y}=nokia[model.id].pins[index++];
+    return {name,id:name,group:name,connector:g.connector,speeds:g.speeds,position:{x,y}};
+   }
    const f1=model.id.endsWith('f1a'),multi=name.startsWith('50|100');
    const speeds=f1?[[1000,10000],[1000,10000,25000],[10000,25000],[100000]][i]
     :multi?[50000,100000]:name.startsWith('100GE')?[100000]:name.startsWith('50GE')?[50000]:model.id.endsWith('x8a')?[1000]:[1000,10000];
@@ -65,7 +71,7 @@ export function validatePlan(racks,models){
  const occupied=new Set(),labels=new Set(),ids=new Set();
  const map=inventory(racks,models);
  for(const r of racks)for(const item of r.items){
-  checkBoards(item.model,item.boards,true);
+  checkBoards(item.model,item.boards,true,item.x4);
   if(item.patchLeads!==undefined&&!Array.isArray(item.patchLeads))throw Error('รายการสายไม่ถูกต้อง');
   for(const l of item.patchLeads||[]){
    if(l.a?.device!==item.id||!l.id||typeof l.id!=='string'||ids.has(l.id))throw Error('รหัสสายไม่ถูกต้อง');
@@ -90,7 +96,10 @@ export function describe({rack,item,port}){
 }
 export function editLink(racks,id,lead){
  for(const rack of racks)for(const item of rack.items){
-  if(item.patchLeads)item.patchLeads=item.patchLeads.filter(l=>l.id!==id);
+  // Keep the routing lane and the neighbouring cables steady on an in-place edit.
+  const index=item.patchLeads?.findIndex(l=>l.id===id)??-1;
+  if(index>=0&&lead?.a.device===item.id){item.patchLeads[index]=lead;continue}
+  if(index>=0)item.patchLeads.splice(index,1);
   if(lead&&lead.a.device===item.id)(item.patchLeads??=[]).push(lead);
  }
 }
@@ -100,13 +109,15 @@ export function trimLinks(racks){
   item.patchLeads=item.patchLeads.filter(l=>present.has(l.b.device));
 }
 
-export function changeBoards(racks,models,device,boards){
+export function changeBoards(racks,models,device,boards,profile){
  const item=racks.flatMap(r=>r.items).find(i=>i.id===device);
  if(!item)throw Error('ไม่พบอุปกรณ์ในตู้');
- checkBoards(item.model,boards,!!boards?.every((sku,i)=>!legacyBoard(item.model,sku)||sku===item.boards?.[i]));
+ const x4=profile===undefined?item.x4:profile;
+ checkBoards(item.model,boards,Array.isArray(boards)&&boards.every((sku,i)=>!legacyBoard(item.model,sku)||sku===item.boards?.[i]),x4);
  const model=models.find(m=>m.id===item.model);
- const available=new Set(interfaces(model,{...item,boards}).map(p=>p.id));
+ const available=new Set(interfaces(model,{...item,boards,x4}).map(p=>p.id));
  const blocked=links(racks).filter(l=>[l.a,l.b].some(e=>e.device===device&&!available.has(e.port)));
  if(blocked.length)throw Error('ย้ายหรือถอดสาย '+blocked.map(l=>l.label).join(', ')+' ก่อนเปลี่ยนการ์ดที่ใช้งานอยู่');
+ if(item.model===X4.model)item.x4={...(x4||X4.reference)};
  if(boards)item.boards=boards.slice();else delete item.boards;
 }

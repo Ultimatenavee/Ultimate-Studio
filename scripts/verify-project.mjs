@@ -105,11 +105,11 @@ function device(model) { const result = app.addDevice(model, 100, 100); assert(r
 function link(a, ap, b, bp, extra = {}) { return { id: 'test-' + crypto.randomUUID().slice(0, 8), a: { device: a, port: ap }, b: { device: b, port: bp }, speed: 1000, cable: 'copper', cid: '', vlans: '', label: '', ...extra }; }
 const cisco = 'cisco-asr-1001-x', huawei = 'huawei-s5735-l8t4x-qa-v2', ale = 'alcatel-os6450-10';
 
-check('Catalog includes 34 display assets, 29 documented profiles and 5 PE illustrations', () => {
-  const catalog = app.getCatalog().filter(m=>!m.hidden); assert.equal(catalog.length, 34); assert.equal(catalog.filter(m => m.physicalReady).length, 34); assert.equal(catalog.filter(m => m.calibrated).length, 7);
+check('Catalog includes 44 display assets, 29 documented profiles and 15 PE illustrations', () => {
+  const catalog = app.getCatalog().filter(m=>!m.hidden); assert.equal(catalog.length,44); assert.equal(catalog.filter(m => m.physicalReady).length,44); assert.equal(catalog.filter(m => m.calibrated).length, 7);
   for (const m of catalog) {
     assert(m.sources.length); for (const s of m.sources) assert(/^https:\/\//.test(s.url));
-    assert(fs.statSync(path.join(root, 'web', m.thumbnail)).size > 500); assert(fs.statSync(path.join(root,'web',m.displayImage)).size>500); if(m.topologyOnly){assert.equal(m.ports.length,0);assert.equal(m.powerSlots,0);assert.deepEqual(plain(m.verifiedSpecs),{});assert.deepEqual(plain(m.originalSpecs),{});continue;} if (!m.physicalReady) continue;
+    assert(fs.statSync(path.join(root, 'web', m.thumbnail)).size > 500); assert(fs.statSync(path.join(root,'web',m.displayImage)).size>500); if(m.topologyOnly){assert.equal(m.ports.length,0);assert.equal(m.powerSlots,0);if(m.brand==='Nokia'){assert(m.verifiedSpecs.Configuration);assert(m.verifiedSpecs.Connectors);assert(m.nokiaService.groups.every(g=>g.names.length===g.count))}else assert.deepEqual(plain(m.verifiedSpecs),{});assert.deepEqual(plain(m.originalSpecs),{});continue;} if (!m.physicalReady) continue;
     for (const file of Object.values(m.images)) assert(fs.statSync(path.join(root, 'web', file)).size > 500);
     for (const x of [...m.ports, ...Object.values(m.components).flat()]) if (x.box) {
       const [left, top, width, height] = x.box; assert(width > 0 && height > 0);
@@ -234,7 +234,7 @@ check('PE, Switch, Router, Firewall, brand and search filters compose', () => {
     action(get('typeFilters'), {category});
     const visible = [...get('catalogList').innerHTML.matchAll(/data-model="([^"]+)"/g)].map(m=>m[1]);
     assert.deepEqual(visible, plain(app.getCatalog().filter(m=>!m.hidden&&(category==='pe'?m.topologyOnly:m.category===category)).map(m=>m.id)));
-    if(category==='pe'){assert.equal(visible.length,5);assert(visible.includes('huawei-ne40e-x8a'));}
+    if(category==='pe'){assert.equal(visible.length,15);assert(visible.includes('huawei-ne40e-x8a'));}
   }
   action(get('filters'), {brand:'Fortinet'}); assert(get('catalogList').innerHTML.includes('fortinet-fortigate-100f'));
   get('search').value='100F'; get('search').oninput(); assert(get('catalogList').innerHTML.includes('100F'));
@@ -746,8 +746,8 @@ check('Equipment drops preserve U coordinates at 200 percent zoom',()=>{
 await checkAsync('Mixed-height rack exports share a ground line and retain free horizontal positions',async()=>{
  const before=plain(app.getProject());app.transaction(p=>{p.bayface.racks[1].units=48;p.bayface.racks[1].x=650;});const s=await context.NOAH_BAYFACE.svg(async()=> 'data:image/png;base64,aA==');const frames=[...s.svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="294" height="([^"]+)"/g)];assert.equal(frames.length,2);assert.equal(+frames[0][2]+ +frames[0][3],+frames[1][2]+ +frames[1][3]);assert.equal(+frames[1][1],703);app.undo();assert.deepEqual(plain(app.getProject()),before);
 });
-check('All 34 library models have auditable rack dimensions and PE defaults use their actual chassis size',()=>{
- const visible=app.getCatalog().filter(m=>!m.hidden),B=context.NOAH_BAYFACE;assert.equal(visible.length,34);for(const m of visible){assert(m.rackProfile,m.id);assert(Number.isInteger(m.rackProfile.occupiedU));assert(m.rackProfile.heightMm>0);assert(m.rackProfile.sourceUrl.startsWith('https://'));assert.equal(B.defaultHeight(m),m.rackProfile.occupiedU);}
+check('All 44 library models have auditable rack dimensions and PE defaults use their actual chassis size',()=>{
+ const visible=app.getCatalog().filter(m=>!m.hidden),B=context.NOAH_BAYFACE;assert.equal(visible.length,44);for(const m of visible){assert(m.rackProfile,m.id);assert(Number.isInteger(m.rackProfile.occupiedU));assert(m.rackProfile.heightMm>0);assert(m.rackProfile.sourceUrl.startsWith('https://'));assert.equal(B.defaultHeight(m),m.rackProfile.occupiedU);}
  for(const [id,u] of [['huawei-ne8000-f1a',1],['huawei-ne8000-m8',3],['huawei-ne8000-m14',5],['huawei-ne8000-x4',10],['huawei-ne40e-x8a',21]])assert.equal(B.defaultHeight(app.getCatalog().find(m=>m.id===id)),u);assert.equal(app.getCatalog().find(m=>m.id==='huawei-ne8000-x4').rackProfile.chassisU,9.8);
 });
 check('Click and Delete removes the selected Bayface item without touching Topology or intercepting text editing',()=>{
@@ -800,9 +800,9 @@ check('Long project names survive editing, JSON round-trip and duplication witho
 context.URLSearchParams=URLSearchParams;
 for(const f of ['spec-matrix-data.js','specs.js'])vm.runInContext(fs.readFileSync(path.join(root,'web',f),'utf8'),context);
 check('Device Specs integrates every Library and accessory model and preserves all uploaded Matrix fields',()=>{
- const S=context.NOAH_SPECS;assert.equal(S.devices.length,42);assert.equal(S.filterModels('',{type:'dwdm'}).length,2);assert.equal(S.devices.filter(d=>d.matrix).length,18);
+ const S=context.NOAH_SPECS;assert.equal(S.devices.length,52);assert.equal(S.filterModels('',{type:'dwdm'}).length,2);assert.equal(S.devices.filter(d=>d.matrix).length,18);
  for(const raw of context.NOAH_SPEC_MATRIX){const m=S.devices.find(d=>d.id===raw.id);assert(m);for(const [key,value]of Object.entries(raw.fields).filter(([,v])=>!['','-','—','NaN'].includes(String(v))))assert(m.groups.some(g=>g.fields[key]===value),raw.name+' '+key);}
- assert.equal(S.filterModels('',{type:'pe'}).length,5);assert.equal(S.filterModels('',{type:'odf'}).length,2);assert.equal(S.filterModels('',{type:'power'}).length,4);
+ assert.equal(S.filterModels('',{type:'pe'}).length,15);assert.equal(S.filterModels('',{type:'odf'}).length,2);assert.equal(S.filterModels('',{type:'power'}).length,4);
  assert.deepEqual(plain(S.filterModels('S5735 QA V2').map(m=>m.id)),['huawei-s5735-l8t4x-qa-v2']);assert.equal(S.filterModels('unmatched-model-0000').length,0);
  assert(S.filterModels('',{type:'switch',brand:'Huawei',speed:'10000',connector:'SFP+'}).every(m=>m.type==='switch'&&m.brand==='Huawei'&&m.ports.some(p=>p.connector==='SFP+'&&p.speeds.includes(10000))));
  assert.equal(S.filterModels('',{type:'pe',speed:'10000'}).length,0);assert(S.filterModels('',{u:'2',type:'power'}).length===2);assert(S.filterModels('',{type:'router',throughput:2500}).every(m=>S.throughput(m)>=2500));

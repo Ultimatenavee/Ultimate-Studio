@@ -27,12 +27,12 @@ try{
  const page=await browser.newPage();
  page.on('console',m=>{if(['log','error'].includes(m.type()))console.log(m.text().slice(0,240))});
  const dir=path.join(source,'texture-sources');
- const files=['forest_floor_diff_2k.jpg','concrete_moss_diff_2k.jpg','rusty_metal_04_diff_2k.jpg','kloofendal_48d_partly_cloudy_puresky_4k.hdr'];
- const paths=files.map((name,i)=>path.join(dir,i<3?'surfaces':'',name));
+ const files=['forest_floor_diff_2k.jpg','concrete_moss_diff_2k.jpg','rusty_metal_04_diff_2k.jpg','kloofendal_48d_partly_cloudy_puresky_4k.hdr','concrete_floor_worn_001_diff_2k.jpg'];
+ const paths=files.map((name,i)=>path.join(dir,i===3?'':'surfaces',name));
  await page.route('http://bake.local/**',route=>{
   const n=new URL(route.request().url()).pathname.slice(1);
   if(n==='')return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Garden</title>'});
-  if(/^[0-3]$/.test(n))return route.fulfill({path:paths[Number(n)]});
+  if(/^[0-4]$/.test(n))return route.fulfill({path:paths[Number(n)]});
   return route.abort();
  });
  await page.goto('http://bake.local/');
@@ -42,6 +42,6 @@ try{
   fs.writeFileSync(path.join(out,name),data);console.log(name,data.length);
  });
  await page.addScriptTag({content:code.outputFiles[0].text});
- await page.evaluate(()=>window.bakeGarden());
+ await page.evaluate(hd=>window.bakeGarden(hd),process.argv.includes('--detail'));
  fs.copyFileSync(path.join(source,'LICENSE'),path.join(out,'LICENSE.txt'));
 }finally{await browser.close()}

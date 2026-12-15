@@ -1,6 +1,7 @@
 // WebGL adaptation of norio's lift, windfall, pond and shoals (Tokyo Platform,
 // MIT, web/assets/datacenter/tokyo/LICENSE.txt). All dimensions are in metres.
 import * as T from 'three';
+import {Reflector} from 'three/addons/objects/Reflector.js';
 import {random,passTexture,windfall,pondPlants,fishBody,riverGrass} from './tokyo-primitives.js';
 
 export const banks={
@@ -65,42 +66,78 @@ export function ticketStorm(stage,clock,aspect,lite){
  return ()=>{mesh.removeFromParent();geom.dispose();sheet.dispose();pass.dispose();mat.dispose()};
 }
 
-function waterSurface(sky,clock,slopes){
- const mat=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,uniforms:{clock,sky:{value:sky},slopes:{value:slopes}},
-  vertexShader:`varying vec3 p;void main(){
-   p=(modelMatrix*vec4(position,1.)).xyz;
-   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-  }`,
-  fragmentShader:`varying vec3 p; uniform float clock;uniform sampler2D sky,slopes;
+// Reuse the last planar view between updates. Distort it at full display
+// resolution, including when the camera is stationary and the water moves.
+function waterSurface(sky,clock,slopes,lite){
+ const geometry=new T.PlaneGeometry(1.45,5.39);
+ const shader={
+  name:'Lily pool',
+  uniforms:{textureMatrix:{value:new T.Matrix4()},tDiffuse:{value:null},color:{value:null},
+   clock,sky:{value:null},slopes:{value:null},mirrorWeight:{value:0}},
+  vertexShader:`varying vec3 p;varying vec4 reflectionUV;uniform mat4 textureMatrix;
+   void main(){
+    reflectionUV=textureMatrix*vec4(position,1.);
+    p=(modelMatrix*vec4(position,1.)).xyz;
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`varying vec3 p;varying vec4 reflectionUV;
+   uniform float clock,mirrorWeight;uniform sampler2D sky,slopes,tDiffuse;
    float ring(vec2 q,float age){
     float r=length(q);
-    return cos(77.*r-36.*age)*exp(-abs(r-.45*age)*15.)*(1.-smoothstep(.13,1.,age));
-   }
-   float wave(vec2 q){
-    return .63*sin(q.x*13.+q.y*7.+clock*1.8)+.28*cos(q.y*27.+clock*2.4)+.18*sin(q.x*31.-q.y*14.+clock*3.1);
+    return sin(91.*r-39.*age)*exp(-abs(r-.42*age)*20.)*(1.-smoothstep(.22,1.,age));
    }
    void main(){
     vec2 q=p.xz;
     vec2 drift=vec2(.028,-.052)*clock;
-    vec2 a=texture2D(slopes,q*vec2(.33,.51)+drift).rg-.5;
-    vec2 b=texture2D(slopes,q.yx*vec2(.61,.38)-drift*.77).gr-.5;
-    vec2 d=a*.125+b*.074;
-    vec3 n=normalize(vec3(d.x+.032*wave(q),1.,d.y+.028*wave(q.yx*.83)));
+    vec3 a=texture2D(slopes,q*vec2(.36,.51)+drift).rgb;
+    vec3 b=texture2D(slopes,q.yx*vec2(.68,.42)-drift*.77).grb;
+    vec2 micro=texture2D(slopes,q*1.95+.65*drift).rg-.5;
+    vec2 tile=fract(q*.69)-.5;
+    float rip=ring(tile,fract(clock*.53+floor(q.y*.69)*.676));
+    vec2 d=(a.xy-.5)*.117+(b.xy-.5)*.076+micro*.018+normalize(tile+vec2(.0001))*.07*rip;
+    vec3 n=normalize(vec3(d.x,1.,d.y));
     vec3 eye=normalize(p-cameraPosition);
     vec3 r=reflect(eye,n);
     vec2 uv=vec2(atan(r.z,r.x)*.15915494+.5,asin(clamp(r.y,-1.,1.))*.31831+.5);
-    vec3 horizon=texture2D(sky,uv).rgb;
-    float f=.075+.69*pow(1.-abs(dot(n,eye)),3.);
-    float glint=pow(max(0.,dot(normalize(vec3(.28,1.,.21)),r)),124.);
-    vec2 tile=fract(q*.69)-.5;
-    float rip=ring(tile,fract(clock*.53+floor(q.y*.69)*.676));
-    gl_FragColor=vec4(mix(vec3(.009,.124,.123),horizon,.145+f)+glint*.76+max(rip,0.)*.28,.226+f*.67+glint*.15);
+    vec3 image=texture2D(sky,uv).rgb;
+    if(mirrorWeight>.0){
+     vec2 proj=reflectionUV.xy/max(.0001,reflectionUV.w)+d*.34;
+     vec2 edge=min(proj,1.-proj);
+     float fade=smoothstep(.001,.042,min(edge.x,edge.y));
+     vec3 nearView=texture2D(tDiffuse,clamp(proj,.002,.998)).rgb;
+     image=mix(image,nearView,fade*mirrorWeight);
+    }
+    float f=pow(1.-clamp(abs(dot(n,eye)),0.,1.),4.);
+    float glint=pow(max(0.,dot(normalize(vec3(.31,.92,-.26)),r)),260.);
+    vec3 light=mix(vec3(.012,.12,.112),image,.65+.34*f);
+    light+=vec3(1.,.96,.79)*(glint*1.31+.1*max(0.,rip)+.061*a.b*b.b);
+    gl_FragColor=vec4(light,.18+.68*f+glint*.12);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
- });
- const surface=new T.Mesh(new T.PlaneGeometry(1.45,5.39),mat);
+ };
+ const surface=lite?new T.Mesh(geometry,new T.ShaderMaterial(shader)):
+  new Reflector(geometry,{textureWidth:896,textureHeight:540,multisample:0,clipBias:.001,shader});
+ const mat=surface.material,u=mat.uniforms;
+ mat.transparent=true;mat.depthWrite=false;
+ u.clock=clock;u.sky.value=sky;u.slopes.value=slopes;
  surface.rotation.x=-Math.PI/2;surface.renderOrder=3;
+ if(!lite){
+  const renderMirror=surface.onBeforeRender,lastEye=new T.Matrix4(),lastLens=new T.Matrix4();
+  let last=-Infinity;
+  surface.onBeforeRender=(renderer,scene,camera)=>{
+   const distance=camera.position.distanceTo(surface.parent.position);
+   u.mirrorWeight.value=0;
+   if(distance>6.5||renderer.getRenderTarget()||!renderer.extensions.has('EXT_color_buffer_float'))return;
+   const now=performance.now(),changed=!lastEye.equals(camera.matrixWorld)||!lastLens.equals(camera.projectionMatrix);
+   if(now-last>(changed?65:240)){
+    renderMirror.call(surface,renderer,scene,camera);
+    last=now;lastEye.copy(camera.matrixWorld);lastLens.copy(camera.projectionMatrix);
+   }
+   u.mirrorWeight.value=1-T.MathUtils.smoothstep(distance,4.,6.5);
+  };
+  mat.addEventListener('dispose',()=>surface.getRenderTarget().dispose());
+ }
  return surface;
 }
 export function waterGarden(parent,maps,gallery,lite){
@@ -117,7 +154,9 @@ export function waterGarden(parent,maps,gallery,lite){
     vec2 drift=vec2(.028,-.052)*clock;
     vec3 refraction=texture2D(slopes,pond*.69-drift).rgb;
     float caustic=texture2D(slopes,pond.yx*.94+drift*.81+refraction.gr*.046).b;
-    outgoingLight=outgoingLight*.43+vec3(.006,.041,.043)+vec3(.29,.53,.44)*caustic*refraction.b;
+    vec3 gravel=texture2D(map,pond*.73+refraction.rg*.013).rgb;
+    float shafts=pow(min(1.,caustic*refraction.b*1.64),.72);
+    outgoingLight=outgoingLight*.25+gravel*vec3(.23,.45,.41)+vec3(.003,.031,.027)+vec3(.39,.68,.52)*shafts;
     #include <opaque_fragment>`);
  };
  function solid(w,h,d,x,y,z,mat){
@@ -139,7 +178,7 @@ export function waterGarden(parent,maps,gallery,lite){
   pose.scale.set(size*.86,size*.73,size*1.37);pose.rotation.set(rand()*3.,k,rand());pose.updateMatrix();
   stones.setColorAt(i,new T.Color(colors[i%5]));stones.setMatrixAt(i,pose.matrix);
  }
- pond.add(stones,waterSurface(maps.skyline,clock,maps.slopes));pondPlants(pond);
+ pond.add(stones,waterSurface(maps.skyline,clock,maps.slopes,lite));pondPlants(pond);
  const reed=riverGrass(pond,lite);
  reed.material.onBeforeCompile=s=>{
   s.uniforms.clock=clock;

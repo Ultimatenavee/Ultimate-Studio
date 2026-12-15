@@ -168,7 +168,7 @@
  .dc-tools:not([hidden]){top:63px;left:auto;right:14px;transform:none}
 }
 
-.epoch-loading #stage::after{content:"2126　/　กำลังโหลด Tokyo Platform …";position:absolute;bottom:11%;left:50%;transform:translateX(-50%);background:#102528eb;color:#e3ffcb;padding:10px 19px;font-size:13px;border:1px solid #e2ffe247;white-space:nowrap;border-radius:8px;z-index:40;pointer-events:none}
+.epoch-loading #stage::after{content:"2126　/　กำลังเปลี่ยนยุค …";position:absolute;bottom:11%;left:50%;transform:translateX(-50%);background:#102528eb;color:#e3ffcb;padding:10px 19px;font-size:13px;border:1px solid #e2ffe247;white-space:nowrap;border-radius:8px;z-index:40;pointer-events:none}
 
 /* Shared equipment lighting, rendered once per model from the rack assets. */
 #deviceLibrary{

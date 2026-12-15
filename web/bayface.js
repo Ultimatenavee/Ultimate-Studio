@@ -19,8 +19,9 @@
    const same=source.kind===item.kind&&(source.kind==='device'?source.modelId===item.modelId:source.accessoryId===item.accessoryId);
    if(!same){
     if(attached.has(item.id))throw Error('ถอดสาย '+attached.get(item.id)+' ใน Simulator ก่อนเปลี่ยนรุ่นอุปกรณ์');
-    delete item.boards;delete item.patchLeads;continue;
+    delete item.x4;delete item.boards;delete item.patchLeads;continue;
    }
+   if(source.x4)item.x4=source.x4;
    if(source.boards)item.boards=source.boards;
    if(source.patchLeads)item.patchLeads=source.patchLeads.filter(l=>kept.has(l.b.device));
   }
@@ -37,8 +38,10 @@
    const location=far?d.racks.find(r=>r.id===far.rackId)?.name+' · U'+far.u+' · '+far.label:'ไม่พบปลายสาย';
    lines.push('<div><strong>'+esc(l.label)+'</strong> · '+esc(l.medium.toUpperCase())+(l.speed?' · '+(l.speed/1000)+'G':'')+'<br>↔ '+esc(location)+'</div>');
   }
-  if(!slots.length&&!lines.length)return '';
-  return '<details open id="bayfaceConnections"><summary>'+slots.length+' การ์ด · '+lines.length+' สาย</summary>'+slots.join('')+lines.join('')+'<button type="button" data-open-simulator>แก้ไขใน Simulator ↗</button></details>';
+  const sf=i.x4&&globalThis.UTS_X4?.lookup(i.x4.sfu);
+  const fabric=sf?'<div>'+esc(sf.name)+' · '+esc(sf.bom)+' × 8<br>'+esc(i.x4.version)+'</div>':'';
+  if(!slots.length&&!lines.length&&!fabric)return '';
+  return '<details open id="bayfaceConnections"><summary>'+slots.length+' การ์ด · '+lines.length+' สาย</summary>'+fabric+slots.join('')+lines.join('')+'<button type="button" data-open-simulator>แก้ไขใน Simulator ↗</button></details>';
  }
  const defaultHeight=m=>m?.rackProfile?.occupiedU||1;
  document.addEventListener('click',async e=>{
@@ -115,10 +118,61 @@
  function applyZoom(){const world=$('bayfaceWorld'),space=$('bayfaceSpace');if(world&&space){world.style.transform=`scale(${zoom})`;space.style.width=(+world.dataset.width*zoom)+'px';space.style.height=(+world.dataset.height*zoom)+'px';}$('bayfaceZoomValue').textContent=Math.round(zoom*100)+'%';}
  function setZoom(value){const canvas=$('bayfaceCanvas'),old=zoom;zoom=Math.max(.25,Math.min(3,value));applyZoom();canvas.scrollLeft=(canvas.scrollLeft||0)*zoom/old;canvas.scrollTop=(canvas.scrollTop||0)*zoom/old;}
  function fitRack(all=false){const d=data(),r=d.racks.find(r=>r.id===selectedRack);if(!r)return;const canvas=$('bayfaceCanvas'),rect=canvas.getBoundingClientRect(),w=all?Math.max(...d.racks.map((r,i)=>rackX(r,i)+480)):480,h=all?ground(d)+60:r.units*unit+150;setZoom(Math.min((rect.width-44)/w,(rect.height-44)/h));canvas.scrollLeft=all?0:rackX(r,d.racks.indexOf(r))*zoom;canvas.scrollTop=all?0:Math.max(0,ground(d)-r.units*unit-80)*zoom;}
+ // Draw in unscaled rack coordinates. Device IDs are resolved afresh after
+ // every transaction, so a moved device takes both ends of its leads with it.
+ function wireLayer(d,width,height,rects,exporting=false){
+  if(d.showWiring===false)return '';
+  let paths='',badges='',n=0;
+  const endpoints=new Map();
+  for(const i of d.items)for(const l of i.patchLeads||[]){
+   const a=rects.get(l.a.device),b=rects.get(l.b.device);
+   if(!a||!b)continue;
+   const lane=8+(n%8)*2.4,side=l.path==='left'?-1:1;
+   const pin=(box,end)=>{
+    const key=end.device+'-'+side,slot=endpoints.get(key)||0;
+    endpoints.set(key,slot+1);
+    const rail=box.x+(side>0?box.w+lane:-lane);
+    const x=box.x+(side>0?box.w*.89:box.w*.11);
+    const y=box.y+Math.min(box.h-3,box.h*.5+((slot%7)-3)*Math.min(1.65,box.h/9));
+    return {rail,x,y};
+   };
+   const p=pin(a,l.a),q=pin(b,l.b),top=(exporting?49:8)+3*(n%6);
+   const bend=a.rack===b.rack?'':' V '+top+' H '+q.rail;
+   const route='M '+p.x+' '+p.y+' H '+p.rail+bend+' V '+q.y+' H '+q.x;
+   const color=/^#[a-f0-9]{6}$/i.test(l.color)?l.color:'#468bb6';
+   paths+='<g data-wiring-path="'+n+'"><title>'+esc(l.label+' · '+l.a.port+' ↔ '+l.b.port)+'</title><path d="'+route+'" fill="none" stroke="#0a2238" stroke-opacity=".77" stroke-width="4.4"/><path d="'+route+'" fill="none" stroke="'+color+'" stroke-width="2.5"/>';
+   for(const v of [p,q])paths+='<circle cx="'+v.x+'" cy="'+v.y+'" r="3.6" fill="'+color+'" stroke="#132d40"/>';
+   paths+='</g>';
+   const text=l.label.length>16?l.label.slice(0,15)+'…':l.label;
+   const w=text.length*6.2+12,x=p.x+(side<0?6:-w-6),y=p.y+4.5;
+   badges+='<rect x="'+x+'" y="'+(y-11.5)+'" width="'+w+'" height="14" rx="3" fill="#0b2236" stroke="'+color+'"/><text x="'+(x+w/2)+'" y="'+y+'" text-anchor="middle" font-size="10.5" fill="white">'+esc(text)+'</text>';
+   n++;
+  }
+  if(!n)return '';
+  const body='<g class="bayface-wires" stroke-linejoin="round">'+paths+badges+'</g>';
+  return exporting?body:'<svg style="position:absolute;inset:0;pointer-events:none;z-index:6" width="'+width+'" height="'+height+'" aria-label="สายเชื่อมต่อ '+n+' เส้น">'+body+'</svg>';
+ }
+ function renderWiring(d){
+  const button=$('bayfaceWiring'),world=$('bayfaceWorld');
+  if(button){
+   button.setAttribute('aria-pressed',String(d.showWiring!==false));
+   button.textContent=d.showWiring===false?'แสดงสาย':'ซ่อนสาย';
+   button.disabled=!d.items.some(i=>i.patchLeads?.length);
+   button.onclick=()=>commit(next=>{next.showWiring=next.showWiring===false});
+  }
+  if(!world||d.showWiring===false||!d.items.some(i=>i.patchLeads?.length))return;
+  const boxes=new Map(),base=world.getBoundingClientRect();
+  for(const el of world.querySelectorAll('[data-bayface-item]')){
+   const b=el.getBoundingClientRect();
+   boxes.set(el.dataset.bayfaceItem,{rack:el.closest('[data-rack-position]').dataset.rackPosition,
+    x:(b.left-base.left)/zoom,y:(b.top-base.top)/zoom,w:b.width/zoom,h:b.height/zoom});
+  }
+  world.insertAdjacentHTML('beforeend',wireLayer(d,world.dataset.width,world.dataset.height,boxes));
+ }
  function onRender(){const p=A.getProject();if(p.id!==lastProject){selectedRack=selectedItem='';lastProject=p.id;}if(!active)return;const d=data();
   $('projectStats').textContent=d.racks.length+' ตู้ · '+d.items.length+' รายการ · '+d.items.reduce((n,i)=>n+(i.patchLeads?.length||0),0)+' สาย';
   if(!d.racks.some(r=>r.id===selectedRack))selectedRack=d.racks[0]?.id||'';if(!d.items.some(i=>i.id===selectedItem))selectedItem='';$('bayfaceTitle').value=d.title;
-  $('bayfaceCanvas').innerHTML=d.racks.length?`<div id="bayfaceSpace"><div id="bayfaceWorld" data-width="${Math.max(...d.racks.map((r,i)=>rackX(r,i)+500))}" data-height="${ground(d)+90}" style="width:${Math.max(...d.racks.map((r,i)=>rackX(r,i)+500))}px;height:${ground(d)+90}px"><div class="rack-ground-guide" style="top:${ground(d)+28}px"></div>${d.racks.map((r,index)=>`<article class="bayface-rack ${r.id===selectedRack?'active':''}" data-rack-position="${r.id}" style="left:${rackX(r,index)}px;top:${ground(d)-r.units*unit-80}px"><button class="rack-drag-handle" data-rack-drag="${r.id}" aria-label="ลากย้าย ${esc(r.name)}" title="ลากย้าย Rack · ฐานตู้จะอยู่ระดับเดียวกัน">⠿ ย้ายตู้</button><button class="rack-name" data-rack-select="${r.id}" data-inline-rack="${r.id}" data-inline-field="name" title="${esc(r.name)}">${esc(r.name)}</button><p class="rack-phase"><span data-inline-rack="${r.id}" data-inline-field="phase" title="${esc(r.phase||'ดับเบิลคลิกเพื่อใส่ Site / Phase')}">${esc(r.phase||'Site / Phase')}</span> · ${r.units}U</p><div class="rack-shell"><div class="rack-slots" data-rack-drop="${r.id}" style="height:${r.units*unit}px">${Array.from({length:r.units},(_,i)=>`<div class="rack-slot" data-rack-slot="${r.id}" data-u="${r.units-i}" style="top:${i*unit}px"><span>${r.units-i}</span></div>`).join('')}${d.items.filter(i=>i.rackId===r.id).map(i=>`<button class="rack-equipment ${i.id===selectedItem?'selected':''} kind-${i.kind} ${(accessories.get(i.accessoryId)?.displayImage||i.kind==='device'&&models.get(i.modelId)&&!models.get(i.modelId).generic)?'kind-hardware':''}" data-bayface-item="${i.id}" draggable="false" style="top:${(r.units-i.u-i.height+1)*unit}px;height:${i.height*unit}px;background:${i.color};color:${textColor(i.color)}" title="${esc(i.label)} · U${i.u}–${i.u+i.height-1}">${accessories.get(i.accessoryId)?.displayImage?art(accessories.get(i.accessoryId),null,i):i.kind==='device'&&models.get(i.modelId)&&!models.get(i.modelId).generic?art(models.get(i.modelId),null,i):i.kind==='patch'?'<span class="patch-ports" aria-hidden="true">▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣</span>':`<span>${esc(i.label||kinds[i.kind])}</span>`}<span class="rack-item-label" data-inline-item="${i.id}" data-inline-field="label" title="${esc(i.label)}">${esc(i.label)}<small>U${i.u}${i.height>1?'–'+(i.u+i.height-1):''}</small></span></button>`).join('')}</div></div><p class="rack-capacity">${d.items.filter(i=>i.rackId===r.id).reduce((s,i)=>s+i.height,0)} / ${r.units} U ใช้งาน</p></article>`).join('')}</div></div>`:'<div class="bayface-empty"><h2>เริ่มออกแบบ Bayface</h2><p>เพิ่ม Rack แล้วลากอุปกรณ์จาก Library ไปยังช่อง U</p><button data-add-first-rack class="primary">＋ เพิ่ม Rack แรก</button></div>';inspector();applyZoom();
+  $('bayfaceCanvas').innerHTML=d.racks.length?`<div id="bayfaceSpace"><div id="bayfaceWorld" data-width="${Math.max(...d.racks.map((r,i)=>rackX(r,i)+500))}" data-height="${ground(d)+90}" style="width:${Math.max(...d.racks.map((r,i)=>rackX(r,i)+500))}px;height:${ground(d)+90}px"><div class="rack-ground-guide" style="top:${ground(d)+28}px"></div>${d.racks.map((r,index)=>`<article class="bayface-rack ${r.id===selectedRack?'active':''}" data-rack-position="${r.id}" style="left:${rackX(r,index)}px;top:${ground(d)-r.units*unit-80}px"><button class="rack-drag-handle" data-rack-drag="${r.id}" aria-label="ลากย้าย ${esc(r.name)}" title="ลากย้าย Rack · ฐานตู้จะอยู่ระดับเดียวกัน">⠿ ย้ายตู้</button><button class="rack-name" data-rack-select="${r.id}" data-inline-rack="${r.id}" data-inline-field="name" title="${esc(r.name)}">${esc(r.name)}</button><p class="rack-phase"><span data-inline-rack="${r.id}" data-inline-field="phase" title="${esc(r.phase||'ดับเบิลคลิกเพื่อใส่ Site / Phase')}">${esc(r.phase||'Site / Phase')}</span> · ${r.units}U</p><div class="rack-shell"><div class="rack-slots" data-rack-drop="${r.id}" style="height:${r.units*unit}px">${Array.from({length:r.units},(_,i)=>`<div class="rack-slot" data-rack-slot="${r.id}" data-u="${r.units-i}" style="top:${i*unit}px"><span>${r.units-i}</span></div>`).join('')}${d.items.filter(i=>i.rackId===r.id).map(i=>`<button class="rack-equipment ${i.id===selectedItem?'selected':''} kind-${i.kind} ${(accessories.get(i.accessoryId)?.displayImage||i.kind==='device'&&models.get(i.modelId)&&!models.get(i.modelId).generic)?'kind-hardware':''}" data-bayface-item="${i.id}" draggable="false" style="top:${(r.units-i.u-i.height+1)*unit}px;height:${i.height*unit}px;background:${i.color};color:${textColor(i.color)}" title="${esc(i.label)} · U${i.u}–${i.u+i.height-1}">${accessories.get(i.accessoryId)?.displayImage?art(accessories.get(i.accessoryId),null,i):i.kind==='device'&&models.get(i.modelId)&&!models.get(i.modelId).generic?art(models.get(i.modelId),null,i):i.kind==='patch'?'<span class="patch-ports" aria-hidden="true">▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣</span>':`<span>${esc(i.label||kinds[i.kind])}</span>`}<span class="rack-item-label" data-inline-item="${i.id}" data-inline-field="label" title="${esc(i.label)}">${esc(i.label)}<small>U${i.u}${i.height>1?'–'+(i.u+i.height-1):''}</small></span></button>`).join('')}</div></div><p class="rack-capacity">${d.items.filter(i=>i.rackId===r.id).reduce((s,i)=>s+i.height,0)} / ${r.units} U ใช้งาน</p></article>`).join('')}</div></div>`:'<div class="bayface-empty"><h2>เริ่มออกแบบ Bayface</h2><p>เพิ่ม Rack แล้วลากอุปกรณ์จาก Library ไปยังช่อง U</p><button data-add-first-rack class="primary">＋ เพิ่ม Rack แรก</button></div>';inspector();applyZoom();renderWiring(d);
  }
  function rackReference(model,height){const r=model?.rackProfile;if(!r)return '<p class="small-note">ยังไม่มีข้อมูลขนาดจาก Vendor · ระบุความสูงเอง</p>';const basis=r.basis==='vendor-u'?'U ตาม Vendor':r.basis==='manufacturer-mirror'?'Datasheet ของผู้ผลิต (เว็บไซต์ตัวแทน)':'จำนวนช่อง U คำนวณจากความสูง Vendor';return `<p class="small-note"><strong>${r.occupiedU}U</strong> · ${basis} · สูง ${r.heightMm} mm${r.chassisU!==null&&r.chassisU!==r.occupiedU?' · Chassis '+r.chassisU+'U':''}<br><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">ดูเอกสารขนาด ${esc(model.model)}</a>${r.note?'<br>'+esc(r.note):''}${height&&height!==r.occupiedU?'<br>ค่าในแบบ '+height+'U ต่างจากขนาดอ้างอิง':''}</p><button type="button" id="bayfaceUseVendorHeight">ใช้ขนาดอ้างอิง ${r.occupiedU}U</button>`;}
  function mountPower(item){const id=$('bayfaceKind')?.value==='device'?$('bayfaceModel')?.value:$('bayfaceAccessory')?.value;globalThis.UTS_POWER_PLANNING?.mount($('bayfacePowerConfig'),'bayface',item,globalThis.UTS_POWER_PROFILES?.[id],$('bayfaceManualPower'));}
@@ -193,7 +247,9 @@
  }
  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="white"/><g font-family="Noto Sans Thai,Tahoma,Arial,sans-serif"><text x="30" y="36" font-size="25" fill="#172b45">${esc(d.title)}</text>`];
  d.racks.forEach((r,index)=>{const x=rackX(r,index)+65,y=100+(Math.max(...d.racks.map(r=>r.units))-r.units)*unit;parts.push(`<text x="${x+135}" y="${y-30}" text-anchor="middle" font-size="18" fill="#172b45">${esc(r.name)}</text><text x="${x+135}" y="${y-10}" text-anchor="middle" font-size="13" fill="#475569">${esc(r.phase)} · ${r.units}U</text><rect x="${x-12}" y="${y-8}" width="294" height="${r.units*unit+16}" fill="#64748b"/><rect x="${x}" y="${y}" width="270" height="${r.units*unit}" fill="#171e26"/>`);for(let u=1;u<=r.units;u++){const yy=y+(r.units-u)*unit;parts.push(`<line x1="${x}" y1="${yy}" x2="${x+270}" y2="${yy}" stroke="#313c47"/><text x="${x-18}" y="${yy+13}" font-size="11" text-anchor="end" fill="#475569">${u}</text>`);}
- for(const i of d.items.filter(i=>i.rackId===r.id)){const yy=y+(r.units-i.u-i.height+1)*unit,h=i.height*unit,m=accessories.get(i.accessoryId)||models.get(i.modelId);parts.push(`<rect x="${x}" y="${yy}" width="270" height="${h}" fill="${i.color}" stroke="#334155"/>`);if(m&&!m.generic&&(i.kind==='device'||m.displayImage)){const f=G.imageFrame(m);parts.push(`<svg x="${x}" y="${yy}" width="270" height="${h}" viewBox="${f.box.join(' ')}" preserveAspectRatio="xMidYMid meet"><image href="${sources.get(i.accessoryId||i.modelId)}" width="${f.width}" height="${f.height}"/>${i.kind==='dwdm'?window.NOAH_CHASSIS.plates(m,i,sources):''}</svg>`);}else parts.push(`<text x="${x+135}" y="${yy+h/2+5}" text-anchor="middle" font-size="14" fill="${textColor(i.color)}">${esc(i.label)}</text>`);if(options.details!==false)parts.push(`<text x="${x+304}" y="${yy+h/2+4}" font-size="12" fill="#172b45">${esc(i.label.length>24?i.label.slice(0,23)+'…':i.label)}</text>`);}});parts.push('</g></svg>');let output=parts.join(''),outWidth=width,outHeight=height;
+ for(const i of d.items.filter(i=>i.rackId===r.id)){const yy=y+(r.units-i.u-i.height+1)*unit,h=i.height*unit,m=accessories.get(i.accessoryId)||models.get(i.modelId);parts.push(`<rect x="${x}" y="${yy}" width="270" height="${h}" fill="${i.color}" stroke="#334155"/>`);if(m&&!m.generic&&(i.kind==='device'||m.displayImage)){const f=G.imageFrame(m);parts.push(`<svg x="${x}" y="${yy}" width="270" height="${h}" viewBox="${f.box.join(' ')}" preserveAspectRatio="xMidYMid meet"><image href="${sources.get(i.accessoryId||i.modelId)}" width="${f.width}" height="${f.height}"/>${i.kind==='dwdm'?window.NOAH_CHASSIS.plates(m,i,sources):''}</svg>`);}else parts.push(`<text x="${x+135}" y="${yy+h/2+5}" text-anchor="middle" font-size="14" fill="${textColor(i.color)}">${esc(i.label)}</text>`);if(options.details!==false)parts.push(`<text x="${x+304}" y="${yy+h/2+4}" font-size="12" fill="#172b45">${esc(i.label.length>24?i.label.slice(0,23)+'…':i.label)}</text>`);}});
+ const boxes=new Map();d.racks.forEach((r,index)=>{for(const i of d.items.filter(i=>i.rackId===r.id))boxes.set(i.id,{rack:r.id,x:rackX(r,index)+65,y:100+(Math.max(...d.racks.map(r=>r.units))-i.u-i.height+1)*unit,w:270,h:i.height*unit})});
+ parts.push(wireLayer(d,width,height,boxes,true),'</g></svg>');let output=parts.join(''),outWidth=width,outHeight=height;
  if(options.background==='transparent')output=output.replace('<rect width="100%" height="100%" fill="white"/>','');else if(options.background==='theme'&&options.theme==='dark')output=output.replace('fill="white"','fill="#0b1220"').replaceAll('fill="#172b45"','fill="#eaf2ff"').replaceAll('fill="#475569"','fill="#b0bed0"');
  if(options.area==='viewport'){const c=$('bayfaceCanvas'),rect=c.getBoundingClientRect(),x=(c.scrollLeft||0)/zoom+30,y=(c.scrollTop||0)/zoom+20;outWidth=Math.max(1,(rect.width-44)/zoom);outHeight=Math.max(1,(rect.height-56)/zoom);output=output.replace(`width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"`,`width="${outWidth}" height="${outHeight}" viewBox="${x} ${y} ${outWidth} ${outHeight}"`);output=output.replace('<rect width="100%" height="100%"',`<rect x="${x}" y="${y}" width="${outWidth}" height="${outHeight}"`);}
  return {svg:output,width:outWidth,height:outHeight};

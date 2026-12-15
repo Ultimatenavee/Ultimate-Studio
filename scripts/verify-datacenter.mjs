@@ -32,7 +32,7 @@ const fps=fs.readFileSync('src/datacenter/scene.js','utf8');assert(!fps.includes
 console.log('Navigation: safe spawn, rack/wall collision, removed cabinet positions are walkable, no tunneling, normalized diagonal speed, suspended-tab delta cap and safe front inspection positions passed.');
 
 const boot=fs.readFileSync('src/datacenter/entry.js','utf8');
-assert(boot.includes('showRack(0,false);setLayer();start();'));
+assert(boot.includes('showRack(editor.startRack||0,false);setLayer();start();'));
 assert(boot.includes('scene?.layer({fiber:true,power:true})'));
 assert(!html.includes('data-layer='));
 assert(!html.includes('id="failPower"'));

@@ -1,0 +1,3588 @@
+{
+ "chassis": "02353CVY",
+ "boms": [
+  "03059130",
+  "03050BEA",
+  "03050BBK",
+  "03050BEA-001",
+  "03050KAT",
+  "03050KAS",
+  "03050KAU",
+  "03050NKL",
+  "03050QXK"
+ ],
+ "records": [
+  {
+   "part": "03059123",
+   "model": "CR8D0MPUA1C0",
+   "type": "MPU",
+   "slots": "5,6",
+   "sfus": [
+    [
+     "V800R012C00SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050BDA",
+   "model": "CR8D0MPUA1C2",
+   "type": "MPU",
+   "slots": "5,6",
+   "sfus": [
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050EYK",
+   "model": "CR8D0MPUA6C0",
+   "type": "MPU",
+   "slots": "5,6",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050EYK-001",
+   "model": "CR8D0MPUA6C0",
+   "type": "MPU",
+   "slots": "5,6",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LDG",
+   "model": "CR8D0MPUAXC0",
+   "type": "MPU",
+   "slots": "5,6",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050BDG",
+   "model": "CR8D00EENBC1",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050BDK",
+   "model": "CR8D00EENBC3",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFL",
+   "model": "CR8D00EENBC7",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFL-001",
+   "model": "CR8D00EENBC7",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFL-002",
+   "model": "CR8D00EENBC7",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFL-003",
+   "model": "CR8D00EENBC7",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFQ",
+   "model": "CR8D00EENBC9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFQ-001",
+   "model": "CR8D00EENBC9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFQ-002",
+   "model": "CR8D00EENBC9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFQ-003",
+   "model": "CR8D00EENBC9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DRX",
+   "model": "CR8D00EENBCF",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DRX-001",
+   "model": "CR8D00EENBCF",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DRY",
+   "model": "CR8D00EENBCG",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DRY-001",
+   "model": "CR8D00EENBCG",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KPB",
+   "model": "CR8D00EENBD7",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KPL",
+   "model": "CR8D00EENBD9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DCJ",
+   "model": "CR8D00EJKBCP",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    null,
+    null,
+    [
+     "V800R021C00SPC100"
+    ],
+    null,
+    null,
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    null
+   ]
+  },
+  {
+   "part": "03059993",
+   "model": "CR8D00EKNBC1",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03059996",
+   "model": "CR8D00EKNBC2",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFJ",
+   "model": "CR8D00EKNBC6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFJ-001",
+   "model": "CR8D00EKNBC6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFJ-002",
+   "model": "CR8D00EKNBC6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFJ-003",
+   "model": "CR8D00EKNBC6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFN",
+   "model": "CR8D00EKNBC8",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFN-001",
+   "model": "CR8D00EKNBC8",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFN-002",
+   "model": "CR8D00EKNBC8",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DFN-003",
+   "model": "CR8D00EKNBC8",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03059076",
+   "model": "CR8D00EKNBCP",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C00SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03059276",
+   "model": "CR8D00EKNBCQ",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C00SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KPA",
+   "model": "CR8D00EKNBD6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KPH",
+   "model": "CR8D00EKNBD8",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DMG",
+   "model": "CR8D00LRXFC6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DMG-001",
+   "model": "CR8D00LRXFC6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DMG-002",
+   "model": "CR8D00LRXFC6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DMG-003",
+   "model": "CR8D00LRXFC6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DMJ",
+   "model": "CR8D00LRXFC8",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DMJ-001",
+   "model": "CR8D00LRXFC8",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DMJ-002",
+   "model": "CR8D00LRXFC8",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DMJ-003",
+   "model": "CR8D00LRXFC8",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03059074",
+   "model": "CR8D00LRXFCP",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C00SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03059272",
+   "model": "CR8D00LRXFCQ",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C00SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050AWV",
+   "model": "CR8D00LRXFCT",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050AWX",
+   "model": "CR8D00LRXFCV",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KNV",
+   "model": "CR8D00LRXFD6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KPG",
+   "model": "CR8D00LRXFD8",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050DDP",
+   "model": "CR8D0E18KBCP",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    null,
+    null,
+    [
+     "V800R021C00SPC100"
+    ],
+    null,
+    null,
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050HGX",
+   "model": "CR8DE4KEFNC0",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050HGX-001",
+   "model": "CR8DE4KEFNC0",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KPC",
+   "model": "CR8DE4KEFND0",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050JVV",
+   "model": "CR8DE4KEFND1",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LLX",
+   "model": "CR8DE4KEFND9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050JFR",
+   "model": "CR8DE4KFBNC2",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050JFR-001",
+   "model": "CR8DE4KFBNC2",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KQG",
+   "model": "CR8DE4KFBND2",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050NKX",
+   "model": "CR8DE6LEJKLP",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "V800R024C00SPC500"
+    ],
+    null
+   ]
+  },
+  {
+   "part": "03050MQB",
+   "model": "CR8DE6LEJKXP",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    [
+     "V800R024C00SPC500"
+    ],
+    null
+   ]
+  },
+  {
+   "part": "03050SFV",
+   "model": "CR8DE8KE8EC5",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    null,
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R025C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050SFW",
+   "model": "CR8DE8KE8LC5",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    null,
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R025C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050SFJ",
+   "model": "CR8DE8KE8NC5",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    null,
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R025C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03059078",
+   "model": "CR8DE8KE8NCP",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03059279",
+   "model": "CR8DE8KE8NCQ",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R012C10SPC300"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050CMD",
+   "model": "CR8DE8KE8NCU",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050CMD-001",
+   "model": "CR8DE8KE8NCU",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050SUB",
+   "model": "CR8DE8KE8NCU",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    null,
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R025C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050CME",
+   "model": "CR8DE8KE8NCW",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R013C00SPC100"
+    ],
+    [
+     "V800R021C00SPC100"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050CME-001",
+   "model": "CR8DE8KE8NCW",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    [
+     "V800R021C10SPC600"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050SUD",
+   "model": "CR8DE8KE8NCW",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    null,
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R025C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050JVU",
+   "model": "CR8DE8KE8ND1",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050SUC",
+   "model": "CR8DE8KE8ND1",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    null,
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R023C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R025C00SPC500",
+     "V800R023C10SPC500",
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LLY",
+   "model": "CR8DE8KE8ND9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050HGV",
+   "model": "CR8DEANCJXCB",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050HGV-001",
+   "model": "CR8DEANCJXCB",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050HTA",
+   "model": "CR8DEANCJXCC",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C00SPC600"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050HTA-001",
+   "model": "CR8DEANCJXCC",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KPF",
+   "model": "CR8DEANCJXDB",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KQL",
+   "model": "CR8DEANCJXDC",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KBL",
+   "model": "CR8DEANEJXD1",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LLA",
+   "model": "CR8DEANEJXD9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050KBK",
+   "model": "CR8DEANEJXDM",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LLC",
+   "model": "CR8DEANEJXDQ",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050JVW",
+   "model": "CR8DEANEJYD1",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LLE",
+   "model": "CR8DEANEJYD9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050JVT",
+   "model": "CR8DEENBFED1",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LLV",
+   "model": "CR8DEENBFED9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050JVS",
+   "model": "CR8DEKNBFED1",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LLW",
+   "model": "CR8DEKNBFED9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    null,
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050JVR",
+   "model": "CR8DERYBFED1",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LLU",
+   "model": "CR8DERYBFED9",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R022C10SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LDT",
+   "model": "CR8DVSUIK0C3",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050QRF",
+   "model": "CR8DVSUIK0C6",
+   "type": "Fixed Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050UBJ",
+   "model": "CR8D0TPUFEF1",
+   "type": "Mother Flexible Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R026C00SPC500"
+    ],
+    [
+     "V800R026C00SPC500"
+    ],
+    [
+     "V800R026C00SPC500"
+    ],
+    [
+     "V800R026C00SPC500"
+    ],
+    [
+     "V800R026C00SPC500"
+    ],
+    [
+     "V800R026C00SPC500"
+    ],
+    [
+     "V800R026C00SPC500"
+    ],
+    [
+     "V800R026C00SPC500"
+    ],
+    [
+     "V800R026C00SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LCV",
+   "model": "CR8DLPUFT0D1",
+   "type": "Mother Flexible Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LCT",
+   "model": "CR8DLPUFT171",
+   "type": "Mother Flexible Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050LCU",
+   "model": "CR8DLPUFT181",
+   "type": "Mother Flexible Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R023C00SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050NKC",
+   "model": "CR8DLPUFT6E4",
+   "type": "Mother Flexible Board",
+   "slots": "1-4",
+   "sfus": [
+    null,
+    null,
+    [
+     "V800R024C00SPC500"
+    ],
+    null,
+    null,
+    null,
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050NKD",
+   "model": "CR8DLPUFT6L4",
+   "type": "Mother Flexible Board",
+   "slots": "1-4",
+   "sfus": [
+    null,
+    null,
+    [
+     "V800R024C00SPC500"
+    ],
+    null,
+    null,
+    null,
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050NKB",
+   "model": "CR8DLPUFT6T4",
+   "type": "Mother Flexible Board",
+   "slots": "1-4",
+   "sfus": [
+    null,
+    null,
+    [
+     "V800R024C00SPC500"
+    ],
+    null,
+    null,
+    null,
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C00SPC500"
+    ],
+    [
+     "V800R024C10SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050RDA",
+   "model": "CR8DMSUF80C0",
+   "type": "Mother Flexible Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ]
+   ]
+  },
+  {
+   "part": "03050RAQ",
+   "model": "CR8DVSUF80C1",
+   "type": "Mother Flexible Board",
+   "slots": "1-4",
+   "sfus": [
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ],
+    [
+     "V800R025C00SPC500"
+    ]
+   ]
+  }
+ ]
+}

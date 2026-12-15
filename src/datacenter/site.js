@@ -1,3 +1,4 @@
+import {inviteToFuture} from './epoch-invite.js';
 import {createFootsteps} from './tokyo-audio.js';
 import {createScene as createInterior} from './scene.js';
 import {createWalkTools} from './walk-tools.js';
@@ -24,6 +25,7 @@ export async function createScene(host,opts){
  tools.querySelector('#cablingOpen').onclick=()=>opts.onCabling?.();
  tools.querySelector('#designExport').onclick=()=>opts.onDesignExport?.();
  const epoch=tools.querySelector('#epochToggle'),pond=tools.querySelector('#visitPond');
+ const triedFuture=inviteToFuture(epoch,postureInput.signal);
  const sound=createFootsteps(tools.querySelector('#dcAudio'),postureInput.signal);
  pond.onclick=()=>{setSit(false);interior.viewPond()};
  function syncTools(){
@@ -37,9 +39,10 @@ export async function createScene(host,opts){
   if(year===2126)document.body.classList.add('epoch-loading');
   try{
    await interior.travelYear(year,instant||matchMedia('(prefers-reduced-motion: reduce)').matches);
+   if(year===2126)triedFuture();
    epoch.title=year===2126?'กลับปี 2026 · T':'ข้ามไปปี 2126 · T';
   }catch(error){
-   console.warn('Tokyo Platform',error);
+   console.warn('2126',error);
    epoch.title='โหลดฉากไม่สำเร็จ กดเพื่อลองอีกครั้ง';
    epoch.textContent='ลองอีกครั้ง · T';
    return;

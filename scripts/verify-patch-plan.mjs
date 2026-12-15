@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {frames,bom,cards,cardInterfaces,checkBoards,slotPosition,plateFile} from '../src/datacenter/pe-boards.js';
+import {X4,frames,bom,cards,cardInterfaces,checkBoards,slotPosition,plateFile} from '../src/datacenter/pe-boards.js';
 import {interfaces,compatible,inventory,changeBoards,validatePlan,links,trimLinks} from '../src/datacenter/patch-plan.js';
 import {fromBayface,toBayface} from '../src/datacenter/rack-placement.js';
 import {hasAssembly,buildHardware} from '../src/datacenter/equipment-parts.js';
@@ -88,10 +88,50 @@ assert.throws(()=>validatePlan(racks,models),/Combo/);
 edge.patchLeads[1].a=device(edge,2);validatePlan(racks,models);
 edge.patchLeads[1].label='os2-01';assert.throws(()=>validatePlan(racks,models));edge.patchLeads[1].label='LAN-01';
 const env={window:{}};
-for(const file of ['bayface-accessories','bayface-model'])vm.runInNewContext(fs.readFileSync('web/'+file+'.js','utf8'),env);
+for(const file of ['x4-hardware','bayface-accessories','bayface-model'])vm.runInNewContext(fs.readFileSync('web/'+file+'.js','utf8'),env);
 const data=toBayface(racks,'Project',models),out=env.window.NOAH_BAYFACE_MODEL.validate(data,new Set(models.map(m=>m.id)));
 const restored=fromBayface(structuredClone(out),models);validatePlan(restored,models);
 assert.deepEqual(links(restored),links(racks));assert.deepEqual(restored[0].items[0].boards,pe.boards);
 racks[0].items.shift();trimLinks(racks);assert.equal(links(racks).length,1);
+// Independently transcribed inclusive start versions from the two
+// Matched Parts tables for Huawei CR8PBKP04AC0 (02353CVY).
+const x4Minima={
+ '03059130':['V800R012C00SPC300','V800R012C10SPC300'],
+ '03050BEA':['V800R012C10SPC300'],'03050BEA-001':['V800R021C10SPC600'],
+ '03050BBK':['V800R021C00SPC100'],'03050KAT':['V800R022C10SPC500'],
+ '03050KAS':['V800R022C10SPC500'],'03050KAU':['V800R022C10SPC500'],
+ '03050NKL':['V800R024C00SPC500'],'03050QXK':['V800R024C10SPC500']
+};
+assert.deepEqual(X4.fabrics.map(r=>r.bom).sort(),Object.keys(x4Minima).sort());
+assert.deepEqual(X4.versions,[...new Set(X4.versions)].sort());
+let combinations=0;
+for(const [sfu,[control,service=control]] of Object.entries(x4Minima)){
+ for(const v of [control,service])assert(X4.versions.includes(v));
+ for(const version of X4.versions)for(const [slot,sku,min] of [[4,X4.mpu,control],[0,X4.lpu,service]]){
+  const config={sfu,version},boards=Array(6).fill('');boards[slot]=sku;
+  const check=()=>checkBoards(X4.model,boards,false,config);
+  if(version<min)assert.throws(check,new RegExp(min===control||version>=control?min:control));
+  else assert.doesNotThrow(check);
+  combinations++;
+ }
+}
+const x4={model:X4.model,name:'X4',id:'x4',u:10,size:10};
+const lab=[{...racks[0],items:[x4]}];
+const first={sfu:'03059130',version:'V800R012C00SPC300'},late={sfu:'03050BEA-001',version:'V800R021C10SPC600'};
+const rpOnly=['','','','',X4.mpu,''],full=[X4.lpu,'','','',X4.mpu,''];
+changeBoards(lab,models,'x4',rpOnly,first);
+assert.throws(()=>changeBoards(lab,models,'x4',full),/V800R012C10SPC300/);
+assert.throws(()=>changeBoards(lab,models,'x4',null),/Interface List/);
+assert.deepEqual(x4.boards,rpOnly);
+for(const profile of [null,{}, {...late,sfu:'03059129'}, {...late,sfu:'CR8DSFUI4TC4'}, {...late,version:'V800R999C00SPC999'},{...late,version:'V800R021C10'}, {...late,revision:'-001'}]){
+ assert.throws(()=>changeBoards(lab,models,'x4',full,profile));assert.deepEqual(x4.x4,first);
+}
+changeBoards(lab,models,'x4',full,late);assert.equal(inventory(lab,models).get('x4').ports.length,20);
+const transfer=toBayface(lab,'X4',models),validateBay=()=>env.window.NOAH_BAYFACE_MODEL.validate(transfer,new Set(models.map(m=>m.id)));
+assert.deepEqual(fromBayface(structuredClone(validateBay()),models)[0].items[0].x4,late);
+transfer.items[0].x4.version='V800R021C00SPC100';
+assert.throws(validateBay,/03050BEA-001/);
+x4.x4=first;assert.throws(()=>validatePlan(lab,models),/V800R012C10SPC300/);
+console.log('PASS X4 · '+combinations+' MPU/LPU by BOM × version checks, preset, invalid import, rollback and Bayface');
 assert.equal(JSON.stringify(models),snapshot);
-console.log('PASS 40 hardware models, both faces, 4 modular chassis, 6 rates, shared sockets, cable IDs, cleanup and Bayface round-trip');
+console.log('PASS 52 hardware models, both faces, 4 modular chassis, 6 rates, shared sockets, cable IDs, cleanup and Bayface round-trip');

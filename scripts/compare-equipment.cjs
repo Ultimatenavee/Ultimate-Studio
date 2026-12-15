@@ -69,6 +69,7 @@ const bundle=require('esbuild').buildSync({stdin:{contents:`
  await p.goto('http://127.0.0.1:8080/equipment-lab');await p.addScriptTag({content:bundle});
  const list=require('../src/datacenter/devices.json'),report=[];
  for(let i=0;i<list.length;i++){
+  if(process.argv[3]&&!list[i].id.startsWith(process.argv[3]))continue;
   const info=await p.evaluate(i=>prepare(i),i);report.push(info);
   const tall=info.dim.height/info.dim.width>.4;
   for(const side of ['front','rear']){

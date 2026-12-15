@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/ultimate-logo.png"><title>NetEngine 8000 X4 · ตรวจคู่การ์ดและ SFU</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6f9;color:#15314b;font:15px/1.6 system-ui,sans-serif}
+header{background:#10293e;color:#fff;padding:26px max(5vw,18px)}h1{margin:.12em 0;font-size:clamp(20px,4vw,34px)}
+header small{font-weight:700;color:#7be5da;letter-spacing:1.5px}
+a{color:#106697}header a{color:#8be3db}main{max-width:1500px;margin:auto;padding:15px 4vw}
+form{display:flex;flex-wrap:wrap;gap:14px;background:white;border:1px solid #d6e1e9;border-radius:16px;padding:18px}
+label{flex:1;min-width:min(100%,216px);font-weight:600}input,select{display:block;width:100%;padding:11px 9px;margin-top:6px;border:1px solid #c3d2de;background:white;border-radius:8px;font:inherit;font-weight:400}
+section{overflow:auto;max-height:64vh;background:white;border-radius:12px;border:1px solid #d6e1e9}
+table{border-spacing:0;width:100%;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 15px;border-bottom:1px solid #dfebef}
+th{position:sticky;top:0;background:#174560;color:white}tr:hover{background:#f0f9fb}
+small{display:block;color:#567086}.good{color:#087667}.bad{color:#a63e12}
+#total{font-weight:700}p{max-width:1000px}
+</style></head>
+<body><header><small>ULTIMATE  /  HARDWARE REFERENCE</small><h1>NetEngine 8000 X4</h1>
+<a id="source" target="_blank" rel="noopener">CR8PBKP04AC0 · 02353CVY ↗</a>　·　Huawei Info-Finder　15 ธ.ค. 2026</header>
+<main>
+<p>ค้นหาตามรุ่นหรือรหัสชิ้นส่วน แล้วเลือก SFU และซอฟต์แวร์เพื่อตรวจเวอร์ชันเริ่มต้นและข้อยกเว้นตามตาราง Matched Parts ของแชสซีนี้</p>
+<form id="filters"><label>การ์ด / BOM<input id="search" type="search" placeholder="เช่น CR8D00EENBC1 หรือ 03050BDG"></label><label>SFU<select id="fabric"><option value="">ทุก BOM</option></select></label><label>Software Version<select id="release"><option value="">ทุกเวอร์ชัน</option></select></label></form>
+<p id="total" aria-live="polite">กำลังอ่านตาราง…</p>
+<section><table><thead><tr><th>การ์ด / BOM</th><th>ประเภท / สล็อต</th><th>SFU / BOM</th><th>เริ่มรองรับ</th><th>ผลตรวจ / เวอร์ชันยกเว้น</th></tr></thead><tbody id="rows"></tbody></table></section>
+<p>ตารางครอบคลุม MPU, Fixed Board และ Mother Flexible Board สำหรับการตรวจคู่กับ SFU โดยตรง การ์ดลูกต้องตรวจตามแผงแม่อีกขั้น ในฉาก 3D เปิดให้ติดตั้งเฉพาะการ์ดที่มีโปรไฟล์สล็อตและพอร์ตแล้ว คลิกรหัสเพื่อเปิดตารางผู้ผลิต</p>
+</main>
+<script src="x4-hardware.js"></script><script src="x4-reference.js"></script></body></html>

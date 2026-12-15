@@ -6,7 +6,7 @@ import manifest from './museum-sprites.json' with {type:'json'};
 export function createMuseumSpriteAtlas({invalidate=()=>{},loadingManager}={}){
  let disposed=false;const maps=[],materials=[];
  const plane=new T.PlaneGeometry(1,1).translate(0,.5,0);
- const atlas=new T.TextureLoader(loadingManager).load('assets/ayothaya/lab/exhibits.png',()=>{if(!disposed)invalidate();});
+ const atlas=new T.TextureLoader(loadingManager).load('assets/datacenter/exhibits.png',()=>{if(!disposed)invalidate();});
  atlas.colorSpace=T.SRGBColorSpace;atlas.generateMipmaps=false;atlas.minFilter=atlas.magFilter=T.LinearFilter;
  function sprite(id,width,maxHeight=Infinity){
   const f=manifest.frames[id];if(!f)throw Error('Missing museum image: '+id);

@@ -1,5 +1,6 @@
 import {devices,racks} from './data.js';
-import {cards,frames,cardInterfaces,legacyBoard} from './pe-boards.js';
+import {x4Panel,x4Selection,renderX4Choices} from './x4-selector.js';
+import {X4,cards,frames,cardInterfaces,legacyBoard} from './pe-boards.js';
 import {media,rate,compatible,connectionIssue,changeBoards,inventory,links,editLink,resolveEnd,describe,validatePlan} from './patch-plan.js';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,7 +10,7 @@ const source=(url,text)=>`<a href="${esc(url)}" target="_blank" rel="noopener no
 const title=({item,rack})=>rack.id+' · U'+item.u+' · '+item.name;
 const serial=n=>'DC-'+String(n).padStart(4,'0');
 const portLabel=p=>p.name+' · '+p.connector+' · '+p.speeds.map(rate).join('/');
-export function openPatchStudio({scene,editor,selected,initialTab="connect",initialDevice}){
+export function openPatchStudio({scene,editor,selected,initialTab="connect",initialDevice,initialCables}){
  if(document.querySelector('#patchStudio'))return;
  scene.pauseWalkInput();
  const dlg=document.createElement('dialog');
@@ -30,10 +31,41 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
   try{
    const next=structuredClone(racks);mutate(next);validatePlan(next,devices);
    if(!await editor.update(next,message))throw Error('บันทึกไม่ได้ โปรดตรวจสถานะ Project');
+   if(initialCables){dlg.close();return}
    editing=null;render(show);tell(message);
   }catch(e){tell(e.message,true);}finally{dlg.removeAttribute('aria-busy')}
  }
  const sorted=()=>[...map.values()].sort((a,b)=>Number(b.ri===selected)-Number(a.ri===selected)||a.ri-b.ri||b.item.u-a.item.u);
+ // Direct 3D selection is keyed by lead ID, including shared cable trays.
+ function cableDetails(id){
+  list=links(racks).filter(l=>initialCables.includes(l.id));map=inventory(racks,devices);
+  const cable=list.find(l=>l.id===id);
+  if(!cable){dlg.close();return}
+  dlg.classList.add('cable-details');
+  $('patchHeading').textContent='สาย '+cable.label;
+  const ends=['a','b'].map(k=>{
+   const e=resolveEnd(map,cable[k]);
+   return '<div class="cable-stop"><b>'+k.toUpperCase()+'</b><div>'+esc(title(e))+'<br><strong>'+esc(e.port.name)+'</strong> · '+esc(e.port.connector)+'</div></div>';
+  });
+  article.innerHTML=(list.length>1?'<label>สายในแนวเดียวกัน<select id="cableChoice">'+list.map(l=>option(l.id,l.label+' · '+rate(l.speed),id===l.id)).join('')+'</select></label>':'')+
+   '<p class="cable-type"><i style="background:'+esc(cable.color)+'"></i>'+esc(media[cable.medium].name)+' · '+rate(cable.speed)+'</p>'+
+   ends.join('')+'<p>ราง'+(cable.path==='left'?'ซ้าย':'ขวา')+' · ระยะเดิน '+(scene.routeLength(id)||0).toFixed(2)+' ม. · เผื่อ '+cable.slack+' ม.</p>'+
+   '<div class="patch-actions"><button id="cableRemove">ถอดสาย</button><button id="cableEdit" class="action">แก้ไขรายละเอียด</button></div>';
+  tell('');
+  if($('cableChoice'))$('cableChoice').onchange=e=>cableDetails(e.target.value);
+  $('cableEdit').onclick=()=>{
+   editing=cable;dlg.classList.remove('cable-details');
+   $('patchHeading').textContent='แก้ไขสาย '+cable.label;render('connect');
+  };
+  $('cableRemove').onclick=()=>{
+   tell('ถอด '+cable.label+' และคืนพอร์ตทั้งสองฝั่งใช่ไหม',true);
+   article.querySelector('.patch-actions').innerHTML='<button id="cableCancel">ยกเลิก</button><button id="cableConfirm">ยืนยันถอดสาย</button>';
+   $('cableCancel').onclick=()=>cableDetails(id);
+   $('cableConfirm').onclick=()=>save(next=>editLink(next,id,null),'ถอดสาย '+cable.label+' แล้ว','list');
+   $('cableCancel').focus();
+  };
+  article.scrollTop=0;
+ }
  function connect(){
   const units=sorted().filter(u=>u.ports.length);
   if(units.length<2)return empty('ต้องมีอย่างน้อยสองเครื่องที่มีพอร์ตเครือข่ายหรือ ODF');
@@ -91,7 +123,7 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
   $('wireMedium').onchange=()=>{$('wireColor').value=media[$('wireMedium').value].color;preview()};
   $('wireColor').oninput=$('wireLabel').oninput=preview;
   if(!editing)autoMedium();preview();
-  if(editing)$('wireCancel').onclick=()=>{editing=null;render('list')};
+  if(editing)$('wireCancel').onclick=()=>{if(initialCables)return cableDetails(editing.id);editing=null;render('list')};
   $('wireSave').onclick=()=>{
    const lead={id:editing?.id||crypto.randomUUID(),a:end('a'),b:end('b'),medium:$('wireMedium').value,speed:+$('wireRate').value,
     label:$('wireLabel').value.trim(),color:$('wireColor').value,path:$('wirePath').value,slack:$('wireSlack').valueAsNumber};
@@ -112,6 +144,7 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
   article.innerHTML=`<label>Chassis<select id="peDevice">${units.map(u=>option(u.item.id,title(u),u===unit)).join('')}</select></label>
    <p>${esc(model.name)} · ${f.family==='PIC'?'DC · ':''}${esc(item.boards?'การ์ดที่ออกแบบเอง':'Interface List เดิม · '+unit.ports.length+' พอร์ต')}</p>
    <div class="patch-actions"><button id="pePreset">ใช้ Interface List เดิม</button><button id="peClear">ถอดทุกการ์ด</button></div>
+   ${x4Panel(item)}
    <h3>Route processor · ${f.control}</h3><div class="patch-grid">${choices.slice(f.count).join('')}</div>
    <h3>Interface · ${f.family}</h3><div class="patch-grid">${choices.slice(0,f.count).join('')}</div>
    <div class="patch-actions"><b id="slotCount"></b><button id="peApply" class="action">บันทึกการ์ด</button></div>
@@ -120,21 +153,33 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
    <details><summary>อ้างอิงทางเทคนิค</summary>${source(f.source,'Slot layout')} · ${[...f.processors,...new Set(f.options.map(code))].map(s=>source(cards[s].url,s)).join(' · ')}</details>`;
   const selectors=[...article.querySelectorAll('[data-slot]')].sort((a,b)=>+a.dataset.slot- +b.dataset.slot);
   function update(){
-   const boards=selectors.map(s=>s.value),ports=cardInterfaces({...item,boards}),rp=boards.slice(f.count).filter(Boolean).length;
+   const boards=selectors.map(s=>s.value),x4=x4Selection(article);
+   if(item.model===X4.model){
+    renderX4Choices(article);
+    const reason=X4.planIssue(boards,x4);
+    $('peApply').disabled=!!reason;
+    $('pePreset').disabled=!!X4.planIssue(null,x4);
+    $('pePreset').title=X4.planIssue(null,x4);
+    if(reason){
+     $('slotCount').textContent='ชุดนี้ยังบันทึกไม่ได้';$('slotPreview').textContent='';
+     tell(reason+' · เปลี่ยนรุ่นซอฟต์แวร์ ชุด SFU หรือถอดการ์ดที่ไม่รองรับ',true);return;
+    }
+   }
+   const ports=cardInterfaces({...item,boards,x4}),rp=boards.slice(f.count).filter(Boolean).length;
    $('slotCount').textContent=ports.length+' พอร์ต · '+rp+' / 2 '+f.control;
    $('slotPreview').textContent=ports.map(p=>p.name).join(' · ')||'ไม่มีพอร์ต';
    tell(!rp?'ยังไม่มีบอร์ดควบคุม · เป็นแบบร่างเท่านั้น':rp===1?'มีบอร์ดควบคุม 1 ใบ ยังไม่มีสำรอง':'เลือกบอร์ดควบคุมสองใบ');
   }
   function apply(boards){
    save(next=>{
-    changeBoards(next,devices,item.id,boards);
+    changeBoards(next,devices,item.id,boards,x4Selection(article));
    },boards?'ปรับการ์ดและ Interface List ของเครื่องนี้แล้ว':'กลับมาใช้ Interface List เดิมแล้ว','boards');
   }
   $('peDevice').onchange=()=>{selectedPE=$('peDevice').value;configure()};
   $('peClear').onclick=()=>{selectors.forEach(s=>s.value='');update()};
   $('pePreset').onclick=()=>apply(null);
   $('peApply').onclick=()=>apply(selectors.map(s=>s.value));
-  selectors.forEach(s=>s.onchange=update);update();
+  article.querySelectorAll('[data-slot],[data-x4-version],[data-x4-sfu]').forEach(s=>s.onchange=update);update();
   if(!item.boards)tell('ยังใช้รายการเดิมอยู่ · เลือกการ์ดด้านล่างเพื่อสร้างชุดใหม่');
  }
  function register(){
@@ -174,5 +219,7 @@ export function openPatchStudio({scene,editor,selected,initialTab="connect",init
  $('patchClose').onclick=()=>dlg.close();
  dlg.addEventListener('keydown',e=>{if(e.code!=='Escape')e.stopPropagation()});
  dlg.onclose=()=>{dlg.remove();scene.focusWalkInput()};
- render(initialTab);dlg.showModal();
+ if(initialCables){
+  dlg.classList.add('direct-lead');dlg.showModal();cableDetails(initialCables[0]);
+ }else{render(initialTab);dlg.showModal()}
 }

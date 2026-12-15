@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="884" height="1494" viewBox="0 0 884 1494">
+<defs>
+ <linearGradient id="shell"><stop stop-color="#788086"/><stop offset=".19" stop-color="#c8cbcd"/><stop offset=".82" stop-color="#adb4b8"/><stop offset="1" stop-color="#5e676d"/></linearGradient>
+ <pattern id="vents" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#596068"/><circle cx="4" cy="4" r="2.8" fill="#151c23"/></pattern>
+</defs>
+<rect width="884" height="1494" fill="url(#shell)"/>
+<rect x="40" y="7" width="804" height="1480" fill="none" stroke="#454e51" stroke-width="2"/>
+<rect x="62" y="124.28" width="760" height="110" fill="url(#vents)"/><rect x="62" y="1274.66" width="760" height="110" fill="url(#vents)"/>
+<g transform="translate(582 1060.74)"><rect width="209" height="62" rx="3" fill="#f0f1ef"/><text x="14" y="26" font-family="Arial" font-size="18" fill="#182022">OSN 9800 M24</text><text x="14" y="47" font-family="Arial" font-size="12" fill="#38414a">REAR  /  ILLUSTRATION</text></g>
+</svg>

@@ -30,9 +30,9 @@ export function importRackIntoStudio(data,{app,bayfaceModel,bayface,specs,editor
   return result;
  });
  const racks=incoming.racks.map((r,i)=>({...r,id:rackIDs.get(r.id),x:x+i*500}));
- const merged=bayfaceModel.validate({title:current.racks.length?current.title:incoming.title,racks:[...current.racks,...racks],items:[...current.items,...items]},known);
+ const merged=bayfaceModel.validate({showWiring:incoming.showWiring??current.showWiring,title:current.racks.length?current.title:incoming.title,racks:[...current.racks,...racks],items:[...current.items,...items]},known);
  app.transaction(p=>{
-  if(p.name==='Untitled project'&&!p.devices?.length&&!current.racks.length)p.name='Datacenter · '+incoming.racks[0].name;
+  if(p.name==='Untitled project'&&!p.devices?.length&&!current.racks.length)p.name=incoming.title||'Datacenter · '+incoming.racks[0].name;
   p.bayface=merged;
  });
  const saved=editor?.saveLocal(),id=racks[0].id;

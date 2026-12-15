@@ -1,3 +1,4 @@
+import {nokia} from './nokia-layout.js';
 import {panelLayout} from './pe-panels.js';
 import {plateFile,slotPosition,checkBoards} from './pe-boards.js';
 import {profiles} from './equipment-profiles.js';
@@ -6,9 +7,9 @@ import * as T from 'three';
 // Visual assemblies, in millimetres. Coordinates face the observer on each
 // side. No pick targets or electrical bindings are inferred from the pictures.
 const ink=0x10171d,voidColor=0x040709,steel=0xabb5bb,bright=0xe0e6e8,slate=0x53616c,brass=0xd4a258;
-const units=new Set(['cisco-c1121-8pltep','cisco-asr-1001-x','fortinet-fortigate-100f',
+const units=new Set(['huawei-osn9800-m12','huawei-osn9800-m24','cisco-c1121-8pltep','cisco-asr-1001-x','fortinet-fortigate-100f',
  'huawei-ne40e-x8a','huawei-ne8000-m8','huawei-s6730-h24x6c']);
-export function hasAssembly(id){return units.has(id)||Object.hasOwn(profiles,id);}
+export function hasAssembly(id){return Object.hasOwn(nokia,id)||units.has(id)||Object.hasOwn(profiles,id);}
 
 export function buildHardware(id,dim,full,boards,panelMap){
  checkBoards(id,boards,true);
@@ -184,6 +185,85 @@ export function buildHardware(id,dim,full,boards,panelMap){
   part(sheet,x,y,z,w,h,1,0xffffff,0,paint);
  }
  const px=(v)=>v*W/900;
+ if(id==='huawei-osn9800-m12'||id==='huawei-osn9800-m24'){
+  const tall=id.endsWith('24'),first=tall?.082:.104,step=tall?.061:.061,top=tall?.188:.264,bottom=tall?.799:.934;
+  for(let j=0;j<(tall?14:13);j++){
+   const x=(first+j*step)*W;
+   for(const y of [top*H,bottom*H]){
+    box(x+7,y,3.5,13,tall?9:6,5.5,steel);
+    box(x+7,y,7,8,3.5,2.3,bright);
+    if(full)screw(x+2.2,y,8.15,2.4);
+   }
+  }
+  for(const x of [W*.025,W*.975])for(const fy of [.09,.26,.5,.72,.94])screw(x,H*fy,3.7,5);
+  if(!tall&&full)for(const xx of [.234,.262])for(let i=0;i<11;i++){
+   const yy=(.353+i*.049)*H;
+   for(const dy of [-2.73,2.73]){
+    disk(W*xx,yy+dy,3.15,4.8,3.75,brass);
+    disk(W*xx,yy+dy,5.15,3.1,.56,ink,polymer);
+   }
+  }
+  side=-1;
+  frame(W/2,H/2,3.2,W-5,H-5,2.5,slate,4.1);
+  for(const x of [12,W-12])for(let j=0;j<(tall?14:7);j++)screw(x,(j+.5)*H/(tall?14:7),4);
+  for(const k of [.12,.89])screen(W/2,k*H,3.2,W*.86,Math.min(55,H*.13),3.2,slate);
+  side=1;
+ }
+ if(Object.hasOwn(nokia,id)){
+  const spec=nokia[id],dark=spec.type==='dense'||spec.type==='mixed';
+  const body=dark?0x4c4d52:0xb2b8b8;
+  for(const group of [spec.cells,spec.rear]){
+   side=group===spec.cells?1:-1;
+   for(const part of group){
+    const x=W*part.x,y=H*part.y,w=part.w*W,h=part.h*H;
+    const small=Math.min(w,h);
+    if(part.kind==='mesh'){
+     if(full)screen(x,y,3,w,h,2.72,body);
+     continue;
+    }
+    frame(x,y,3,w,h,1.1,slate,1.65);
+    if(part.kind==='fan'){
+     const size=Math.min(w,h/part.rows)*.79;
+     box(x,y,2.96,w-1,h-1,.52,ink,0,polymer);
+     for(let i=0;i<part.rows;i++)rotor(x,y-h/2+(i+.5)*h/part.rows,3.24,size);
+     screen(x,y,6,w-1,h-1,3.2,body);
+     box(x,y-h*.415,6.55,w*.68,6.5,2.1,0x253040);
+     if(full)box(x,y+h*.421,8,w*.62,3.35,4.8,0x515d69);
+    }else if(part.kind==='power'||part.kind==='dc'){
+     if(full)screen(x,y,3.2,w-2,h-2,3.3,body);
+     const off=part.kind==='dc';
+     if(!off)ac(x,y,4.12,Math.min(32,w*.61),Math.min(23,h*.66));
+     else{
+      box(x,y,5,w*.55,21,4,0x24614c);
+      for(const dx of [-7,7]){disk(x+dx,y,8.2,7,4,brass);screw(x+dx,y,10.4)}
+     }
+     disk(x+w*.4,y,4.5,2.6,2,0x7cc669,polymer);
+     if(h>42)handle(x-w*.42,y,3,h*.64);
+    }else if(part.kind==='cpu'){
+     const span=Math.min(28,w*.28),cx=x-w*.22;
+     for(let i=0;i<2;i++)port(cx+i*span*.76,y,'rj',3,span*.698,10.8);
+     for(let i=0;i<4;i++)disk(x+w*.33,y+(i-1.3)*2.9,3.45,1.7,1.65,i===1?0xa9e967:0x162128,polymer);
+     if(h>48)port(x,y+h*.3,'usb',3,14,6);
+    }else{
+     for(const s of [-1,1]){
+      box(x+s*w*.462,y,3.77,11,h*.87,3.8,body);
+      handle(x+s*w*.454,y,4.63,h*.67,slate);
+      if(full)screw(x+s*w*.477,y,6.23);
+     }
+     if(full)screen(x,y-h*.381,3.1,w*.795,h*.115,2.44,body);
+    }
+    if(full&&small>22)for(const s of [-1,1])screw(x+s*(w/2-4),y-h/2+4,4,3.38);
+   }
+  }
+  side=1;
+  for(const p of spec.pins){
+   const x=p.x*W,y=p.y*H,w=Math.min(p.w*W,21),h=Math.min(p.h*H,12);
+   port(x,y,'sfp',2.74,w,h);
+   if(full){
+    for(const s of [-1,1])box(x+s*w*.36,y-h*.38,5.7,w*.12,.68,.55,slate);
+   }
+  }
+ }
  if(id==='cisco-asr-1001-x'){
   for(let i=0;i<4;i++)for(const y of [16.9,30.9])port(px(337+i*28.4),y,'sfp',1.75,13.75,11.9);
   for(const y of [15.6,31.1])port(px(464),y);

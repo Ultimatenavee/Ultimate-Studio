@@ -11,10 +11,10 @@ import {reclaim} from 'tokyo:overgrowth';
 import {random} from 'tokyo:parts';
 
 const output=new T.Group(),maps=new Map();
-function picture(name,image,size){
+function picture(name,image,size,detail=false){
  const c=document.createElement('canvas');c.width=c.height=size;
  const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(image,0,0,size,size);
- return window.writeGarden(name+'.webp',c.toDataURL('image/webp',.89));
+ return window.writeGarden(name+(detail?'hd':'')+'.webp',c.toDataURL('image/webp',detail?.967:.89));
 }
 function pack(name,build){
  const group=new T.Group(),parts=new Map();
@@ -42,7 +42,7 @@ function pack(name,build){
   output.add(mesh);
  }
 }
-async function originalModels(){
+async function originalModels(detail){
  pack('tree',g=>woodland(g).tree(12,0,0,6.5));
  pack('track',g=>woodland(g).trackTree(7.84,0,1,1));
  pack('curtain',g=>{const p=reclaim(g);p.curtain(0,0,0,.53,1.42,11);p.finish()});
@@ -57,7 +57,8 @@ async function originalModels(){
  });
  pack('truss',g=>frame(g,0,true));
  pack('fluorescent',g=>lighting(g,0,0,false));
- for(const [key,img] of maps)await picture(key,img,key==='bark'?384:1024);
+ for(const [key,img] of maps)await picture(key,img,detail?img.width:key==='bark'?384:1024,detail);
+ if(detail)return;
  const binary=await new GLTFExporter().parseAsync(output,{binary:true});
  const url=await new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(new Blob([binary]))});
  await window.writeGarden('platform.glb',url);
@@ -95,7 +96,13 @@ async function skyline(){
  await window.writeGarden('skyline.webp',renderer.domElement.toDataURL('image/webp',.89));
  rt.dispose();renderer.dispose();
 }
-window.bakeGarden=async()=>{
+window.bakeGarden=async detail=>{
+ if(detail){
+  for(const [i,name] of [[0,'forest'],[1,'moss'],[4,'worn']]){
+   const img=new Image();img.src='/'+i;await img.decode();await picture(name,img,img.width,true);
+  }
+  return originalModels(true);
+ }
  for(const [i,name] of ['forest','moss','oxide'].entries()){
   const img=new Image();img.src='/'+i;await img.decode();await picture(name,img,768);
  }

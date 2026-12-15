@@ -1,6 +1,7 @@
 // Planning profiles for the DC M-series, X4 AC/HVDC and X8A DC chassis in devices.json.
 // The chassis determines the slot family. The planned card, never the RP, supplies service ports.
-const finder='https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=';
+import '../../web/x4-hardware.js';
+export const X4=globalThis.UTS_X4;
 const manual='https://actfornet.com/ueditor/php/upload/file/20190108/1546893559640541.pdf';
 const mGuide='https://data.nag.wiki/Huawei/Datasheet/NE8000/M8_M14_Boards.pdf#page=';
 const layout='https://portal.dataprev.gov.br/sites/default/files/consultas_publicas/ata_consulta_publica_roteadores_concentracao_mpls.pdf';
@@ -10,14 +11,14 @@ export const cards={
  CR8DIPU1T2C1:{label:'IPU-1T2 · Integrated processing',url:mGuide+21},
  CR8DIPU1T2C3:{label:'IPU-1T2 · Integrated processing',url:mGuide+15},
  CR8D0IPU2TC1:{label:'IPU-2T · Integrated processing',url:mGuide+8},
- CR8D0MPUA1C0:{label:'MPUA1 · Main processing',url:finder+'03059123&productModel=CR8D0MPUA1C0#matchRelation'},
+ CR8D0MPUA1C0:{label:'MPUA1 · Main processing',url:X4.url('03059123',X4.mpu)},
  CR5D0SRUA870:{label:'SRUA-480-A · Switch & route',url:manual+'#page=238'},
  CR5D00LAXF91:{label:'10 × 1/10G · SFP+',count:10,connector:'SFP+',speeds:[1000,10000],url:mGuide+48},
  CR5D00E4XM25:{label:'4 × 10/25G · SFP28',count:4,connector:'SFP28',speeds:[10000,25000],url:mGuide+51},
  CR5D0E5XMF94:{label:'1 × 100G · QSFP28',count:1,connector:'QSFP28',speeds:[100000],url:mGuide+55},
  'CR5D0E5XMF94-40':{label:'1 × 40G · QSFP+ · Port 0',count:1,connector:'QSFP+',speeds:[40000],url:mGuide+55},
  'CR5D0E5XMF94-50':{label:'2 × 50G · QSFP28',count:2,connector:'QSFP28',speeds:[50000],url:mGuide+55},
- CR8D00EENBC1:{label:'20 × 100G · QSFP28',count:20,connector:'QSFP28',speeds:[100000],url:finder+'03050BDG&productModel=CR8D00EENBC1#matchRelation'},
+ CR8D00EENBC1:{label:'20 × 100G · QSFP28',count:20,connector:'QSFP28',speeds:[100000],url:X4.url('03050BDG',X4.lpu)},
  CR5D00LEXF76:{label:'20 × 10G · SFP+',count:20,connector:'SFP+',speeds:[10000],url:manual+'#page=60'},
  CR5D0E2NC75:{label:'2 × 100G · CFP',count:2,connector:'CFP',speeds:[100000],url:manual+'#page=60'}
 };
@@ -36,7 +37,9 @@ export const frames={
  'huawei-ne8000-x4':chassis(4,'MPU','CR8D0MPUA1C0','LPU',['CR8D00EENBC1'],'https://support.huawei.com/enterprise/en/doc/EDOC1100382343/87d25189/chassis'),
  'huawei-ne40e-x8a':chassis(8,'SRU','CR5D0SRUA870','LPU',['CR5D00LEXF76','CR5D0E2NC75'],manual+'#page=59')
 };
-export function checkBoards(model,boards,readLegacy=false){
+export function checkBoards(model,boards,readLegacy=false,x4){
+ if(model===X4.model)X4.validate(boards,x4===undefined?X4.reference:x4);
+ else if(x4!==undefined)throw Error('กำหนดชุด SFU นี้ได้เฉพาะ X4 '+X4.part);
  if(boards==null)return;
  const f=frames[model];
  if(!f||!Array.isArray(boards)||boards.length!==f.count+2)throw Error('จำนวนสล็อตไม่ตรงรุ่น');
@@ -79,7 +82,7 @@ export function plateFile(sku){
  return 'assets/datacenter/pe/'+(sku?sku.split('-')[0]:'blank')+(sku==='CR5D0E5XMF94-50'?'-dual':'')+'.webp';
 }
 export function cardInterfaces(item){
- checkBoards(item.model,item.boards,true);
+ checkBoards(item.model,item.boards,true,item.x4);
  const f=frames[item.model];
  return item.boards.flatMap((sku,i)=>{
   if(!sku||i>=f.count)return [];

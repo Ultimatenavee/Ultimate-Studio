@@ -78,7 +78,7 @@ await fs.writeFile(path.join(output,'topology.pdf'),pdf);
 const parsed=await PDFLib.PDFDocument.load(pdf);assert.equal(parsed.getPageCount(),1);assert.equal(parsed.getTitle(),project.name);assert(Math.abs(parsed.getPage(0).getWidth()-1190.55)<.01);
 console.log('PASS JPEG/PDF: high-resolution scene with Thai labels, equipment, exact interfaces, A3 page');
 await verifyPPTX(s,'topology',4);
-const gallery={format:'noah-topology',version:3,name:'All 34 normalized equipment illustrations',links:[],devices:[],labels:[]};
+const gallery={format:'noah-topology',version:3,name:'All 44 normalized equipment illustrations',links:[],devices:[],labels:[]};
 for(const [i,m]of catalog.filter(m=>!m.hidden).entries()){
   const x=40+(i%4)*330,y=75+Math.floor(i/4)*300;
   const metadata=await sharp(await fs.readFile(path.join(root,'web',m.displayImage))).metadata();
@@ -89,7 +89,7 @@ for(const [i,m]of catalog.filter(m=>!m.hidden).entries()){
 const gs=await E.scene(gallery,catalog,resolveImage,{background:'theme',theme:'dark',details:false}),gsvg=E.svgFromScene(gs);
 await fs.writeFile(path.join(output,'catalog-gallery.svg'),gsvg);
 await sharp(Buffer.from(gsvg),{density:144}).png().toFile(path.join(output,'catalog-gallery.png'));
-await verifyPPTX(gs,'catalog-gallery',34);
+await verifyPPTX(gs,'catalog-gallery',44);
 const ts=await E.scene(project,catalog,resolveImage,{background:'transparent',labels:false,details:false,area:'viewport',bounds:{x:400,y:0,width:600,height:500}});const tsvg=E.svgFromScene(ts);assert(!tsvg.includes('<rect x="400" y="0" width="600" height="500" fill="#ffffff"'));assert(!tsvg.includes('BACKUP'));assert(tsvg.includes('viewBox="400 0 600 500"'));await fs.writeFile(path.join(output,'viewport-transparent.svg'),tsvg);await sharp(Buffer.from(tsvg)).png().toFile(path.join(output,'viewport-transparent.png'));const tm=await sharp(path.join(output,'viewport-transparent.png')).metadata();assert(tm.hasAlpha);assert.equal(tm.width,600);const portrait=await E.makePDF(jpeg,meta.width,meta.height,project.name,context.PDFLib,'portrait');assert((await PDFLib.PDFDocument.load(portrait)).getPage(0).getHeight()>1000);console.log('PASS PNG/SVG viewport, transparency, hidden labels and portrait PDF');
 // Imported models without artwork export as labelled placeholders, while moved
 // routes and labels use the same geometry in SVG/PDF/PPTX.

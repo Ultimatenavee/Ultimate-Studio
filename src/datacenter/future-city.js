@@ -17,7 +17,7 @@ const ground=`
  uniform sampler2D slopes;
  ${panorama}
  // Wet, intact access flooring along the traffic lanes, with vegetation in the seams.
- void surface(vec2 q, inout vec3 color, out float wet) {
+ void surface(vec2 q, inout vec3 color, out float wet,out float grain) {
   vec3 grass=texture2D(mossMap,q*.23).rgb;
   vec3 dirt=texture2D(forestMap,q*.32).rgb;
   float pattern=texture2D(forestMap,q*.067+.1).g;
@@ -37,9 +37,11 @@ const ground=`
   float growth=smoothstep(.26,.58,pattern*.85+grass.g*.85+dirt.g+seam*.11+beds*.42-lane*.17);
   float pool=texture2D(mossMap,q*.083+grass.gb*.06).g;
   wet=(1.-growth)*smoothstep(.045,.146,pool+lane*.047+pattern*.22);
-  vec3 turf=mix(dirt,grass*vec3(.61,1.92,.87),.80);
+  vec3 turf=mix(dirt,grass*vec3(.61,1.66,.87),.60+.21*pattern);
+  turf*=.68+.76*texture2D(forestMap,q*.87+grass.gb*.02).g;
   color=mix(color*vec3(.38,.49,.46)*(.84+dirt.g*1.35),turf,growth);
   color*=1.-.46*beds;
+  grain=(.55*dirt.g+.35*grass.g+.10*concrete.g)*growth*(1.-wet);
  }
 `;
 
@@ -51,7 +53,14 @@ function floodedFloor(floor,maps,gallery,clock,steps){
   shader.vertexShader='varying vec3 gardenPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n gardenPos=(modelMatrix*vec4(position,1.)).xyz;');
   shader.fragmentShader=ground+shader.fragmentShader
-   .replace('#include <map_fragment>','#include <map_fragment>\n float wet; surface(gardenPos.xz,diffuseColor.rgb,wet);')
+   .replace('#include <map_fragment>','#include <map_fragment>\n float wet,grain; surface(gardenPos.xz,diffuseColor.rgb,wet,grain);')
+   .replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+    vec3 r1=cross(dy,normal),r2=cross(normal,dx);
+    float det=dot(dx,r1);
+    vec3 grad=(r1*dFdx(grain)+r2*dFdy(grain))/max(abs(det),1e-8);
+    normal=normalize(normal-sign(det)*clamp(grad*.004,-.32,.32));`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(.76,.15,wet);')
    .replace('#include <opaque_fragment>',`
     vec3 eye=normalize(gardenPos-cameraPosition);
@@ -144,10 +153,10 @@ function weathering(maps,skin,ventMat){
 }
 
 // A scene owns one lazy copy of the textures and source geometry for both rooms.
-export function stationPool(lite){
+export function stationPool(lite,compact=()=>lite){
  let promise;
  return {
-  get:()=>promise??=loadStation(lite).catch(e=>{promise=null;throw e}),
+  compact,get:()=>promise??=loadStation(compact()).catch(e=>{promise=null;throw e}),
   dispose:()=>promise?.then(({pack,maps})=>{
    pack.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
    Object.values(maps).forEach(t=>t.dispose());
@@ -158,7 +167,10 @@ async function loadStation(lite){
  const path='assets/datacenter/tokyo/',loader=new T.TextureLoader(),maps={};
  const keys=['skyline','crown','groundcover','bark','moss','forest','oxide','worn'];
  const [pack,slopes,...images]=await Promise.allSettled([new GLTFLoader().loadAsync(path+'platform.glb'),waveTexture(lite),
-  ...keys.map(key=>loader.loadAsync(path+key+'.webp'))]);
+  ...keys.map(key=>{
+   const small=()=>loader.loadAsync(path+key+'.webp');
+   return lite||key==='skyline'||key==='oxide'?small():loader.loadAsync(path+key+'hd.webp').catch(small);
+  })]);
  const failure=[pack,slopes,...images].find(entry=>entry.status==='rejected');
  if(failure){
   for(const r of [slopes,...images])r.value?.dispose();
@@ -166,7 +178,7 @@ async function loadStation(lite){
   throw failure.reason;
  }
  for(const [i,{value:t}] of images.entries()){
-  maps[keys[i]]=t;t.colorSpace=T.SRGBColorSpace;t.anisotropy=lite?2:4;
+  maps[keys[i]]=t;t.colorSpace=T.SRGBColorSpace;t.anisotropy=lite?4:8;
   if(i>=3)t.wrapS=t.wrapT=T.RepeatWrapping;
  }
  maps.slopes=slopes.value;return {maps,pack:pack.value.scene};
@@ -177,7 +189,7 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
  const root=new T.Group(),canopy=new T.Group(),growth=new T.Group();
  canopy.add(growth);
  root.name='Tokyo Platform | 2126';const sky=horizon(maps.skyline);root.add(canopy,sky);
- const pond=waterGarden(root,maps,gallery,lite);
+ const pond=waterGarden(root,maps,gallery,lite||station.compact());
  const steps=Array.from({length:3},()=>new T.Vector3(0,0,-5));let toe=0;
  if(floor)root.add(floodedFloor(floor,maps,gallery,pond.clock,steps));
  const pose=new T.Object3D(),placements={};
@@ -241,10 +253,11 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
    add('garden',sign*9.75,-.39,z,half,2.82,2.5,2.73);
    add('garden',z,-.32,sign*10.51,0,2.92,2.4,2.25);
    add('tree',z,-.3,sign*(11.2+rand()*2),rand()*6,.77+rand()*.74);
-   add('garden',sign*8.65,0,z,half,1.8,1.84,1.47);
+   add('garden',sign*8.88,0,z,half+Math.sin(z)*.12,1.8,1.46+rand()*.42,1.27);
+   add('garden',sign*8.63,.01,z+.39,half-.04,1.62,.61+rand()*.45,.81);
    add('garden',z,0,sign*9.64,0,1.95,1.61,1.52);
   }
-  for(const z of [-8.24,.05,8.61])add('track',sign*8.31,.01,z,sign*1.03,.68+rand()*.22);
+  for(const z of [-8.24,.05,8.61])add('track',sign*(sign>0&&z===.05?9.38:8.31),.01,z,sign*1.03,.68+rand()*.22);
   for(const z of [-4.2,4.2]){
    if(sign<0)add('track',sign*6.74,0,z+sign*1.89,sign*.61,.56);
    add('garden',sign*6.7,0,z+sign*1.34,half,1.64,1.5,1.57);
@@ -282,12 +295,15 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
   if(!materials[finish]){
    const material=materials[finish]=new T.MeshStandardMaterial({
     vertexColors:true,roughness:leaf?.72:.91,metalness:finish==='metal'?.27:0,
-    map:maps[finish]||null,side:leaf?T.DoubleSide:T.FrontSide,alphaTest:leaf?.32:0
+    map:maps[finish]||null,side:leaf?T.DoubleSide:T.FrontSide,alphaTest:leaf?(finish==='crown'?.31:.34):0
    });
    if(leaf){
-    material.color.setRGB(1.16,1.25,1.05);
+    material.color.setRGB(1.09,1.14,1.02);
+    material.alphaToCoverage=true;
     material.onBeforeCompile=s=>{
      s.uniforms.time=wind;
+     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',
+      '#ifdef DOUBLE_SIDED\n float backlight=pow(max(0.,dot(normalize(vViewPosition),normalize(vec3(-.4,-.37,.54)))),2.); outgoingLight+=diffuseColor.rgb*(.06+backlight*.25)*(gl_FrontFacing?.28:1.);\n #endif\n #include <opaque_fragment>');
      s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       vec3 location=(instanceMatrix*vec4(position,1.)).xyz;

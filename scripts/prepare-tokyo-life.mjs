@@ -22,7 +22,7 @@ const pass=section('lift','function print()', 'function tickets()')
  .replace('function print()', 'export function passTexture()')
  .replace('乗 車 券','ULTIMATE STUDIO').replace('高円寺　→　高円寺','2026    →    2126').replace('当日限り有効　　下車前途無効','DATA CENTER     /    PASS').replace('17:24:46     0427－00　 高円寺駅発行','ACCESS   ·   0427-00     UTC+7');
 const ripples=section('ripples','export async function waveTexture','function noise2D')
- .replace('waveTexture()','waveTexture(lite:boolean)').replace('const n=384','const n=lite?160:256')
+ .replace('waveTexture()','waveTexture(lite:boolean)').replace('const n=384','const n=lite?224:384')
  .replaceAll('*6.4','*(6.4*n/384)').replace('await yieldPage()','await new Promise(resolve=>setTimeout(resolve,0))');
 const weed=section('rivergrass','export async function riverGrass','  for(const side of [-1,1])')
  .replace('async function riverGrass(root:T.Group)','function riverGrass(root:T.Group,lite:boolean)')

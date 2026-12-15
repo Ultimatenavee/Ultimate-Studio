@@ -1,5 +1,7 @@
 import {stripSamples} from './legacy-layout.js';
 import {interfaces,trimLinks,validatePlan} from './patch-plan.js';
+import {populateShowcase} from './showcase.js';
+import {projectManager} from './projects.js';
 import {designToBayface} from './rack-export.js';
 import {isPassivePower} from './power.js';
 import {devices,racks} from './data.js';
@@ -11,25 +13,28 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // existing standalone design or the layout supplied by the Bayface parent.
 const layout=new URLSearchParams(location.search).get('layout');
 const samplePreview=layout==='demo'&&new URLSearchParams(location.search).get('samples')==='1';
-const key='ultimate-datacenter-design-v1'+(samplePreview?'-preview':layout==='demo'?'-demo':layout==='empty'?'-empty':'');
+const key='ultimate-datacenter-design-v1'+(samplePreview?'-preview':layout==='demo'?'-demo':layout==='empty'?'-empty':layout==='showcase'?'-showcase':'');
 const known=new Set(['generic-network-device',...devices.map(m=>m.id)]);
 export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentation,previewPower}){
  const $=id=>document.getElementById(id),status=t=>$('editStatus').textContent=t;
  let draft=null,moving='',selectedItem='',history=[],future=[],busy=false,projectTitle='',connected=false,revision=0,directMove=null;
  racks.forEach(r=>{r.units||=42;r.items.forEach(i=>i.id||='item-'+crypto.randomUUID())});
  const embedded=new URLSearchParams(location.search).get('workspace')==='bayface'&&window.parent!==window;if(embedded){document.body.classList.add('embedded-simulator');$('exportBayfaceReport').hidden=false;$('exportBayfaceReport').onclick=()=>{if(!connected||busy)return;parent.postMessage({type:'uts-dc-export-pdf'},location.origin);status('กำลังสร้าง PDF Report ใน Studio…')};}
+ let projects,showcase=false;
  if(!embedded){
   const samples=clone(racks);
   if(!samplePreview){
    for(const r of racks){r.items=[];r.note='';}
    status('ตู้ว่าง · เลือก Rack แล้วเพิ่มอุปกรณ์จาก Device Library');
   }
+  const blank=clone(racks).map(r=>({...r,note:'',items:[]}));
+  let hasLegacy=false;
   try{
    const raw=localStorage.getItem(key),saved=JSON.parse(raw);
    if(saved?.racks){
     const valid=validateRacks(saved.racks,known);validatePlan(valid,devices);
     const removed=!samplePreview&&!saved.noSamples&&stripSamples(valid,samples);
-    racks.splice(0,racks.length,...valid);
+    racks.splice(0,racks.length,...valid);hasLegacy=true;
     status('โหลดการจัดวางที่บันทึกในเครื่องแล้ว');
     if(removed){
      history.push(saved.racks);
@@ -42,8 +47,22 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
     }
    }
   }catch{status('ใช้ผังเริ่มต้น · ไม่สามารถโหลดข้อมูลที่บันทึกได้')}
+  if(!hasLegacy&&(!layout||layout==='showcase')){
+   populateShowcase(racks,devices);showcase=true;
+   status('ตู้ตัวอย่าง · R13 PE / R19 Aggregation / R14 Access / R20 DWDM');
+  }
+  projects=projectManager({blank,hasLegacy,showcase,busy:()=>busy,async replace(next){
+   const old=clone(racks);
+   setEditorBusy(true);
+   try{
+    stopPresentation();cancel();selectedItem='';moving='';directMove=null;
+    racks.splice(0,racks.length,...next);await rebuild();showRack(0,false);
+    history=[];future=[];status('เปิดโปรเจกต์แล้ว');
+   }catch(e){racks.splice(0,racks.length,...old);await rebuild();throw e}
+   finally{setEditorBusy(false)}
+  }});
  }
- function persist(){if(embedded){if(!connected)throw Error('ยังไม่ได้เชื่อมต่อ Project');parent.postMessage({type:'uts-dc-commit',revision,data:toBayface(racks,projectTitle,devices)},location.origin);}else localStorage.setItem(key,JSON.stringify({racks,noSamples:true}));}
+ function persist(){if(embedded){if(!connected)throw Error('ยังไม่ได้เชื่อมต่อ Project');parent.postMessage({type:'uts-dc-commit',revision,data:toBayface(racks,projectTitle,devices)},location.origin);}else if(!projects?.persist())localStorage.setItem(key,JSON.stringify({racks,noSamples:true}));}
  function setEditorBusy(value){
   busy=value;
   for(const id of ['undoPlacement','redoPlacement']){
@@ -52,7 +71,7 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
    button.setAttribute('aria-busy',String(value));
   }
  }
- async function update(next,message){if(busy)return;trimLinks(next);const checked=validateRacks(next,known);validatePlan(checked,devices);if(embedded&&!connected){status('กำลังเชื่อมต่อ Bayface');return;}setEditorBusy(true);const old=clone(racks);try{history.push(old);if(history.length>60)history.shift();future=[];racks.splice(0,racks.length,...checked);persist();cancel();await rebuild();showRack(Math.min(getSelected(),racks.length-1),false);status(message+' · '+(embedded?'ส่งเข้า Project แล้ว':'บันทึกในเครื่องแล้ว'));return true;}catch(e){racks.splice(0,racks.length,...old);history.pop();status(e.message);return false;}finally{setEditorBusy(false)}}
+ async function update(next,message){if(busy)return;trimLinks(next);const checked=validateRacks(next,known);validatePlan(checked,devices);if(embedded&&!connected){status('กำลังเชื่อมต่อ Bayface');return;}setEditorBusy(true);const old=clone(racks);try{history.push(old);if(history.length>60)history.shift();future=[];racks.splice(0,racks.length,...checked);persist();cancel();await rebuild();showRack(Math.min(getSelected(),racks.length-1),false);status(message+' · '+(embedded?'ส่งเข้า Project แล้ว':projects.notice()||'บันทึกในเครื่องแล้ว'));return true;}catch(e){racks.splice(0,racks.length,...old);history.pop();status(e.message);return false;}finally{setEditorBusy(false)}}
  let reversed=false;
  function catalogCard(m){
   const side=interfaceSide(m);
@@ -73,7 +92,7 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
   $('libraryFlip').textContent=reversed?'↻ ฝั่ง Interface':'↻ พลิกด้าน';
   library();
  };
- function library(){const q=$('librarySearch').value.toLowerCase(),cat=$('libraryFilter').value;const filtered=devices.filter(m=>(cat==='all'||(cat==='accessory'?m.accessory:cat==='pe'?!!m.interfacePreset:cat==='router'?m.category==='router'&&!m.interfacePreset:m.category===cat))&&(m.name+' '+m.brand).toLowerCase().includes(q));
+ function library(){const q=$('librarySearch').value.toLowerCase(),cat=$('libraryFilter').value;const filtered=devices.filter(m=>(cat==='all'||(cat==='accessory'?m.accessory:cat==='pe'?!!m.interfacePreset:cat==='router'?m.category==='router'&&!m.interfacePreset:m.category===cat))&&((m.name+' '+m.brand).toLowerCase().includes(q)||m.brand==='Nokia'&&m.name.toLowerCase().replace(/[ -]/g,'').includes(q.replace(/[ -]/g,''))));
   $('libraryCount').textContent=filtered.length+' / '+devices.length;
   $('deviceLibraryItems').innerHTML=filtered.map(catalogCard).join('')||'<p class="small">ไม่พบอุปกรณ์</p>';}
  function toggle(id,button){const panel=$(id),visible=panel.hidden;if(visible)getScene()?.pauseWalkInput();panel.hidden=!visible;$(button).setAttribute('aria-expanded',String(visible));if(visible&&matchMedia('(max-width: 900px)').matches){const other=id==='deviceLibrary'?'inspector':'deviceLibrary';$(other).hidden=true;$(other==='inspector'?'toggleInspector':'toggleLibrary').setAttribute('aria-expanded','false')}window.dispatchEvent(new Event('uts-panel-layout'));}
@@ -83,7 +102,7 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
  function cancel(){previewPower?.();directMove=null;draft=null;moving='';selectedItem='';$('installedActions').hidden=true;getScene()?.placement(false);getScene()?.ghost(null);$('placementBar').hidden=true;}
  function result(hit){if(!draft||!hit)return null;const r=racks[hit.rack];if(!r)return null;const item=racks.flatMap(r=>r.items).find(i=>i.id===moving),height=item?.size||draft.u;const u=$('smartSlot').checked?freeSlot(r,height,hit.u,moving):hit.u;const valid=u!==null&&freeSlot(r,height,u,moving)===u;return {hit:{rack:hit.rack,u:u??hit.u},height,valid,item};}
  function preview(hit){const pos=result(hit);if(!pos){previewPower?.();getScene()?.ghost(null);return;}getScene()?.ghost(pos.hit,pos.height,pos.valid);previewPower?.(pos.hit.rack,{...pos.item,id:moving||'power-preview',model:draft.id,name:draft.name,size:pos.height,u:pos.hit.u});$('placeU').value=hit.u;status(pos.valid?`${racks[hit.rack].name} · U${pos.hit.u}–${pos.hit.u+pos.height-1}`:'ไม่มีช่วง U ว่างสำหรับอุปกรณ์นี้');return pos;}
- async function place(hit){const p=result(hit);if(!p?.valid){status('วางไม่ได้: พื้นที่ไม่พอหรือ U ซ้อนกัน');return;}const next=clone(racks);if(moving)next.forEach(r=>r.items=r.items.filter(i=>i.id!==moving));next[hit.rack].items.push({...p.item,id:moving||'item-'+crypto.randomUUID(),model:draft.id,name:p.item?.name||draft.name,u:p.hit.u,size:p.height});showRack(hit.rack,false);await update(next,'วางอุปกรณ์แล้ว');}
+ async function place(hit){const p=result(hit);if(!p?.valid){status('วางไม่ได้: พื้นที่ไม่พอหรือ U ซ้อนกัน');return;}const next=clone(racks);if(moving)next.forEach(r=>r.items=r.items.filter(i=>i.id!==moving));next[hit.rack].items.push({...p.item,id:moving||'item-'+crypto.randomUUID(),...(!moving&&draft.id===globalThis.UTS_X4?.model?{x4:{...globalThis.UTS_X4.reference}}:{}),model:draft.id,name:p.item?.name||draft.name,u:p.hit.u,size:p.height});showRack(hit.rack,false);await update(next,'วางอุปกรณ์แล้ว');}
  $('deviceLibraryItems').onclick=e=>{const id=e.target.closest('[data-model]')?.dataset.model;if(id)openDeviceViewer(id,{onPlace:choose})};
  $('deviceLibraryItems').ondragstart=e=>{const id=e.target.closest('[data-model]')?.dataset.model;if(!id)return;e.dataTransfer.setData('application/uts-3d-model',id);e.dataTransfer.effectAllowed='copy';choose(devices.find(m=>m.id===id));};
  $('deviceLibraryItems').ondragend=()=>getScene()?.ghost(null);
@@ -103,7 +122,7 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
   await update(next,'ถอดอุปกรณ์ทุกตู้แล้ว');
  };
  $('undoPlacement').onclick=()=>travel(false);$('redoPlacement').onclick=()=>travel(true);
- $('addEmptyRack').onclick=async()=>{if(racks.length>=24){status('ถึงจำนวน Rack สูงสุดแล้ว');return;}const i=racks.length;await update([...clone(racks),{id:'rack-'+crypto.randomUUID(),name:'Rack '+(i+1),units:42,x:[-4,-2.4,-.8,.8,2.4,4][i%6],z:[-6,-2.4,2.4,6][Math.floor(i/6)],rotation:Math.floor(i/6)%2?Math.PI:0,zone:embedded?'project':'network',items:[],note:''}],'เพิ่ม Rack แล้ว');showRack(racks.length-1);};
+ $('addEmptyRack').onclick=async()=>{if(racks.length>=24){status('ถึงจำนวน Rack สูงสุดแล้ว');return;}const i=racks.length;await update([...clone(racks),{id:'rack-'+crypto.randomUUID(),name:'Rack '+(i+1),units:42,x:[-4,-2.4,-.8,.8,2.4,4][i%6],z:[-6,-2.4,2.4,6][Math.floor(i/6)],rotation:Math.floor(i/6)%2?Math.PI:0,zone:embedded?'project':'network',room:projects?.info()?.room||'',items:[],note:''}],'เพิ่ม Rack แล้ว');showRack(racks.length-1);};
  function hideSerial(){$('deviceMetadataForm').hidden=true;$('installedActions').prepend($('deviceMetadataForm'));}
  $('cancelSerial').onclick=hideSerial;
  function openMetadata(item,power=false){if(!item)return;getScene()?.pauseWalkInput();$('inspector').hidden=false;$('toggleInspector').setAttribute('aria-expanded','true');selectItem(item);const row=$('rackDetails').querySelector('[data-u="'+item.u+'"]');if(row)row.after($('deviceMetadataForm'));$('deviceMetadataForm').hidden=false;window.dispatchEvent(new Event('uts-panel-layout'));const target=power&&!isPassivePower(item,devices.find(m=>m.id===item.model))?$('devicePowerConfig').querySelector('[data-pc-mode]')||$('deviceManualPower'):$('deviceSerialNumber');target.focus();$('deviceMetadataForm').scrollIntoView?.({block:'nearest',behavior:'smooth'});}
@@ -117,7 +136,7 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
  $('deviceMetadataForm').onsubmit=async e=>{e.preventDefault();try{const id=selectedItem,next=clone(racks),item=next.flatMap(r=>r.items).find(i=>i.id===id);if(!item)return;item.serialNumber=$('deviceSerialNumber').value.trim();item.powerOverrideW=$('deviceManualPower').value.trim()===''?null:Number($('deviceManualPower').value);item.powerOverrideNote=$('devicePowerNote').value.trim();item.powerConfiguration=$('devicePowerConfig').readPower?.()??null;await update(next,'บันทึกรายละเอียดอุปกรณ์แล้ว');const saved=racks.flatMap(r=>r.items).find(i=>i.id===id);selectItem(saved);}catch(err){status(err.message)}};
  function selectItem(item){hideSerial();selectedItem=item?.id||'';$('installedActions').hidden=!item;$('moveInstalled').disabled=!item?.model;$('metadataDeviceName').textContent=item?.name||'';$('deviceSerialNumber').value=item?.serialNumber||'';$('deviceManualPower').value=item?.powerOverrideW??'';$('devicePowerNote').value=item?.powerOverrideNote||'';const passive=isPassivePower(item,devices.find(m=>m.id===item?.model));document.querySelectorAll('[data-device-power]').forEach(el=>el.hidden=passive);$('deviceManualPower').disabled=passive;$('devicePowerNote').disabled=passive;globalThis.UTS_POWER_PLANNING.mount($('devicePowerConfig'),'device',item,devices.find(m=>m.id===item?.model),$('deviceManualPower'));}
  async function saveManualPower(id,watts,note){if(!Number.isFinite(watts)||watts<0||watts>1e7)throw Error('Power ต้องเป็น 0–10000000 W');if(busy)throw Error('กำลังบันทึก กรุณาลองอีกครั้ง');const next=clone(racks),item=next.flatMap(r=>r.items).find(i=>i.id===id);if(!item)throw Error('ไม่พบอุปกรณ์');if(isPassivePower(item,devices.find(m=>m.id===item.model)))throw Error('อุปกรณ์ Passive ไม่ต้องระบุ Power');item.powerOverrideW=watts;item.powerOverrideNote=note;if(await update(next,'บันทึก Power แล้ว')===false)throw Error('บันทึก Power ไม่สำเร็จ กรุณาตรวจสอบพื้นที่จัดเก็บ');}
- function exportRack(scope='connected',index=getSelected()){if(busy||embedded&&!connected){status('รอให้บันทึกเสร็จก่อนส่งออก');return;}try{const data=designToBayface(racks,index,embedded?'connected':scope,devices);if(embedded)parent.postMessage({type:'uts-dc-export-rack',revision,data},location.origin);else{sessionStorage.setItem('uts-rack-export',JSON.stringify({time:Date.now(),data}));location.href='studio.html';}return true;}catch(e){status(e.message);return false;}}
+ function exportRack(scope='connected',index=getSelected(),showWiring=true){if(busy||embedded&&!connected){status('รอให้บันทึกเสร็จก่อนส่งออก');return;}try{const data=designToBayface(racks,index,embedded?'connected':scope,devices);data.showWiring=showWiring;const info=projects?.info();if(info){data.title=info.name;for(const r of data.racks)r.phase||=(info.code||info.site).slice(0,80)}if(embedded)parent.postMessage({type:'uts-dc-export-rack',revision,data},location.origin);else{sessionStorage.setItem('uts-rack-export',JSON.stringify({time:Date.now(),data}));location.href='studio.html';}return true;}catch(e){status(e.message);return false;}}
  $('rackExportToBayface').onclick=()=>exportRack();
  function selected(){return racks.flatMap(r=>r.items).find(i=>i.id===selectedItem)}
  $('moveInstalled').onclick=()=>{const i=selected(),m=devices.find(m=>m.id===i?.model);if(m)choose(m,i.id);else status('เลือกอุปกรณ์จาก Library ที่ติดตั้งใน Rack ก่อน')};
@@ -132,5 +151,5 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
  function previewDirectMove(hit){if(!directMove)return;const p=moveTarget(racks,directMove,hit);getScene()?.ghost(hit,p.item?.size||1,p.valid);previewPower?.(directMove.rack,p.item);status(p.valid?`${racks[p.rack].name} · U${p.u}–${p.u+p.item.size-1}`:'วางไม่ได้: U ซ้อน หรืออยู่นอก Rack เดิม');}
  async function endDirectMove(hit){if(!directMove)return;const p=moveTarget(racks,directMove,hit);directMove=null;previewPower?.();getScene()?.ghost(null);if(!p.valid){status('ยกเลิกการย้าย · คงอุปกรณ์ไว้ที่ U เดิม');return;}if(p.u===p.item.u){status('คงตำแหน่ง U เดิม');return;}const next=clone(racks);next[p.rack].items.find(i=>i.id===p.item.id).u=p.u;await update(next,'ย้ายอุปกรณ์เป็น U'+p.u+' แล้ว');}
  function cancelDirectMove(){directMove=null;previewPower?.();getScene()?.ghost(null);status('ยกเลิกการย้าย · คงอุปกรณ์ไว้ที่ U เดิม');}
- return {update,exportRack,embedded,saveManualPower,editPower,clearManualPower,chooseFromMuseum:async model=>{if(!racks.length)await $('addEmptyRack').onclick();getScene()?.select(getSelected());choose(model);},beginDirectMove,previewDirectMove,endDirectMove,cancelDirectMove,landing:place,cancel,refreshRack,select:selectItem,isPlacing:()=>!!draft};
+ return {update,exportRack,embedded,projects,startRack:showcase?racks.findIndex(r=>r.id==='R13'):0,saveManualPower,editPower,clearManualPower,chooseFromMuseum:async model=>{if(!racks.length)await $('addEmptyRack').onclick();getScene()?.select(getSelected());choose(model);},beginDirectMove,previewDirectMove,endDirectMove,cancelDirectMove,landing:place,cancel,refreshRack,select:selectItem,isPlacing:()=>!!draft};
 }

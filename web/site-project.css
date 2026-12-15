@@ -1,0 +1,57 @@
+#dcProject{min-width:0;max-width:42vw;padding:8px 15px;border-radius:10px;background:#eff7fc;color:#143c58;border:1px solid #c6dce9;font:600 14px/1.45 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#dcProject span{font-size:16px;margin:0 3px}
+#dcProject.unsaved{border-color:#cf6816;background:#fff6dd}
+#siteProject{padding:0;border:0;border-radius:22px;margin:auto;background:#fff;color:#132f46;width:min(724px,94vw);max-height:94dvh;overflow:auto;box-shadow:0 18px 80px #00132359;text-align:left;font:14px/1.48 system-ui,sans-serif}
+#siteProject::backdrop{background:#05172c85;backdrop-filter:blur(5px)}
+#siteProject *{box-sizing:border-box}
+#siteProject button{font:inherit;font-weight:600;color:#145879;border-radius:9px;border:1px solid #d4e1ea;padding:9px 14px;background:#fff;cursor:pointer;line-height:1.5}
+#siteProject button:hover{background:#e9f7fb}
+#siteProject .site-hero{display:flex;align-items:center;justify-content:space-between;position:relative;background:linear-gradient(110deg,#0d223a,#11414f);padding:24px 30px;color:white;overflow:hidden}
+#siteProject .site-hero span{font:bold 10px system-ui;letter-spacing:2.1px;color:#78e0d5}
+#siteProject .site-hero h2{margin:5px 0 2px;font-size:26px;color:white}
+#siteProject .site-hero p{margin:0;color:#c2d8e7;font-size:13px}
+#siteProject .site-hero svg{width:205px;margin:0 22px -9px 0;color:#71c9ca}
+#siteProject .site-x{position:absolute;top:12px;right:13px;color:#fff;border:none;background:#ffffff16;width:33px;padding:0;font-size:22px}
+#siteProject nav,#siteProject footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 28px;background:white;position:static;height:auto;margin:0}
+#siteProject nav{border-bottom:1px solid #e1ebef}
+#siteProject nav button{padding:7px 12px;font-size:13px;border:0}
+#siteProject nav button[aria-pressed=true]{background:#e0f5f3;color:#096964}
+#siteProject nav button:last-of-type{margin-left:auto;border:1px solid #d4e1ea}
+#siteProject .site-fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 16px;padding:20px 28px 3px}
+#siteProject .site-fields label{display:grid;gap:5px;grid-column:span 2;color:#314f63;font-size:13px;font-weight:600}
+#siteProject .site-fields .site-name,#siteProject .site-fields .site-site{grid-column:span 3}
+#siteProject .site-fields .site-notes{grid-column:1/-1}
+#siteProject input:not([hidden]),#siteProject textarea{border:1px solid #c8d8e2;border-radius:9px;padding:9px 12px;width:100%;min-width:0;color:#142f42;background:#fbfdff;resize:vertical;font:400 14px/1.55 system-ui}
+#siteProject :focus-visible{outline:2px solid #1a9ba7;outline-offset:1px}
+#siteProject .site-primary{margin-left:auto;background:#11659c;color:#fff;border:0;padding:12px 20px}
+#siteProject .site-primary:hover{background:#07497b}
+#siteProject .site-foot{color:#536b7c;background:#f2f8fb;font-size:12px;text-align:center;padding:12px}
+#siteProject .site-foot span{color:#148477}
+#siteError:not(:empty){padding:10px 28px;background:#fff1e2;color:#863c05}
+#siteProject .site-list{display:grid;gap:10px;padding:22px 28px;max-height:52dvh;overflow:auto}
+#siteProject .site-list button{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:4px 12px;padding:15px 18px;text-align:left;overflow-wrap:anywhere}
+#siteProject .site-list span{font-weight:400;color:#546f81;font-size:13px}
+#siteProject .site-list :nth-child(even):is(strong,span){text-align:right}
+#siteProject .site-list strong{color:#0f7972}
+@media(max-width:650px){
+ #dcProject{max-width:36vw;font-size:12px;padding:5px 8px}
+ #dcProject span{display:none}
+ #siteProject .site-hero{padding:18px}
+ #siteProject .site-hero svg{display:none}
+ #siteProject .site-hero h2{font-size:22px}
+ #siteProject .site-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;padding:14px 16px 0}
+ #siteProject .site-fields label{grid-column:span 1}
+ #siteProject .site-fields .site-name,#siteProject .site-fields .site-site{grid-column:1/-1}
+ #siteProject input:not([hidden]),#siteProject textarea{font-size:16px;padding:8px}
+ #siteProject nav,#siteProject footer,#siteProject .site-list{padding:12px 16px;gap:6px}
+ #siteProject nav button{padding:7px 6px;font-size:12px}
+ #siteProject footer button{font-size:13px;padding:9px}
+}
+
+#siteProject .site-showcase{margin:14px 28px 0;width:calc(100% - 56px);background:linear-gradient(105deg,#e8f9f7,#edf6fc);border:1px solid #c3e3e3;display:flex;align-items:center;justify-content:space-between;text-align:left;color:#0b5861;padding:10px 16px}
+#siteProject .site-showcase small{display:block;font-weight:500;letter-spacing:.18px;color:#416573}
+#siteProject .site-showcase:hover{border-color:#3e999a}
+@media(max-width:650px){#siteProject .site-showcase{margin:10px 16px 0;width:calc(100% - 32px);font-size:13px;padding:8px 10px}#siteProject .site-hero p{display:none}#siteProject .site-primary{padding:9px 12px}}
+
+#siteProject #siteHeading:focus{outline:0}
+@media(max-width:530px){body>header .enter{font-size:11px;white-space:nowrap;padding-inline:8px}#siteProject .site-fields{gap:6px 12px}#siteProject .site-fields label{gap:3px}#siteProject .site-notes textarea{height:46px}#siteProject .site-foot{font-size:11px;padding:8px 6px}#siteProject nav{padding-block:8px}}

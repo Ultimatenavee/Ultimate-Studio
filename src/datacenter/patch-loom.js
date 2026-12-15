@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {links,inventory,resolveEnd} from './patch-plan.js';
+import {cableFocus} from './cable-focus.js';
 import {interfaceSide} from './device-orientation.js';
 import {socketPosition,frames} from './pe-boards.js';
 
@@ -68,8 +69,10 @@ function route(a,b,path,lane){
 }
 export function patchLoom(parent,racks,devices,resources){
  const root=new T.Group();root.name='Patch leads';parent.add(root);
+ const interaction=cableFocus(root);
  const lengths=new Map(),labels=[],sockets=new Map();
  function clear(){
+  interaction.clear();
   root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry?.dispose();}});
   root.clear();lengths.clear();labels.length=0;sockets.clear();
  }
@@ -88,7 +91,7 @@ export function patchLoom(parent,racks,devices,resources){
   const flag=new T.Mesh(new T.PlaneGeometry(.094,.015),new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false}));
   const offset=Math.abs(end.x)>.135?-Math.sign(end.x):link.path==='left'?-1:1;
   flag.position.copy(end.local(end.x+offset*.047,end.y+.014,.663));
-  flag.rotation.y=end.r.rotation;root.add(flag);labels.push(flag);
+  flag.rotation.y=end.r.rotation;root.add(flag);labels.push(flag);interaction.tag(flag,link.id);
  }
  function rebuild(){
   clear();
@@ -102,16 +105,17 @@ export function patchLoom(parent,racks,devices,resources){
    const color=link.color;
    const sheath=new T.MeshStandardMaterial({color,roughness:.45,metalness:.04,emissive:color,emissiveIntensity:.14});
    const tube=new T.Mesh(new T.TubeGeometry(curve,Math.min(450,Math.ceil(length*38)+36),link.medium==='cat6a'?.0037:.00275,6,false),sheath);
-   tube.name=link.label;root.add(tube);
+   tube.name=link.label;root.add(tube);interaction.register(link,tube);
    for(const end of [a,b]){
     const plug=new T.Mesh(new T.BoxGeometry(.0105,.009,.038),new T.MeshStandardMaterial({color,roughness:.47}));
     plug.position.copy(end.local(end.x,end.y,.587));plug.rotation.y=end.r.rotation;root.add(plug);
     tag(end,link,end===a?'A':'B');
    }
   });
-  root.traverse(o=>{o.raycast=()=>{};o.userData.cameraIgnore=true;});
+  root.traverse(o=>{if(!o.userData.lead)o.raycast=()=>{};o.userData.cameraIgnore=true;});
  }
- return {rebuild,length:id=>lengths.get(id),update(camera){
+ return {rebuild,hit:interaction.hit,focus:interaction.focus,length:id=>lengths.get(id),update(camera,height){
+  interaction.update(camera,height);
   for(const m of labels)m.visible=m.position.distanceToSquared(camera.position)<12;
- },dispose(){clear();root.removeFromParent();}};
+ },dispose(){clear();interaction.dispose();root.removeFromParent();}};
 }
