@@ -12,7 +12,9 @@ The lens, accretion disc and depth transition in epoch.js are a WebGL adaptation
 
 The [Tokyo Platform source](https://github.com/norio/tokyo-platform/tree/7108fac20b84eff79ce883fa3d9161f4b738f5e5) by norio supplies original geometry from wildTrees, overgrowth and canopy, exported to tokyo/platform.glb, and the procedural bark, crown and groundcover atlases. The tokyo/skyline.webp panorama renders buildCity and afterCity using the Kloofendal sky. See [MIT License](tokyo/LICENSE.txt). The exporter and asset list are in scripts/prepare-tokyo-garden.mjs and scripts/tokyo-garden-bake.js.
 
-The tokyo/forest.webp, moss.webp and oxide.webp surfaces are reduced versions of the [Poly Haven CC0](https://polyhaven.com/license) maps forest_floor, concrete_moss and rusty_metal_04 from the station's texture-sources directory. The library/*-rack.webp and *-flip.webp thumbnails are renders from the same Three.js assets used for rack placement.
+The 2126 shoreline uses the original tree, sparse woodland, track tree, vine clusters and pond.ts summer flowers from Tokyo Platform. The eight-second sound cue adapts norio's score.ts with retimed note envelopes. The splash rings are an independent analytic shader inspired by [WebGL Water](https://madebyevan.com/webgl-water/) by Evan Wallace. No code or assets from that demo are bundled.
+
+The full-resolution tokyo/oxidehd.webp comes from rusty_metal_04_diff_2k.jpg in the same CC0 collection. The tokyo/forest.webp, moss.webp and oxide.webp surfaces are reduced versions of the [Poly Haven CC0](https://polyhaven.com/license) maps forest_floor, concrete_moss and rusty_metal_04 from the station's texture-sources directory. The library/*-rack.webp and *-flip.webp thumbnails are renders from the same Three.js assets used for rack placement.
 
 The 2026 concrete and 2126 weathered floors combine Poly Haven's [Concrete Floor](https://polyhaven.com/a/concrete_floor) and [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) maps from Tokyo Platform, CC0. See scripts/prepare-hall-materials.mjs.
 

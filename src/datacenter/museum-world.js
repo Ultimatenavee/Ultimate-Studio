@@ -45,7 +45,10 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  sign(indoorOnly?'DATACENTER / EXIT':'GARDEN / EXIT',indoorOnly?'WALK THROUGH TO RETURN':'AUTOMATIC DOOR · WALK OUTSIDE',-39,3.55,12.15,2.8);
  const gardenExitSign=sign(indoorOnly?'DATACENTER / EXIT':'GARDEN / EXIT',indoorOnly?'เดินผ่านประตูเพื่อกลับ Datacenter':'เดินออกสำรวจสวนภายนอก',-39,3.55,11.85,2.8);gardenExitSign.rotation.y=Math.PI;
 
- const westWall=box(.04,5.4,24,-43,2.7,0,glass);if(hybrid){const uv=westWall.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*12);uv.needsUpdate=true;}for(let z=-11.9;z<12;z+=2)box(.08,5.5,.1,-43,2.75,z,charcoal);
+ const westWall=box(.04,5.4,24,-43,2.7,0,glass);
+ const westWing=new T.Group();westWing.userData.dynamic=true;root.add(westWing);
+ for(const [len,z] of [[12.1,-5.95],[9.9,7.05]])box(.04,5.4,len,-43,2.7,z,glass,westWing);
+ westWing.visible=false;westWall.userData.dynamic=true;if(hybrid){const uv=westWall.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*12);uv.needsUpdate=true;}for(let z=-11.9;z<12;z+=2)box(.08,5.5,.1,-43,2.75,z,charcoal);
  for(const [x,z]of [[-36,-10.5],[-36,-3],[-36,3],[-36,10.5],[-27.4,-10.7],[-18.3,-10.7],[-27.4,10.7],[-18.3,10.7]]){cylinder(.16,5.5,x,2.75,z,charcoal);cylinder(.21,.09,x,.06,z,brass);cylinder(.22,.1,x,5.3,z,brass);}
  for(const z of [-8.5,0,8.5]){box(26.6,.1,.25,-22.4,5.3,z,charcoal,roof);for(let x=-35;x<-9.5;x+=1.7){box(1.4,.07,.12,x,5.18,z,warm,roof);}}
  box(33.7,.12,23.7,-26,5.5,0,material('#454d52',.2,.65),roof);for(let x=-41;x<-10;x+=3)for(let z=-10.5;z<12;z+=3){box(2.92,.02,2.92,x,5.41,z,material('#626765',.1,.7),roof);box(hybrid?1.96:.8,.012,hybrid?.32:.22,x,5.38,z,warm,roof);}
@@ -162,11 +165,11 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  const staticBatchStats=batchStaticMeshes(root,{isStatic,ownGeometry:g=>geometries.set(g.uuid,g)});
  root.updateMatrixWorld(true);root.traverse(o=>{if(isStatic(o)){o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;}});
  syncHallModels();
- let garden=null,year=2026,gardenPromise,roofUp=false,lastGarden=-Infinity;
+ let garden=null,year=2026,gardenPromise,roofUp=false,nextGarden=0;
  function setYear(next){
   year=next;
   const green=year===2126&&!!garden;
-  roof.visible=roofUp&&!green;floor.visible=!green;
+  roof.visible=roofUp&&!green;floor.visible=!green;westWall.visible=!green;westWing.visible=green;
   if(garden){garden.root.visible=green;garden.canopy.visible=roofUp;garden.growth.visible=green}
   invalidate();
  }
@@ -181,9 +184,9 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  let aimRevision=0,aimCache=null,aimCasts=0;
  let lastLoad=-Infinity,lastRefine=-Infinity;const forwardVector=new T.Vector3();
  function update(camera,t,motion=true,walking=false,aimPoint=null,aimView=camera,hovering=!!aimPoint){if(disposed)return;updateCount++;roofUp=walking;roof.visible=walking&&(!garden||year===2026);
-  const animateGarden=garden&&year===2126&&walking&&motion&&t-lastGarden>(mobile?80:40);
+  const animateGarden=garden&&year===2126&&walking&&motion&&t>=nextGarden-.65;
   if(garden)garden.canopy.visible=walking;
-  if(animateGarden){lastGarden=t;garden.update(t)}
+  if(animateGarden){const period=1000/60;nextGarden=t-nextGarden>period?t+period:nextGarden+period;garden.update(t)}
   const dt=lastTime===null?0:Math.max(0,Math.min(.05,(t-lastTime)/1000));lastTime=t;elapsed=t;const near=Math.hypot(camera.position.x+9,camera.position.z)<3.5,target=!indoorOnly&&near?1:0;const previousDoor=doorOpen,previousFocus=focusedId;let changed=false;doorOpen=T.MathUtils.damp(doorOpen,target,8,dt);doorA.position.z=-.82-doorOpen*1.6;doorB.position.z=.82+doorOpen*1.6;
   const forward=camera.getWorldDirection(forwardVector),facing=d=>((d.x-camera.position.x)*forward.x+(d.z-camera.position.z)*forward.z)>-.05;const inside=buildingAt(camera.position.x,camera.position.z)==='museum',candidate=walking&&inside?nearest(camera.position,2.5,forward):null,current=displayMap.get(focusedId);const currentDistance=current?Math.hypot(current.x-camera.position.x,current.z-camera.position.z):Infinity;const pointedCandidate=aimPoint&&(!walking||inside)?aim(aimView,aimPoint,walking?3+aimView.position.distanceTo(camera.position):Infinity):null;const pointed=pointedCandidate&&(!walking||Math.hypot(pointedCandidate.x-camera.position.x,pointedCandidate.z-camera.position.z)<=3)?pointedCandidate:null;const chosen=pointed||(walking&&inside&&current&&current.page===(activePages[pageZone(current)]||0)&&facing(current)&&currentDistance<2.9&&(!candidate||Math.hypot(candidate.x-camera.position.x,candidate.z-camera.position.z)>currentDistance-.4)?current:candidate);focusedId=chosen?.id||'';if(chosen)loadModel(chosen);
   const globeMoving=!hybrid&&motion&&camera.position.distanceToSquared(globe.position)<225;if(globeMoving)globe.rotation.y=t*.0001;
@@ -216,5 +219,5 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  }
  function nearest(position,max=2.5,forward=null){let best=max*max,result;for(const d of displays){if(d.page!==(activePages[pageZone(d)]||0)||forward&&((d.x-position.x)*forward.x+(d.z-position.z)*forward.z<=-.05))continue;const distance=(d.x-position.x)**2+(d.z-position.z)**2;if(distance<best){best=distance;result=d;}}return result;}
 
- return {root,roof,setYear,prepare,step:(x,z)=>garden?.step(x,z),lighting,lightingState:()=>({mode:lightMode,strength:lightStrength,focusedId}),get pickables(){return pickables.filter(m=>m.userData.museumPage===undefined||m.userData.museumPage===(activePages[m.userData.museumZone]||0))},page:(zone,page)=>{aimRevision++;const key=zone==='fiber'?'optics':zone;activePages[key]=Math.max(0,Math.trunc(page));for(const d of displays.filter(d=>pageZone(d)===key))d.group.visible=d.page===activePages[key];syncHallModels();invalidate();},activate:id=>{aimRevision++;const d=displays.find(d=>d.id===id);if(d){activePages[pageZone(d)]=d.page;for(const row of displays.filter(r=>pageZone(r)===pageZone(d)))row.group.visible=row.page===d.page;syncHallModels();}},obstacles:boxes,displays,quality:qualityPreset,update,aim,nearest,find:id=>displayMap.get(id),pose:id=>{const d=displays.find(d=>d.id===id);return d?safeExhibitPose(d):null},loadModel,stats:()=>({presentation:'models',year,garden:garden?.root.visible||false,fish:garden?.pond.fish||0,detail:[...assets.values()].filter(a=>a.close).length,imageExhibits:0,catalogItems:models.length+optics.length,exhibits:displays.length,loaded:assets.size,refinementPending:refinementQueue.length,updates:updateCount,aimCasts,staticBatches:staticBatchStats,drawCallsEstimate:batches.size+staticBatchStats.after}),dispose(){if(disposed)return;disposed=true;garden?.dispose();root.removeFromParent();assets.forEach(r=>r.dispose());for(const l of lights)l.shadow?.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());placeholderImages.forEach(t=>t.dispose());}};
+ return {root,roof,setYear,prepare,splash:ray=>garden?.splash(ray),step:(x,z)=>garden?.step(x,z),lighting,lightingState:()=>({mode:lightMode,strength:lightStrength,focusedId}),get pickables(){return pickables.filter(m=>m.userData.museumPage===undefined||m.userData.museumPage===(activePages[m.userData.museumZone]||0))},page:(zone,page)=>{aimRevision++;const key=zone==='fiber'?'optics':zone;activePages[key]=Math.max(0,Math.trunc(page));for(const d of displays.filter(d=>pageZone(d)===key))d.group.visible=d.page===activePages[key];syncHallModels();invalidate();},activate:id=>{aimRevision++;const d=displays.find(d=>d.id===id);if(d){activePages[pageZone(d)]=d.page;for(const row of displays.filter(r=>pageZone(r)===pageZone(d)))row.group.visible=row.page===d.page;syncHallModels();}},obstacles:boxes,displays,quality:qualityPreset,update,aim,nearest,find:id=>displayMap.get(id),pose:id=>{const d=displays.find(d=>d.id===id);return d?safeExhibitPose(d):null},loadModel,stats:()=>({presentation:'models',year,garden:garden?.root.visible||false,fish:garden?.pond.fish||0,detail:[...assets.values()].filter(a=>a.close).length,imageExhibits:0,catalogItems:models.length+optics.length,exhibits:displays.length,loaded:assets.size,refinementPending:refinementQueue.length,updates:updateCount,aimCasts,staticBatches:staticBatchStats,drawCallsEstimate:batches.size+staticBatchStats.after}),dispose(){if(disposed)return;disposed=true;garden?.dispose();root.removeFromParent();assets.forEach(r=>r.dispose());for(const l of lights)l.shadow?.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());placeholderImages.forEach(t=>t.dispose());}};
 }

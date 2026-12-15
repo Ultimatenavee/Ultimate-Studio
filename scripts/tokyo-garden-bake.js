@@ -42,8 +42,15 @@ function pack(name,build){
   output.add(mesh);
  }
 }
-async function originalModels(detail){
+async function originalModels(detail,geometryOnly=false){
  pack('tree',g=>woodland(g).tree(12,0,0,6.5));
+ pack('sapling',g=>woodland(g).tree(0,0,0,5.4,true));
+ pack('bough',g=>{
+  const grove=woodland(g);
+  const path=[new T.Vector3(),new T.Vector3(.26,-.58,.08),new T.Vector3(.35,-1.08,.19),new T.Vector3(.24,-1.72,.06)];
+  grove.vine(path);
+  for(const p of path.slice(1))grove.cluster(p,.43,true,4);
+ });
  pack('track',g=>woodland(g).trackTree(7.84,0,1,1));
  pack('curtain',g=>{const p=reclaim(g);p.curtain(0,0,0,.53,1.42,11);p.finish()});
  pack('garden',g=>{
@@ -57,7 +64,7 @@ async function originalModels(detail){
  });
  pack('truss',g=>frame(g,0,true));
  pack('fluorescent',g=>lighting(g,0,0,false));
- for(const [key,img] of maps)await picture(key,img,detail?img.width:key==='bark'?384:1024,detail);
+ if(!geometryOnly)for(const [key,img] of maps)await picture(key,img,detail?img.width:key==='bark'?384:1024,detail);
  if(detail)return;
  const binary=await new GLTFExporter().parseAsync(output,{binary:true});
  const url=await new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(new Blob([binary]))});
@@ -96,9 +103,13 @@ async function skyline(){
  await window.writeGarden('skyline.webp',renderer.domElement.toDataURL('image/webp',.89));
  rt.dispose();renderer.dispose();
 }
-window.bakeGarden=async detail=>{
+window.bakeGarden=async (detail)=>{
+ if(detail==='spring'){
+  const img=new Image();img.src='/2';await img.decode();await picture('oxide',img,img.width,true);
+  return originalModels(false,true);
+ }
  if(detail){
-  for(const [i,name] of [[0,'forest'],[1,'moss'],[4,'worn']]){
+  for(const [i,name] of [[0,'forest'],[1,'moss'],[2,'oxide'],[4,'worn']]){
    const img=new Image();img.src='/'+i;await img.decode();await picture(name,img,img.width,true);
   }
   return originalModels(true);

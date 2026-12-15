@@ -146,12 +146,17 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
  const liner=new T.MeshStandardMaterial({map:wallMap,emissiveMap:wallMap,emissive:0xffffff,emissiveIntensity:.52,metalness:.32,roughness:.36});
  // Backing panels disappear with the roof to keep overview sight lines open.
  const westWall=box(.12,4.2,20,-9,2.1,0,glass);
- box(.12,4.2,20,9,2.1,0,glass);box(18,4.2,.12,0,2.1,-10,glass);
+ const bankGate=new T.Group();roof.add(bankGate);
+ for(const [len,z] of [[12,-4],[6,7]])box(.12,4.2,len,9,2.1,z,glass);
+ box(.12,4.2,2,9,2.1,3,glass,bankGate);box(18,4.2,.12,0,2.1,-10,glass);
  for(const sign of [-1,1]){
   box(7.4,4.2,.12,5.3*sign,2.1,10,glass,frontWall);
   box(7.4,4.2,.03,5.3*sign,2.1,10.09,liner,frontWall);
   for(const y of [.13,3.99]){
-   box(.16,.26,20,9*sign,y,0,metal,scene,true);
+   if(sign===1&&y<1){
+    for(const [len,z] of [[12,-4],[6,7]])box(.16,.26,len,9,y,z,metal,scene,true);
+    box(.16,.26,2,9,y,3,metal,bankGate);
+   }else box(.16,.26,20,9*sign,y,0,metal,scene,true);
    box(7.4,.26,.16,5.3*sign,y,10,metal,frontWall);
   }
   for(let i=0;i<10;i++){
@@ -160,7 +165,12 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
    box(.18,4.2,.072,sign*8.98,2.1,z-1,metal,scene,true);
    box(.19,4.15,.023,sign*8.98,2.1,z-1,rim,scene,true);
   }
-  for(const y of [.26,3.84])box(.17,.034,20,sign*8.99,y,0,seal,scene,true);
+  for(const y of [.26,3.84]){
+   if(sign===1&&y<1){
+    for(const [len,z] of [[12,-4],[6,7]])box(.17,.034,len,8.99,y,z,seal,scene,true);
+    box(.17,.034,2,8.99,y,3,seal,bankGate);
+   }else box(.17,.034,20,sign*8.99,y,0,seal,scene,true);
+  }
  }
  for(let i=0;i<9;i++){
   const x=i*2-8;
@@ -212,5 +222,5 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
  // Architectural exit at the existing warp point, no new collision or picking volume.
  for(const x of [-1.58,1.58])box(.044,3.24,.08,x,1.64,9.83,stripe,frontWall);
  box(3.18,.045,.08,0,3.25,9.83,stripe,frontWall);
- return {westWall,wall:glass,sparkle,liner,ceiling,fixtures,floor,concrete,ventMat,skin:cabinetKit.skin};
+ return {westWall,bankGate,wall:glass,sparkle,liner,ceiling,fixtures,floor,concrete,ventMat,skin:cabinetKit.skin,frameMetals:cabinetKit.frameMetals};
 }

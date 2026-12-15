@@ -1,5 +1,6 @@
 // Tokyo Platform (norio, MIT) heel, toe and splash envelopes adapted to UTS.
 // Only measured ground displacement drives the steps. The app has its own mute.
+import {crossingScore} from './tokyo-score.js';
 export function createFootsteps(button,signal){
  const key='uts.walk.sound';
  let ctx,out,noise,puddles,loading,side=1,count=0,splashes=0,futureRoom=false,callTimer,breeze,enabled=true,retries=0;
@@ -7,7 +8,7 @@ export function createFootsteps(button,signal){
  try{enabled=localStorage.getItem(key)!=='off'}catch{}
  function sync(){
   button.hidden=!Audio;
-  button.title=enabled?'ปิดเสียงฝีเท้าและธรรมชาติ':'เปิดเสียงฝีเท้าและธรรมชาติ';
+  button.title=enabled?'ปิดเสียงทั้งหมด':'เปิดเสียงทั้งหมด';
   button.setAttribute('aria-label',button.title);
   button.setAttribute('aria-pressed',String(enabled));
   button.textContent=enabled?'🔊':'🔇';
@@ -25,6 +26,35 @@ export function createFootsteps(button,signal){
   }
   if(futureRoom&&!callTimer)season(2126);
   if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{});
+ }
+ let cue,voice,runId=0,crossings=0;
+ function prepare(){
+  if(!enabled||!ctx||!globalThis.OfflineAudioContext)return;
+  cue??=crossingScore().catch(()=>null);
+ }
+ function stopCrossing(){
+  runId++;
+  if(!voice)return;
+  const {source,level}=voice,now=ctx.currentTime;
+  level.gain.cancelScheduledValues(now);level.gain.setTargetAtTime(0,now,.012);
+  source.stop(now+.06);voice=null;
+ }
+ function crossing(start){
+  stopCrossing();
+  if(!start||!enabled||!ctx||document.hidden)return;
+  prepare();
+  const token=runId;
+  cue?.then(buffer=>{
+   const elapsed=Math.max(0,(performance.now()-start)/1000);
+   if(!buffer||token!==runId||signal.aborted||document.hidden||!enabled||elapsed>=buffer.duration-.1)return;
+   const source=ctx.createBufferSource(),level=ctx.createGain(),now=ctx.currentTime;
+   source.buffer=buffer;source.connect(level).connect(out);
+   level.gain.setValueAtTime(0,now);
+   level.gain.linearRampToValueAtTime(.83,now+.018);
+   level.gain.setTargetAtTime(0,now+Math.max(.02,7.57-elapsed),.085);
+   source.onended=()=>{source.disconnect();level.disconnect();if(voice?.source===source)voice=null};
+   source.start(now,elapsed);voice={source,level};crossings++;
+  });
  }
  function loadWet(){
   if(loading||puddles||signal.aborted||!ctx||!enabled||!futureRoom)return;
@@ -101,13 +131,13 @@ export function createFootsteps(button,signal){
   if(future)for(let i=0;i<4;i++)hit(dest,1860+Math.random()*4160,.018*i+Math.random()*.02,.058*dry,.024+.08*Math.random(),1.5);
  }
  button.onclick=()=>{
-  enabled=!enabled;
+  enabled=!enabled;if(!enabled)stopCrossing();
   try{localStorage.setItem(key,enabled?'on':'off')}catch{}
   sync();wake();season(futureRoom?2126:2026);
  };
  for(const type of ['keydown','pointerdown','touchend'])window.addEventListener(type,wake,{signal,capture:true,passive:true});
- document.addEventListener('visibilitychange',sync,{signal});
- signal.addEventListener('abort',()=>{clearTimeout(callTimer);ctx?.close().catch(()=>{})},{once:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCrossing();sync()},{signal});
+ signal.addEventListener('abort',()=>{stopCrossing();clearTimeout(callTimer);ctx?.close().catch(()=>{})},{once:true});
  sync();
- return {stride,season,stats:()=>({enabled,state:ctx?.state||'idle',count,splashes,water:!!puddles})};
+ return {stride,season,prepare,crossing,stats:()=>({crossings,playing:!!voice,enabled,state:ctx?.state||'idle',count,splashes,water:!!puddles})};
 }

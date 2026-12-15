@@ -97,14 +97,14 @@ const fragment=`
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
  }`;
-export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisphere,invalidate,lite,gallery=()=>null,onYear=()=>{}}){
+export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisphere,invalidate,lite,gallery=()=>null,onYear=()=>{},onCrossing=()=>{}}){
  const {ceiling,fixtures,wall,liner,floor}=parts;
- let city,erosion,year=2026,run=null,loading=false,disposed=false,skip=false,lastWind=0;
+ let city,erosion,year=2026,run=null,loading=false,disposed=false,skip=false;
  const originalFog=scene.fog.clone();
  function setYear(next){
   year=next;
   const green=next===2126;
-  floor.visible=!green;
+  floor.visible=!green;if(parts.bankGate)parts.bankGate.visible=!green;
   if(city){city.weather(green);city.root.visible=green;city.canopy.visible=roof.visible}
   ceiling.visible=fixtures.visible=liner.visible=!green;
   wall.opacity=green?.036:.22;
@@ -134,7 +134,7 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
  function finish(error){
   if(loading)skip=true;
   if(!run)return;
-  const r=run;run=null;
+  const r=run;run=null;onCrossing(null);
   if(!r.applied){
    restoreRoom(r);
    if(!disposed&&!error)setYear(r.next);
@@ -183,7 +183,8 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   if(sky){sky.frustumCulled=false;scene.add(sky)}
   return new Promise((done,reject)=>{
    run={a,b,plane,stage,done,reject,camera:new T.Camera(),start:performance.now(),pose,eye,zenith,
-    next,before:year,ceilingMaterial,fade,sky,clearPasses,gallery:hall,roofUp:hall?.roof.visible,applied:false,lastLook:-1};
+    next,live:camera,before:year,ceilingMaterial,fade,sky,clearPasses,gallery:hall,roofUp:hall?.roof.visible,applied:false,lastLook:-1};
+   onCrossing(run.start);
    invalidate();
   });
  }
@@ -195,6 +196,8 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
     restoreRoom(r);
     renderer.setRenderTarget(a);renderer.render(scene,pose);
     setYear(r.next);r.applied=true;
+    // The outside walkway disappears in 2026. Capture the safe indoor pose.
+    if(r.next===2026&&r.live.position.distanceToSquared(pose.position)>.1)pose.copy(r.live);
     renderer.setRenderTarget(b);renderer.render(scene,pose);
    }
    return;
@@ -233,8 +236,8 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   }catch(error){finish(error);return false}
  }
  function animate(t){
-  if(!city||year!==2126||!root.visible||!roof.visible||t-lastWind<(lite?100:48))return false;
-  lastWind=t;city.update(t);return true;
+  if(!city||year!==2126||!root.visible||!roof.visible)return false;
+  city.update(t);return true;
  }
- return {travel,draw,animate,finish,step(x,z){if(year===2126)(gallery()||city)?.step(x,z)},dispose(){disposed=true;finish();erosion?.dispose();city?.dispose()},active:()=>!!run,year:()=>year,fish:()=>city?.pond?.fish||0,refresh:()=>setYear(year)};
+ return {travel,draw,animate,finish,step(x,z){if(year===2126)(gallery()||city)?.step(x,z)},dispose(){disposed=true;finish();erosion?.dispose();city?.dispose()},active:()=>!!run,year:()=>year,splash:ray=>(gallery()||city)?.splash(ray),fish:()=>city?.pond?.fish||0,refresh:()=>setYear(year)};
 }

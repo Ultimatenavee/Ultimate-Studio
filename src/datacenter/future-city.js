@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {waveTexture} from './tokyo-primitives.js';
-import {waterGarden} from './tokyo-life.js';
+import {banks,waterGarden} from './tokyo-life.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // Original station geometry, leaf atlases and afterCity panorama by norio (MIT).
@@ -115,18 +115,20 @@ function horizon(map){
 }
 
 // Weather only permanent structure. Device artwork, rail numbering and patch leads stay legible.
-function weathering(maps,skin,ventMat){
- const original=[skin,ventMat].map(m=>m.onBeforeCompile);
+function weathering(maps,skin,ventMat,frameMetals=[]){
+ const panels=[skin,ventMat,...frameMetals];
+ const original=panels.map(m=>m.onBeforeCompile);
  let enabled=false;
  return value=>{
   if(enabled===value)return;
   enabled=value;
-  for(const [i,m] of [skin,ventMat].entries()){
+  for(const [i,m] of panels.entries()){
    m.onBeforeCompile=enabled?shader=>{
     original[i].call(m,shader);
     shader.uniforms.rust={value:maps.oxide};
     shader.uniforms.moss={value:maps.moss};
-    shader.uniforms.grate={value:i};
+    shader.uniforms.grate={value:i===1?1:0};
+    shader.uniforms.frameWear={value:i>1?1:0};
     shader.vertexShader='varying vec3 surfacePos;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
      #include <begin_vertex>
      vec4 point=vec4(position,1.);
@@ -134,17 +136,37 @@ function weathering(maps,skin,ventMat){
       point=instanceMatrix*point;
      #endif
      surfacePos=(modelMatrix*point).xyz;`);
-    shader.fragmentShader='varying vec3 surfacePos;uniform sampler2D moss,rust;uniform float grate;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader='varying vec3 surfacePos;uniform sampler2D moss,rust;uniform float grate,frameWear;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
      #include <map_fragment>
-     vec2 q=mix(vec2(surfacePos.z+surfacePos.x*1.53,surfacePos.y),surfacePos.xz,grate);
-     vec3 oxide=texture2D(rust,q*vec2(.83,.43)).rgb;
-     vec3 lichen=texture2D(moss,q*.95).rgb;
-     float edge=max(1.-smoothstep(.06,.75,surfacePos.y),smoothstep(1.74,2.11,surfacePos.y));
-     float runoff=texture2D(rust,q*vec2(4.3,.25)).r;
-     float wear=smoothstep(.15,.69,lichen.g+oxide.r*.78+runoff*.31+edge*.29);
-     vec3 patina=mix(oxide*vec3(.47,.42,.31),lichen*vec3(.45,.98,.58),edge*.81);
-     diffuseColor.rgb=mix(diffuseColor.rgb,patina,wear*(.61-.26*grate));
-     diffuseColor.rgb*=mix(.94,.49,grate);
+     vec3 N=abs(normalize(cross(dFdx(surfacePos),dFdy(surfacePos))));
+     vec2 q=N.y>.7?surfacePos.xz:vec2(N.x>N.z?surfacePos.z:surfacePos.x,surfacePos.y);
+     q+=.33*vec2(surfacePos.x+surfacePos.z,surfacePos.x-surfacePos.z);
+     vec3 oxide=texture2D(rust,q*vec2(.62,.49)).rgb;
+     vec3 lichen=texture2D(moss,q*.85).rgb;
+     float edge=max(1.-smoothstep(.04,.59,surfacePos.y),smoothstep(1.73,2.23,surfacePos.y));
+     float runoff=texture2D(rust,q*vec2(2.46,.136)).r;
+     float bloomMask=texture2D(moss,q*.25).g;
+     float stain=oxide.r*.79+runoff*.38+lichen.g*.26+edge*.12+frameWear*.035+bloomMask*.24;
+     float pitting=smoothstep(.162,.365,stain);
+     float flakes=smoothstep(.145,.19,stain)-smoothstep(.19,.234,stain);
+     vec3 bare=vec3(.21,.187,.147)*(.66+oxide.g);
+     vec3 ferric=mix(vec3(.057,.014,.004),oxide*vec3(1.53,1.05,.61),.87);
+     ferric=mix(ferric,lichen*vec3(.47,.84,.31),edge*smoothstep(.18,.40,lichen.g));
+     diffuseColor.rgb=mix(diffuseColor.rgb,bare,flakes*.83);
+     diffuseColor.rgb=mix(diffuseColor.rgb,ferric,pitting*(.96-.72*grate));
+     float eroded=(.65*oxide.r+.2*runoff+.15*flakes)*pitting;
+    `).replace('#include <roughnessmap_fragment>',`
+     #include <roughnessmap_fragment>
+     roughnessFactor=mix(roughnessFactor,.94,pitting*.88);
+    `).replace('#include <metalnessmap_fragment>',`
+     #include <metalnessmap_fragment>
+     metalnessFactor=mix(metalnessFactor,.04,pitting);
+    `).replace('#include <normal_fragment_maps>',`
+     #include <normal_fragment_maps>
+     vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+     vec3 a=cross(dy,normal),b=cross(normal,dx);
+     float det=dot(dx,a);
+     normal=normalize(normal-clamp(.0024*sign(det)*(a*dFdx(eroded)+b*dFdy(eroded))/max(abs(det),.0000001),-.32,.32));
     `);
    }:original[i];
    m.needsUpdate=true;
@@ -169,7 +191,7 @@ async function loadStation(lite){
  const [pack,slopes,...images]=await Promise.allSettled([new GLTFLoader().loadAsync(path+'platform.glb'),waveTexture(lite),
   ...keys.map(key=>{
    const small=()=>loader.loadAsync(path+key+'.webp');
-   return lite||key==='skyline'||key==='oxide'?small():loader.loadAsync(path+key+'hd.webp').catch(small);
+   return lite||key==='skyline'?small():loader.loadAsync(path+key+'hd.webp').catch(small);
   })]);
  const failure=[pack,slopes,...images].find(entry=>entry.status==='rejected');
  if(failure){
@@ -184,7 +206,7 @@ async function loadStation(lite){
  maps.slopes=slopes.value;return {maps,pack:pack.value.scene};
 }
 
-export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat}){
+export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat,frameMetals}){
  const {pack,maps}=await station.get(),gallery=!!planters;
  const root=new T.Group(),canopy=new T.Group(),growth=new T.Group();
  canopy.add(growth);
@@ -196,10 +218,15 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
  let state=2126;
  const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
  function add(key,x,y,z,angle=0,s=1,sy=s,sz=s){
+  // Keep the portal and the clear strip of the maintenance deck unobstructed.
+  const out=(x-bank.wall)*bank.side;
+  if((key==='tree'||key==='track')&&out>0&&out<5.33&&Math.abs(z-bank.z)<5.5)return;
+  if(out>-1.45&&out<2.4&&Math.abs(z-bank.z)<(out>-.48?6.75:1.19))return;
   pose.position.set(x,y,z);pose.rotation.y=angle;pose.scale.set(s,sy,sz);pose.updateMatrix();
   (placements[key]??=[]).push(pose.matrix.clone());
  }
  const half=Math.PI/2;
+ const bank=banks[gallery?'museum':'datacenter'];
  const wetKeys=new Set();
  function galleryLayout(){
   // Atrium planters, street trees and suspended station trusses.
@@ -282,6 +309,24 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
  }
  }
  if(gallery)galleryLayout();else aisleLayout();
+ // Original track trees lean over the flood. Sparser crowns line the far
+ // embankment; woody vines and leaf clusters follow the broken gantries.
+ const {side,wall,z:centre}=bank;
+ for(let i=-5;i<=5;i++){
+  const z=centre+i*3.2;
+  add('sapling',wall+side*(10+rand()*6),-.55,z,rand()*6,.87+rand()*1.21);
+  add('tree',wall+side*(17+rand()*3),-.54,z,rand()*6,1.24+rand()*.69);
+  add('garden',wall+side*(9.7+rand()*1.36),-.11,z,half,3.69,2.63,2.67);
+  if(i%2===0)add('track',wall+side*(6.4+rand()*1.27),-.36,z+1,side*1.1,.66+rand()*.28);
+  for(let j=0;j<3;j++){
+   add('garden',wall+side*(2.50+rand()*.22),-.14,z+j*.96,half,.75,.47+rand()*.61,.64);
+   add('garden',wall+side*(5.86+rand()*.37),-.13,z+j*.86,half,1.48,1.52,.96);
+  }
+ }
+ for(let j=-3;j<=3;j++){
+  add('bough',wall+side*2.67,3.65,centre+j*3.15,rand()*6,.69+rand()*.53);
+  add('curtain',wall+side*2.65,3.55,centre+j*3.15,0,.79,.84,1.97);
+ }
  const materials={},wind={value:0};
  function populate(o,extra=false){
   if(!o.isMesh)return;
@@ -318,9 +363,20 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
      '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(oxide,world.xz*.42+world.y*.83).rgb,.42);');
    };
   }
-  const mesh=new T.InstancedMesh(geometry,materials[finish],transforms.length);
-  mesh.name='Tokyo | '+o.name;transforms.forEach((m,i)=>mesh.setMatrixAt(i,m));
-  mesh.castShadow=mesh.receiveShadow=true;(wetKeys.has(kind)?growth:canopy).add(mesh);
+  // Bound each instance batch to one patch. The pond view and its mirror
+  // can then cull the entire interior and the far bank independently.
+  const clusters=new Map();
+  for(const m of transforms){
+   const k=Math.floor(m.elements[12]/9)+','+Math.floor(m.elements[14]/10);
+   if(!clusters.has(k))clusters.set(k,[]);
+   clusters.get(k).push(m);
+  }
+  for(const patch of clusters.values()){
+   const mesh=new T.InstancedMesh(geometry,materials[finish],patch.length);
+   mesh.name='Tokyo | '+o.name;patch.forEach((m,i)=>mesh.setMatrixAt(i,m));
+   mesh.computeBoundingSphere();mesh.boundingSphere.radius+=.09;
+   mesh.castShadow=mesh.receiveShadow=true;(wetKeys.has(kind)?growth:canopy).add(mesh);
+  }
  }
  pack.traverse(o=>populate(o));
  const motes=new T.BufferGeometry(),xyz=[];
@@ -329,10 +385,16 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
  const dust=new T.Points(motes,new T.PointsMaterial({color:0xfff5b4,size:.012,opacity:.62,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
  if(gallery)growth.add(dust);else canopy.add(dust);
  root.traverse(o=>{o.userData.cameraIgnore=true;o.raycast=()=>{}});
- return {root,sky,pond,canopy,growth,step(x,z){steps[toe++%steps.length].set(x,z,pond.clock.value)},weather:gallery?null:weathering(maps,skin,ventMat),update(t){
+ return {root,sky,pond,canopy,growth,step(x,z){steps[toe++%steps.length].set(x,z,pond.clock.value)},splash:pond.splash,weather:gallery?null:weathering(maps,skin,ventMat,frameMetals),update(t){
   pond.tick(t*.001);wind.value=t*.00135;dust.position.set(Math.cos(t*.00073)*.19,.16*Math.sin(t*.00079),Math.sin(t*.00058)*.23);
  },dispose(){
   root.removeFromParent();
-  root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry!==floor?.geometry)o.geometry?.dispose();o.material?.dispose()});
+  const geometries=new Set(),materials=new Set();
+  root.traverse(o=>{
+   if(o.isInstancedMesh)o.dispose();
+   if(o.geometry&&o.geometry!==floor?.geometry)geometries.add(o.geometry);
+   if(o.material)materials.add(o.material);
+  });
+  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
  }};
 }

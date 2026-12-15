@@ -38,7 +38,7 @@ export function fishBody() {
   g.computeVertexNormals();
   return g;
 }
-export function pondPlants(root) {
+export function pondPlants(root, flowersOnly = false) {
   const rng = random(91147);
   const range = (a, b) => a + (b - a) * rng();
   const p = [], rgb = [], ix = [], uv = [];
@@ -120,7 +120,24 @@ export function pondPlants(root) {
       if (size > 0.052 && k > 4 && rng() > 0.927) bloom(u, trackLevel + 0.016, v, size * 0.65, true, 14);
     }
   }
-  for (const [x, z] of [[-0.44, -1.93], [0.43, -1.4], [-0.43, 0.55], [0.47, 2.12], [-0.4, 1.84]]) colony(x, z, 13, false);
+  if (flowersOnly) {
+    for (let i = 0; i < 10; i++) {
+      const x = range(-0.14, 0.14), z = range(-0.59, 0.59), scale = range(0.68, 1.32);
+      for (let j = 0; j < 7; j++) {
+        const u = x + range(-0.16, 0.16), v = z + range(-0.23, 0.23);
+        const h = range(0.084, 0.267) * scale;
+        const w = u + range(-0.045, 0.045);
+        const stem = vertex(u, 0, v, 3634977);
+        vertex(u + 6e-3, 0, v + 3e-3, 5869840);
+        vertex(w, h, v, 9026337, 0.8, 0.26);
+        vertex(w + 25e-4, h, v + 2e-3, 6657830, 0.8, 0.26);
+        ix.push(stem, stem + 1, stem + 2, stem + 1, stem + 2, stem + 3);
+        bloom(w, h, v, range(0.011, 0.029) * scale, false, 6);
+      }
+    }
+  } else {
+    for (const [x, z] of [[-0.44, -1.93], [0.43, -1.4], [-0.43, 0.55], [0.47, 2.12], [-0.4, 1.84], [0.2, -0.49]]) colony(x, z, 18, false);
+  }
   const g = new T.BufferGeometry();
   g.setIndex(ix);
   g.setAttribute("position", new T.Float32BufferAttribute(p, 3));
@@ -132,6 +149,7 @@ export function pondPlants(root) {
   const mesh = new T.Mesh(g, mat);
   mesh.castShadow = mesh.receiveShadow = true;
   root.add(mesh);
+  return mesh;
 }
 export function windfall(root, roofGaps) {
   const shape = new T.BufferGeometry();

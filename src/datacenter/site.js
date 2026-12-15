@@ -27,10 +27,14 @@ export async function createScene(host,opts){
  const epoch=tools.querySelector('#epochToggle'),pond=tools.querySelector('#visitPond');
  const triedFuture=inviteToFuture(epoch,postureInput.signal);
  const sound=createFootsteps(tools.querySelector('#dcAudio'),postureInput.signal);
- pond.onclick=()=>{setSit(false);interior.viewPond()};
+ function bankLabel(){
+  const label=interior?.onDeck()?'กลับเข้าอาคาร':'บ่อปลา';
+  if(pond.textContent!==label)pond.textContent=label;
+ }
+ pond.onclick=()=>{setSit(false);interior.viewPond();bankLabel()};
  function syncTools(){
   for(const id of ['#cablingOpen','#designExport'])tools.querySelector(id).hidden=area!=='datacenter';
-  pond.hidden=interior.year()!==2126;
+  pond.hidden=interior.year()!==2126;bankLabel();walkTools?.refresh();
  }
  async function changeYear(year,instant=false){
   if(epoch.disabled||!interior)return;
@@ -38,7 +42,9 @@ export async function createScene(host,opts){
   indoorHost.inert=true;
   if(year===2126)document.body.classList.add('epoch-loading');
   try{
-   await interior.travelYear(year,instant||matchMedia('(prefers-reduced-motion: reduce)').matches);
+   const skip=instant||matchMedia('(prefers-reduced-motion: reduce)').matches;
+   if(!skip&&opts.motion!==false)sound.prepare();
+   await interior.travelYear(year,skip);
    if(year===2126)triedFuture();
    epoch.title=year===2126?'กลับปี 2026 · T':'ข้ามไปปี 2126 · T';
   }catch(error){
@@ -86,16 +92,17 @@ export async function createScene(host,opts){
    return true;
   }finally{busy=false;}
  }
- interior=await createInterior(indoorHost,{...opts,indoorOnly:true,eyeHeight:1.5,stopAtPortal:portal,onStride:sound.stride,onSeason:sound.season,
+ interior=await createInterior(indoorHost,{...opts,indoorOnly:true,eyeHeight:1.5,stopAtPortal:portal,onStride:sound.stride,onSeason:sound.season,onCrossing:sound.crossing,
   onPosition(x,z,yaw){
+   bankLabel();
    opts.onPosition?.(x,z,yaw);walkTools?.position(x,z,yaw);
    if(!busy&&portal(x,z))travel(area==='museum'?'datacenter':'museum',true);
   },
-  onWalk(value){if(!value)setSit(false);sitButton.hidden=!value;opts.onWalk?.(value);walkTools?.refresh();}
+  onWalk(value){bankLabel();if(!value)setSit(false);sitButton.hidden=!value;opts.onWalk?.(value);walkTools?.refresh();}
  });
  const ensureHall=()=>{if(area!=='datacenter')switchRoom('datacenter');};
  const api=new Proxy({
-  currentArea:()=>area,soundStats:sound.stats,mapView:()=>roomMap(area,interior.mapObstacles?.()),
+  currentArea:()=>area,soundStats:sound.stats,mapView:()=>roomMap(area,interior.mapObstacles?.(),interior.year()===2126),
   visitCampus:(id,walking=false)=>travel(id==='museum'?'museum':'datacenter',walking),
   visitZone:(id,walking=true)=>travel(id==='datacenter'?'datacenter':'museum',walking,id),
   async focusExhibit(id){if(area!=='museum')await travel('museum',true);return interior.focusExhibit(id);},

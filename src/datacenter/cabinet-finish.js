@@ -74,7 +74,9 @@ export function cabinetFinish({box,mat,mats,geos,canvasTexture}){
  }
  const skin=metal('skin',512,1024,shell,.41,.58);
  const grille=metal('grille',512,144,(c,w,h)=>{paintMetal(c,w,h);holes(c,6,8,w-10,h-12,8)},.49,.58);
- const cap=mat('#415362',.56,.32),inset=mat('#101d28',.26,.52),aluminium=mat('#98aeb9',.68,.3),edge=mat('#527486',.45,.38);
+ // Own these materials so aging the steel cannot tint other hall fixtures.
+ const cap=mats.rackCap=mat('#415362',.56,.32).clone(),inset=mats.rackBase=mat('#101d28',.26,.52).clone();
+ const aluminium=mat('#98aeb9',.68,.3),edge=mats.rackEdge=mat('#527486',.45,.38).clone();
  const bolt=mat('#9bafbe',.79,.22);
  function rounded(parent,w,h,d,x,y,z,m,r){
   const key='round'+[w,h,d,r].join();
@@ -153,7 +155,7 @@ export function cabinetFinish({box,mat,mats,geos,canvasTexture}){
    }
   }
  }
- return {tray,rear,skin,grille,rack,badge,mounts};
+ return {tray,rear,skin,grille,rack,badge,mounts,frameMetals:[cap,edge,inset,grille]};
 }
 
 // Only unpickable parts batched during this drawContents() call. Instances are

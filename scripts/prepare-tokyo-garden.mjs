@@ -42,6 +42,6 @@ try{
   fs.writeFileSync(path.join(out,name),data);console.log(name,data.length);
  });
  await page.addScriptTag({content:code.outputFiles[0].text});
- await page.evaluate(hd=>window.bakeGarden(hd),process.argv.includes('--detail'));
+ await page.evaluate(hd=>window.bakeGarden(hd),process.argv.includes('--spring')?'spring':process.argv.includes('--detail'));
  fs.copyFileSync(path.join(source,'LICENSE'),path.join(out,'LICENSE.txt'));
 }finally{await browser.close()}
