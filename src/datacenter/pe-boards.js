@@ -6,7 +6,7 @@ import {nokia} from './nokia-layout.js';
 import '../../web/x4-hardware.js';
 export const X4=globalThis.UTS_X4;
 const manual='https://actfornet.com/ueditor/php/upload/file/20190108/1546893559640541.pdf';
-import {picRows,picIssue,mGuide} from './m-series.js';
+import {Mpic,picRows,picIssue,mGuide} from './m-series.js';
 const layout='https://portal.dataprev.gov.br/sites/default/files/consultas_publicas/ata_consulta_publica_roteadores_concentracao_mpls.pdf';
 const pic=['CR5D00LAXF91','CR5D00E4XM25','CR5D0E5XMF94','CR5D0E5XMF94-40','CR5D0E5XMF94-50'];
 export const cards={
@@ -28,6 +28,12 @@ export const cards={
  CR5D00LEXF76:{label:'20 × 10G · SFP+',count:20,connector:'SFP+',speeds:[10000],url:manual+'#page=60'},
  CR5D0E2NC75:{label:'2 × 100G · CFP',count:2,connector:'CFP',speeds:[100000],url:manual+'#page=60'}
 };
+// CLI labels are planning types, not BOMs.
+for(const [key,t] of Object.entries(Mpic.types)){
+ const fast=t.gb===100;
+ cards[key]={model:t.code,label:t.count+' × '+t.gb+'G · จำลอง',count:t.count,
+  connector:fast?'QSFP28':'SFP+',speeds:[t.gb*1000],face:fast?'2q':'10s',url:mGuide+(fast?73:48)};
+}
 // A speed suffix is a planning mode, never a vendor part number.
 export const bom={
  CR8DIPU480C1:'03033GLB',CR8DIPU1T2C1:'03033FXD',CR8DIPU1T2C3:'03033GRW',CR8D0IPU2TC1:'03033FPV',
@@ -64,6 +70,7 @@ for(const [id,family,key] of [
  Object.assign(cards,additions);
  frames[id]={cells,count:cells.length,control:'',processors:[],family,options:[key,...Object.keys(additions)],source:spec.refs[0]};
 }
+export const serviceOptions=model=>[...Mpic.choices(model),...frames[model].options];
 export const slotCount=f=>f.count+(f.control?2:0);
 export function checkBoards(model,boards,readLegacy=false,x4){
  if(model===X4.model){
@@ -75,6 +82,8 @@ export function checkBoards(model,boards,readLegacy=false,x4){
  const f=frames[model];
  if(!f||!Array.isArray(boards)||boards.length!==slotCount(f))throw Error('จำนวนสล็อตไม่ตรงรุ่น');
  boards.forEach((sku,i)=>{
+  if(Mpic.canPlace(model,sku,i))return;
+  if(model===X4.model&&i<4&&X4.isFlex(sku))return;
   const reason=picIssue(model,sku,i);if(reason)throw Error(reason);
   if(readLegacy&&i>=f.count&&legacyBoard(model,sku))return;
   if(sku!==''&&!(i<f.count?f.options:f.processors).includes(sku))throw Error('การ์ดไม่ตรงประเภทสล็อต '+(i+1));
@@ -92,8 +101,8 @@ for(const row of X4.records){
 // Illustrative split panels. P indices are diagram IDs, never VRP interface names.
 // The two matching families in X Series datasheet p.18 share connector formats.
 const picPlan=X4.snapshot();
-for(const [idx,key] of picPlan.boards.slice(0,3).entries()){
- const parts=X4.picRows(picPlan.boards).filter(p=>p.slot===idx+1);
+for(const key of [...picPlan.boards.slice(0,3),...Object.keys(X4.flex)]){
+ const parts=X4.picRows([key]);
  const ports=parts.flatMap(p=>Array.from({length:p.count},(_,j)=>{
   const fast=p.gb===100,rows=fast?1:3;
   return {connector:fast?'QSFP28':'SFP+',speeds:[p.gb*1000],pic:p.pic,n:j+1,
@@ -101,7 +110,7 @@ for(const [idx,key] of picPlan.boards.slice(0,3).entries()){
    v:.21+((j%rows+.5)/rows)*.74};
  }));
  cards[key]={inventory:true,pic:true,ports,count:ports.length,url:X4.picReference,
-  label:parts.map(p=>p.slot+'/'+p.pic+' · '+p.count+' × '+p.gb+'G').join(' / ')};
+  label:parts.map(p=>(X4.isFlex(key)?'PIC ':key.slice(-1)+'/')+p.pic+' · '+p.count+' × '+p.gb+'G').join(' / ')};
 }
 export const displayCode=sku=>cards[sku]?.model||sku.replace(/-(40|50)$/,'');
 // Face locations measured against the supplied catalog artwork. Coordinates are
@@ -171,6 +180,12 @@ export function cardInterfaces(item){
   return Array.from({length:count},(_,k)=>{
    const {connector,speeds}=cards[sku].ports?.[k]||cards[sku];
    const speed=speeds.at(-1),slot=i+1;
+   if(Object.hasOwn(Mpic.types,sku)){
+    const prefix=Mpic.lookup(item.model).prefix;
+    const id='mpic-'+prefix+'-'+slot+'-'+(k+1);
+    const name=prefix+'/'+slot+' · P'+(k+1)+' · '+speed/1000+'G (จำลอง)';
+    return {id,group:id,name,connector,speeds,slot,sku,position:socketPosition(item.model,i,k,count,sku)};
+   }
    if(cards[sku].pic){
     const {pic,n}=cards[sku].ports[k],id='pic-'+slot+'-'+pic+'-'+n;
     const name=slot+'/'+pic+' · P'+n+' · '+speed/1000+'G (จำลอง)';

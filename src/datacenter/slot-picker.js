@@ -1,4 +1,4 @@
-import {cards,displayCode,bom,plateFile,slotPosition} from './pe-boards.js';
+import {X4,cards,displayCode,bom,plateFile,slotPosition} from './pe-boards.js';
 
 // The original per-slot selects remain the source of truth, including disabled
 // options and software guards. This is a second, graphical input for them.
@@ -13,7 +13,7 @@ export function slotPicker(root,model,selectors,update,tell){
  const allowed=(i,sku)=>!selectors[i].value&&Array.from(selectors[i].options).some(o=>o.value===sku&&!o.disabled);
  let held='',picked=-1;
  const remove=host.querySelector('[data-unplug]');
- const choices=selectors.flatMap(s=>Array.from(s.options,o=>o.value)).filter(sku=>sku&&Object.hasOwn(cards,sku));
+ const choices=selectors.flatMap(s=>Array.from(s.options,o=>o.value)).filter(sku=>sku&&!X4.isFlex(sku)&&Object.hasOwn(cards,sku));
  const list=[...new Set(choices)].map(sku=>{
   const label=[displayCode(sku),bom[sku],cards[sku].label].filter(Boolean).join(' · ');
   const b=make(tray,label);b.dataset.plugCard=sku;b.title=label;

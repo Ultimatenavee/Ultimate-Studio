@@ -1,7 +1,8 @@
 import fs from 'node:fs';
-import {picRows,m14} from '../src/datacenter/m-series.js';
+import {Mpic,picRows,m14} from '../src/datacenter/m-series.js';
 import {slotPosition,socketPosition} from '../src/datacenter/pe-boards.js';
-for(const [sku,bom,page,face,group,label,count,connector] of picRows){
+const samples=Object.entries(Mpic.types).map(([key,t])=>[key,t.code,null,true,null,null,t.count,t.gb===100?'QSFP28':'SFP+']);
+for(const [sku,bom,page,face,group,label,count,connector] of [...picRows,...samples]){
  if(!face)continue;
  const slot=slotPosition(m14,0);
  let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 20" width="880" height="100"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#fafafa"/><stop offset=".07" stop-color="#bcbec0"/><stop offset=".22" stop-color="#f1f2f3"/><stop offset=".85" stop-color="#d9dbdd"/><stop offset="1" stop-color="#979b9f"/></linearGradient><pattern id="v" width="3" height="2.7" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#202a34"/></pattern></defs><rect width="176" height="20" fill="url(#s)"/>';

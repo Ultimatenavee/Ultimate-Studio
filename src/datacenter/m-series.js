@@ -2,6 +2,12 @@
 // 2020-04-30, section 6.3, mapping tables 6-40 through 6-159.
 // This application models the DC chassis. A minimum PIC release says
 // nothing about the installed IPU software, licences or switching budget.
+import '../../web/m-pic.js';
+export const Mpic=globalThis.UTS_M_PIC;
+export function mPanel(model,boards){
+ const [title,...lines]=Mpic.describe(model,boards);
+ return '<section class="x4-observed" data-m-pic><strong>'+title+'</strong><p>'+lines.join('<br>')+'</p></section>';
+}
 export const mGuide='https://data.nag.wiki/Huawei/Datasheet/NE8000/M8_M14_Boards.pdf#page=';
 const outer='outer',inner='inner';
 export const picRows=[
@@ -30,6 +36,7 @@ const ranges={outer:[[1,2,7,8],[1,2,13,14]],inner:[[3,4,5,6],[7,8,9,10,11,12]],m
 const bySku=new Map(picRows.map(row=>[row[0],row]));
 export function picIssue(model,sku,index){
  if(!sku||model!==m14&&model!==m8)return '';
+ if(Object.hasOwn(Mpic.types,sku))return Mpic.canPlace(model,sku,index)?'':'ประเภท PIC ไม่ตรงกับช่องจำลอง';
  const group=bySku.get(sku)?.[4];
  if(!group)return '';
  const slots=ranges[group][model===m8?0:1];
@@ -37,6 +44,7 @@ export function picIssue(model,sku,index){
  return slots.includes(index+1)?'':sku+' · DC ใช้ได้เฉพาะสล็อต '+slots.join(', ');
 }
 export function picNote(model,sku){
+ if(Object.hasOwn(Mpic.types,sku))return 'PIC จำลอง · ยังไม่ยืนยัน BOM หรือ RTU';
  if(model!==m8&&model!==m14||!bySku.has(sku.split('-')[0]))return '';
  const group=bySku.get(sku)?.[4],slots=group?ranges[group][model===m8?0:1].join(', '):'ทุกช่อง';
  const page=bySku.get(sku.split('-')[0])[2];

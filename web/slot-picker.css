@@ -38,3 +38,13 @@ body #patchStudio [data-unplug]:enabled{background:#9a3226!important;color:#fff!
 #patchStudio [data-unplug]:disabled{opacity:.55}
 #bayfaceCanvas rect.picked-board{stroke:#ffb329;stroke-width:3;vector-effect:non-scaling-stroke}
 #bayfaceInspector [data-bay-remove]{color:#fff;background:#9a3226;border:0;border-radius:8px;min-height:40px;width:100%;margin-bottom:10px}
+
+body :is(#dcDesigner,#patchStudio) [data-flex-picker]{display:grid;gap:6px;margin:9px 0;padding:10px;border:1px solid #6798a8;border-radius:10px;background:#132e40;color:#f0fbff;font:600 13px/1.4 system-ui;grid-template-columns:minmax(0,1fr)}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] button{display:flex;justify-content:space-between;text-align:left;align-items:center;white-space:normal;overflow-wrap:anywhere;border:1px solid #568092!important;background:#1c4053!important;color:#fff!important;padding:6px 9px;min-height:39px;font:600 12px/1.4 system-ui;border-radius:7px;min-width:0;cursor:pointer}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] small{display:block;color:#c1d9e7!important;font:500 11px/1.45 system-ui;overflow-wrap:anywhere}
+body :is(#dcDesigner,#patchStudio) .pic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] button[aria-pressed=true]{border-color:#ffc45b!important;background:#575039!important}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] button.pic-target{border-color:#56eac7!important;background:#006453!important}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] button:disabled{opacity:.65;cursor:default}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] button[hidden],body :is(#dcDesigner,#patchStudio) [data-flex-picker]:empty{display:none!important}
+body :is(#dcDesigner,#patchStudio) [data-flex-picker] [data-remove-pic]{background:#95362b!important}

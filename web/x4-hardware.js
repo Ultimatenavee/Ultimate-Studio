@@ -165,10 +165,36 @@
  const isObserved=config=>hasPics(config)||config?.inventory===observed.inventory||config?.inventory===draft;
  const picReference='https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/f274014bf341427ba955064d5919b2fe/M2T1A669N992206662674575488/NetEngine%208000%20X%20Series%20Universal%20Service%20Router%20Datasheet.pdf#page=18';
  const hundred='ETH_5x100GB_CARD',ten='LAN_WAN_36x10GF_CARD';
- const pics=Object.freeze([[hundred,ten],[ten,hundred],[hundred]].flatMap((types,i)=>types.map((type,j)=>Object.freeze({
-  slot:i+1,pic:j,type,count:type===hundred?5:36,gb:type===hundred?100:10
- }))));
- const picRows=boards=>pics.filter(p=>boards?.[p.slot-1]===picBoards[p.slot-1]);
+ // A FLEX code encodes two independent diagram cells, never a vendor BOM.
+ const pairs={'LPU-1':[hundred,ten],'LPU-2':[ten,hundred],'LPU-3':[hundred,'']};
+ const flex=Object.create(null);
+ for(const a of ['0','T','H'])for(const b of ['0','T','H']){
+  if(a+b!=='00')flex['FLEX-'+a+'-'+b]=Object.freeze([a,b].map(c=>c==='T'?ten:c==='H'?hundred:''));
+ }
+ Object.freeze(flex);
+ const isFlex=code=>typeof code==='string'&&Object.hasOwn(flex,code);
+ function parts(code){
+  if(!code)return ['',''];
+  return isFlex(code)?flex[code]:Object.hasOwn(pairs,code)?pairs[code].slice():null;
+ }
+ function changePic(boards,config,i,j,type){
+  if(!Array.isArray(boards)||boards.length!==6||!Number.isInteger(i)||i<0||i>3||![0,1].includes(j)||!['',ten,hundred].includes(type))
+   throw Error('ตำแหน่งหรือประเภท PIC ไม่ถูกต้อง');
+  const old=parts(boards[i]);
+  if(!old||!!type===!!old[j])throw Error('ตรวจช่อง PIC ก่อนติดตั้งหรือถอด');
+  const row=old.slice(),out=boards.slice();
+  row[j]=type;
+  const match=hasPics(config)&&i<3&&pairs[picBoards[i]].every((t,n)=>row[n]===t);
+  out[i]=match?picBoards[i]:row.some(Boolean)?'FLEX-'+row.map(t=>t===ten?'T':t===hundred?'H':'0').join('-'):'';
+  const issue=planIssue(out,isObserved(config)?inventoryProfile(out,config):config||reference);
+  if(issue)throw Error(issue);
+  return out;
+ }
+ function picRows(boards){
+  return (boards||[]).slice(0,4).flatMap((code,i)=>(parts(code)||[]).flatMap((type,pic)=>type?[{
+   slot:i+1,pic,type,count:type===hundred?5:36,gb:type===hundred?100:10
+  }]:[]));
+ }
  const picLabel=p=>p.slot+'/'+p.pic+' · '+p.type+' · '+p.count+' × '+p.gb+'G';
  // A partial fit is a design derived from the sample, never device telemetry.
  function inventoryProfile(boards,config){
@@ -178,9 +204,9 @@
  function inventoryLines(boards){
   const slots=(start,end)=>installed.slice(start,end).flatMap((sku,n)=>{
    const i=start+n;
-   return (boards?.[i]===sku||boards?.[i]===picBoards[i])?[String(i+1)+(i===4?' Master':i===5?' Slave':'')]:[];
+   return (sku&&boards?.[i]===sku||picBoards[i]&&boards?.[i]===picBoards[i]||i<4&&isFlex(boards?.[i]))?[String(i+1)+(i===4?' Master':i===5?' Slave':'')]:[];
   }).join(', ')||'—';
-  return [slots(0,3),slots(4,6)];
+  return [slots(0,4),slots(4,6)];
  }
  function snapshot(config){
   if(!config||hasPics(config))return {x4:{inventory:picFull},boards:picBoards.slice()};
@@ -189,7 +215,7 @@
  function planIssue(boards,config){
   if(isObserved(config)){
    if(Object.keys(config).length!==1||!Array.isArray(boards)||boards.length!==6||
-      (hasPics(config)?picBoards:installed).some((slot,i)=>boards[i]!==slot&&!([draft,picDraft].includes(config.inventory)&&boards[i]==='')))
+      (hasPics(config)?picBoards:installed).some((slot,i)=>boards[i]!==slot&&!(i<4&&[draft,picDraft].includes(config.inventory)&&isFlex(boards[i]))&&!([draft,picDraft].includes(config.inventory)&&boards[i]==='')))
     return 'ผัง X4 รองรับเฉพาะ LPU 1–3 และ MPU 5 Master / 6 Slave ตามผังต้นทาง';
    return '';
   }
@@ -199,7 +225,7 @@
   const problem=issue(config);if(problem)return problem;
   for(let i=0;i<slots.length;i++){
    const code=slots[i];
-   if(code==='')continue;
+   if(code===''||i<4&&isFlex(code))continue;
    const record=byKey.get(code);
    if(!record||record.slots!==(i<4?'1-4':'5,6'))return 'X4 สล็อต '+(i+1)+' รับเฉพาะ '+(i<4?'LPU':'MPU')+' ที่มี BOM ในตาราง';
    const reason=issue(config,code);
@@ -211,5 +237,5 @@
   const problem=planIssue(boards,config);if(problem)throw Error(problem);
   return isObserved(config)?inventoryProfile(boards,config):{sfu:config.sfu,version:config.version};
  }
- globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved,inventoryProfile,inventoryLines,hasPics,picRows,picLabel,picReference});
+ globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved,inventoryProfile,inventoryLines,hasPics,flex,isFlex,parts,changePic,ten,hundred,picRows,picLabel,picReference});
 })();

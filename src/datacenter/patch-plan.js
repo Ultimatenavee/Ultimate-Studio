@@ -1,3 +1,4 @@
+import {Mpic} from './m-series.js';
 import {opticIssue} from './optical-plan.js';
 import {shelf} from './transport.js';
 import {nokia} from './nokia-layout.js';
@@ -77,6 +78,7 @@ export function validatePlan(racks,models){
  const map=inventory(racks,models);
  for(const r of racks)for(const item of r.items){
   shelf(item);
+  Mpic.validate(item.model,item.boards,item.mPic);
   checkBoards(item.model,item.boards,true,item.x4);
   if(item.patchLeads!==undefined&&!Array.isArray(item.patchLeads))throw Error('รายการสายไม่ถูกต้อง');
   for(const l of item.patchLeads||[]){
@@ -123,15 +125,24 @@ export function trimLinks(racks){
   item.patchLeads=item.patchLeads.filter(l=>present.has(l.b.device));
 }
 
-export function changeBoards(racks,models,device,boards,profile){
+export function changeBoards(racks,models,device,boards,profile,mPic){
  const item=racks.flatMap(r=>r.items).find(i=>i.id===device);
  if(!item)throw Error('ไม่พบอุปกรณ์ในตู้');
+ const tag=boards==null||mPic===null?undefined:mPic??item.mPic;
+ Mpic.validate(item.model,boards,tag);
  const x4=profile===undefined&&X4.isObserved(item.x4)?X4.inventoryProfile(boards,item.x4):profile===undefined?item.x4:profile;
  checkBoards(item.model,boards,Array.isArray(boards)&&boards.every((sku,i)=>!legacyBoard(item.model,sku)||sku===item.boards?.[i]),x4);
  const model=models.find(m=>m.id===item.model);
  const available=new Set(interfaces(model,{...item,boards,x4}).map(p=>p.id));
+ // A draft can remove then replace a PIC before Save. The new adapter
+ // must never silently inherit a live link with the same diagram index.
+ for(const p of X4.picRows(item.boards)){
+  if(X4.parts(boards?.[p.slot-1])?.[p.pic]!==p.type)
+   for(let n=1;n<=p.count;n++)available.delete('pic-'+p.slot+'-'+p.pic+'-'+n);
+ }
  const blocked=links(racks).filter(l=>[l.a,l.b].some(e=>e.device===device&&!available.has(e.port)));
  if(blocked.length)throw Error('ย้ายหรือถอดสาย '+blocked.map(l=>l.label).join(', ')+' ก่อนเปลี่ยนการ์ดที่ใช้งานอยู่');
  if(item.model===X4.model)item.x4={...(x4||X4.reference)};
+ if(tag)item.mPic=tag;else delete item.mPic;
  if(boards)item.boards=boards.slice();else delete item.boards;
 }

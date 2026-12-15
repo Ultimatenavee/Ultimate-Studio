@@ -187,79 +187,79 @@ globalThis.UTS_X4_PANELS={
  },
  "03050DMG": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "source": "https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?area=link&group_name=%E7%A1%AC%E4%BB%B6%E5%9B%BE%E8%B0%B1_%E8%B7%AF%E7%94%B1%E5%99%A8_V800R013C00_EN&keyword=CR8D00EENBD7"
  },
  "03050DMG-001": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "note": "ผังจำลอง CR8D00LRXFC6 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050DMG-002": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "note": "ผังจำลอง CR8D00LRXFC6 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050DMG-003": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "note": "ผังจำลอง CR8D00LRXFC6 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050DMJ": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "note": "ผังจำลอง CR8D00LRXFC8 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050DMJ-001": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "note": "ผังจำลอง CR8D00LRXFC8 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050DMJ-002": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "note": "ผังจำลอง CR8D00LRXFC8 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050DMJ-003": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "note": "ผังจำลอง CR8D00LRXFC8 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03059074": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "source": "https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?area=link&keyword=03059130"
  },
  "03059272": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "source": "https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?area=link&group_name=%E7%A1%AC%E4%BB%B6%E5%9B%BE%E8%B0%B1_%E8%B7%AF%E7%94%B1%E5%99%A8_V800R013C00_EN&keyword=CR8D00LRXFCQ"
  },
  "03050AWV": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "source": "https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?area=link&keyword=03059130"
  },
  "03050AWX": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "source": "https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?area=recommend&keyword=Which+model+support+CR8D00LRXFCT"
  },
  "03050KNV": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "source": "https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=CR8DEANCJXDB"
  },
  "03050KPG": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "note": "ผังจำลอง CR8D00LRXFD8 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
@@ -393,65 +393,65 @@ globalThis.UTS_X4_PANELS={
  },
  "03050HGV": {
   "state": "ports",
-  "label": "10 × 100G + 36 × 25G",
+  "label": "10 × 100G + 36 × 1/10/25G",
   "note": "ผังจำลอง CR8DEANCJXCB · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050HGV-001": {
   "state": "ports",
-  "label": "10 × 100G + 36 × 25G",
+  "label": "10 × 100G + 36 × 1/10/25G",
   "note": "ผังจำลอง CR8DEANCJXCB · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050HTA": {
   "state": "ports",
-  "label": "10 × 100G + 36 × 25G",
+  "label": "10 × 100G + 36 × 1/10/25G",
   "note": "ผังจำลอง CR8DEANCJXCC · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050HTA-001": {
   "state": "ports",
-  "label": "10 × 100G + 36 × 25G",
+  "label": "10 × 100G + 36 × 1/10/25G",
   "note": "ผังจำลอง CR8DEANCJXCC · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050KPF": {
   "state": "ports",
-  "label": "10 × 100G + 36 × 25G",
+  "label": "10 × 100G + 36 × 1/10/25G",
   "source": "https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?keyword=CR8DEANCJXDB"
  },
  "03050KQL": {
   "state": "ports",
-  "label": "10 × 100G + 36 × 25G",
+  "label": "10 × 100G + 36 × 1/10/25G",
   "source": "https://info.support.huawei.com/info-finder/vue/en/enterprise/openSearch?area=link&group_name=%E7%A1%AC%E4%BB%B6%E5%9B%BE%E8%B0%B1_%E8%B7%AF%E7%94%B1%E5%99%A8_V800R013C00_EN&keyword=CR8DEANCJXDC"
  },
  "03050KBL": {
   "state": "ports",
-  "label": "36 × 10G + 10 × 100G",
+  "label": "36 × 1/10G + 10 × 100G",
   "note": "0–35 SFP+/SFP · 36–45 QSFP28 · อัตราพอร์ตไม่ยืนยันสิทธิ์แบนด์วิดท์ RTU",
   "source": "https://www.scribd.com/document/921911437/Hardware-Installation-Guide"
  },
  "03050LLA": {
   "state": "ports",
-  "label": "36 × 10G + 10 × 100G",
+  "label": "36 × 1/10G + 10 × 100G",
   "note": "0–35 SFP+/SFP · 36–45 QSFP28 · อัตราพอร์ตไม่ยืนยันสิทธิ์แบนด์วิดท์ RTU",
   "source": "https://www.scribd.com/document/921911437/Hardware-Installation-Guide"
  },
  "03050KBK": {
   "state": "ports",
-  "label": "36 × 10G + 10 × 100G",
+  "label": "36 × 1/10G + 10 × 100G",
   "note": "0–35 SFP+/SFP · 36–45 QSFP28 · อัตราพอร์ตไม่ยืนยันสิทธิ์แบนด์วิดท์ RTU",
   "source": "https://www.scribd.com/document/921911437/Hardware-Installation-Guide"
  },
  "03050LLC": {
   "state": "ports",
-  "label": "36 × 10G + 10 × 100G",
+  "label": "36 × 1/10G + 10 × 100G",
   "note": "0–35 SFP+/SFP · 36–45 QSFP28 · อัตราพอร์ตไม่ยืนยันสิทธิ์แบนด์วิดท์ RTU",
   "source": "https://www.scribd.com/document/921911437/Hardware-Installation-Guide"
  },
  "03050JVW": {
   "state": "ports",
-  "label": "10 × 100G + 36 × 25G",
+  "label": "10 × 100G + 36 × 1/10/25G",
   "note": "ผังจำลอง CR8DEANEJYD1 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
@@ -486,13 +486,13 @@ globalThis.UTS_X4_PANELS={
  },
  "03050JVR": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "note": "ผังจำลอง CR8DERYBFED1 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },
  "03050LLU": {
   "state": "ports",
-  "label": "72 × 25G",
+  "label": "72 × 1/10/25G",
   "note": "ผังจำลอง CR8DERYBFED9 · ตรวจ RTU และโหมดกลุ่มก่อนใช้งาน",
   "source": "https://www.scribd.com/document/754883363/NetEngine-8000-X-Hardware-Guide-PDF"
  },

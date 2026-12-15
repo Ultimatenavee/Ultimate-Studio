@@ -71,6 +71,11 @@
    if(!hw||item.modelId!==hw.model)throw Error('ไม่พบข้อมูลรองรับ SFU ของแชสซีนี้');
    out.x4=hw.validate(item.boards,item.x4);
   }
+  if(item.mPic!==undefined||Array.isArray(item.boards)&&item.boards.some(s=>typeof s==='string'&&s.startsWith('PIC-'))){
+   if(!globalThis.UTS_M_PIC)throw Error('ไม่พบข้อมูลผัง PIC');
+   globalThis.UTS_M_PIC.validate(item.modelId,item.boards,item.mPic);
+   out.mPic=item.mPic;
+  }
   if(item.boards!=null){
    if(!Array.isArray(item.boards)||item.boards.length>16||item.boards.some(v=>typeof v!=='string'||!/^[A-Z0-9-]{0,24}$/.test(v)))throw Error('ข้อมูลการ์ดไม่ถูกต้อง');
    out.boards=item.boards.slice();

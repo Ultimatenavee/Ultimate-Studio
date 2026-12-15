@@ -1,11 +1,11 @@
 import {nokiaNotice} from './nokia-cards.js';
-import {picIssue,picNote,mixedM14,m14} from './m-series.js';
+import {picIssue,picNote,mixedM14,m14,Mpic,mPanel} from './m-series.js';
 import {opticForm,bindOptics,opticName} from './optical-plan.js';
 import {transport,editShelf} from './transport.js';
 import {slotPicker} from './slot-picker.js';
 import {devices,racks as worldRacks} from './data.js';
-import {x4Panel,x4Notes,x4Selection,renderX4Choices} from './x4-selector.js';
-import {X4,slotCount,displayCode,bom,cards,frames,cardInterfaces,legacyBoard} from './pe-boards.js';
+import {mountPicPicker,picSummary,x4Panel,x4Notes,x4Selection,renderX4Choices} from './x4-selector.js';
+import {X4,serviceOptions,slotCount,displayCode,bom,cards,frames,cardInterfaces,legacyBoard} from './pe-boards.js';
 import {media,rate,compatible,connectionIssue,changeBoards,inventory,links,editLink,resolveEnd,describe,validatePlan} from './patch-plan.js';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -152,27 +152,32 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
    save(next=>editLink(next,lead.id,lead),'บันทึก '+lead.label+' และติดป้าย A / B แล้ว','list');
   };
  }
- function configure(){
+ function configure(draft){
   const units=sorted().filter(u=>Object.hasOwn(frames,u.item.model)||transport(u.item.model));
   if(!units.length)return empty('เลือกใช้ NE8000 M8, M14, X4 หรือ NE40E-X8A · F1A มีพอร์ตคงที่');
-  const unit=units.find(u=>u.item.id===selectedPE)||units[0],{item,model}=unit;
+  const unit=units.find(u=>u.item.id===selectedPE)||units[0],model=unit.model,item=draft||unit.item;
   const header='<label>Chassis<select id="peDevice">'+units.map(u=>option(u.item.id,title(u),u===unit)).join('')+'</select></label>';
   selectedPE=item.id;
   const selectDevice=()=>{selectedPE=$('peDevice').value;configure()};
   if(transport(item.model))return editShelf({item,header,article,save,selectDevice,esc});
-  const observed=X4.isObserved(item.x4);
-  const original=observed?X4.snapshot(item.x4).boards:null;
+  const mSample=Mpic.sample(item.model),mObserved=!!item.mPic;
+  const observed=X4.isObserved(item.x4)||mObserved;
+  const original=mObserved?mSample.boards:observed?X4.snapshot(item.x4).boards:null;
   const f=frames[item.model],slots=slotCount(f);
   const choices=Array.from({length:slots},(_,i)=>{
-   const old=item.boards?.[i],rp=i>=f.count,options=observed?(original[i]?[original[i]]:[]):rp?f.processors:f.options;
+   const old=item.boards?.[i],rp=i>=f.count,options=X4.isObserved(item.x4)?(original[i]?[original[i]]:[]):rp?f.processors:serviceOptions(item.model);
+   if(X4.isFlex(old))options.push(old);
    return `<label class="${rp?'rp':''}">${rp?'RP / '+f.control:f.family} · Slot ${i+1}
     <select data-slot="${i+1}">${option('','ว่าง')}${legacyBoard(item.model,old)?option(old,'IPU-480 · รุ่นเดิมของ M8 กรุณาถอด',true,true):''}${options.filter(sku=>sku===old||item.model!==X4.model||observed||rp||!cards[sku].placeholder).map(sku=>option(sku,displayCode(sku)+' · '+(bom[sku]||'')+' · '+cards[sku].label+(picIssue(item.model,sku,i)?' · '+picIssue(item.model,sku,i):''),item.boards?.[i]===sku,!!picIssue(item.model,sku,i))).join('')}</select></label>`;
   });
   article.innerHTML=`${header}
-   <p>${esc(model.name)} · ${f.family==='PIC'?'DC · ':''}${esc(X4.hasPics(item.x4)?'ผัง PIC จำลอง · เลือกการ์ดที่ติดตั้งเพื่อถอด':observed?'เฉพาะตำแหน่งการ์ดจาก display device':item.boards?'การ์ดที่ออกแบบเอง':'Interface List เดิม · '+unit.ports.length+' พอร์ต')}</p>
-   <div class="patch-actions"><button id="pePreset">${observed?'คืนผังตัวอย่าง X4':'ใช้ Interface List เดิม'}</button>${item.model===m14?'<button id="peMixed">ลองชุด M14 แบบผสม</button>':''}<button id="peClear">ถอดทุกการ์ด</button></div>
+   <p>${esc(model.name)} · ${f.family==='PIC'?'DC · ':''}${esc(mObserved?'ผังจำลองจาก PIC Status':X4.hasPics(item.x4)?'ผัง PIC จำลอง · เลือกการ์ดที่ติดตั้งเพื่อถอด':observed?'เฉพาะตำแหน่งการ์ดจาก display device':item.boards?'การ์ดที่ออกแบบเอง':'Interface List เดิม · '+unit.ports.length+' พอร์ต')}</p>
+   <div class="patch-actions"><button id="pePreset">${observed?'คืนผังตัวอย่าง':'ใช้ Interface List เดิม'}</button>${item.model===m14&&!mObserved?'<button id="peMixed">ลองชุด M14 แบบผสม</button>':''}<button id="peClear">ถอดทุกการ์ด</button></div>
+   ${mSample?'<button type="button" id="swapMPic">'+(mObserved?'กลับแบบเดิม / เริ่มผังว่าง':'ใช้ตัวอย่าง PIC Status')+'</button>':''}
    ${observed&&X4.hasPics(item.x4)?'':item.model===X4.model?'<button id="peSampleX4">ใช้ผังตัวอย่าง X4 · LPU 1–3 พร้อม PIC</button>':''}
+   ${item.model===X4.model?'<div data-flex-picker></div>':''}
    ${observed?'':x4Panel(item)}
+   ${item.model===X4.model?'<div data-pic-header></div>':''}
    <section data-plug></section>
    ${observed?'<div data-inventory-preview></div>':''}
    <details ${observed?'':'open'}><summary>เลือกการ์ดรายช่อง</summary><h3>${f.control?"Route processor · "+f.control:"สล็อตบริการ · ตรวจ IA และความจุรวม"}</h3><div class="patch-grid">${choices.slice(f.count).join('')}</div>
@@ -188,9 +193,20 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
   if(boardOnly)$('peDevice').disabled=true;
   function update(){
    if(selectedPE!==item.id)return;
-   const boards=selectors.map(s=>s.value),x4=observed?X4.inventoryProfile(boards,item.x4):x4Selection(article);
+   const boards=selectors.map(s=>s.value),x4=X4.isObserved(item.x4)?X4.inventoryProfile(boards,item.x4):x4Selection(article);
+   mountPicPicker(article,boards,x4,(next,message)=>{
+    selectors.forEach((s,i)=>{
+     if(next[i]===boards[i])return;
+     const sku=next[i];
+     if(sku&&![...s.options].some(o=>o.value===sku))s.add(new Option(cards[sku].label,sku));
+     s.value=sku;
+     for(const o of [...s.options])if(!o.selected&&X4.isFlex(o.value))o.remove();
+    });
+    update();tell(message+' · กดบันทึกการ์ดเพื่อยืนยัน');
+   },tell);
+   if(item.model===X4.model)article.querySelector('[data-pic-header]').innerHTML=picSummary(boards,x4);
    if(observed){
-    article.querySelector('[data-inventory-preview]').innerHTML=x4Panel({...item,boards,x4});
+    article.querySelector('[data-inventory-preview]').innerHTML=mObserved?mPanel(item.model,boards):x4Panel({...item,boards,x4});
    }else if(item.model===X4.model){
     renderX4Choices(article);
     article.querySelector('[data-x4-notes]').textContent=x4Notes(boards);
@@ -209,12 +225,13 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
    const ports=cardInterfaces({...item,boards,x4}),rp=boards.slice(f.count).filter(Boolean).length;
    $('slotCount').textContent=ports.length+' พอร์ต'+(f.control?' · '+rp+' / 2 '+f.control:'');
    $('slotPreview').textContent=ports.map(p=>p.name).join(' · ')||'ไม่มีพอร์ต';
+   if(mObserved)return tell(ports.length+' พอร์ตจำลอง · FlexE ไม่นับเป็นพอร์ตจริง');
    if(!f.control)return tell('Nokia · ตรวจความจุและซอฟต์แวร์จริงก่อนติดตั้ง');
    tell(!rp?'ยังไม่มีบอร์ดควบคุม · เป็นแบบร่างเท่านั้น':rp===1?'มีบอร์ดควบคุม 1 ใบ ยังไม่มีสำรอง':'เลือกบอร์ดควบคุมสองใบ');
   }
   function apply(boards){
    save(next=>{
-    changeBoards(next,devices,item.id,boards,x4Selection(article));
+    changeBoards(next,devices,item.id,boards,x4Selection(article),mSample?(item.mPic||null):undefined);
    },boards?'ปรับการ์ดและ Interface List ของเครื่องนี้แล้ว':'กลับมาใช้ Interface List เดิมแล้ว','boards');
   }
   $('peDevice').onchange=selectDevice;
@@ -222,14 +239,19 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
    const plan=X4.snapshot();
    save(next=>changeBoards(next,devices,item.id,plan.boards,plan.x4),'ใช้ผังตัวอย่าง X4 แล้ว','boards');
   };
-  if(item.model===m14)$('peMixed').onclick=()=>{
+  if(mSample)$('swapMPic').onclick=()=>{
+   const replacement=mObserved?(unit.item.mPic?{boards:Array(slots).fill(''),mPic:undefined}:unit.item):mSample;
+   configure({...unit.item,...replacement});
+   tell('เปลี่ยนแบบร่างแล้ว · กดบันทึกการ์ดเพื่อยืนยัน หรือปิดเพื่อยกเลิก');
+  };
+  if(item.model===m14&&!mObserved)$('peMixed').onclick=()=>{
    selectors.forEach((s,i)=>s.value=mixedM14[i]);update();
    tell('ตัวอย่างแบบผสม 60 พอร์ต · เป็นชุดจำลอง กดบันทึกเพื่อใช้กับเครื่องนี้');
   };
   $('peClear').onclick=()=>{selectors.forEach(s=>s.value='');update()};
   $('pePreset').onclick=()=>{
    if(!observed)return apply(null);
-   selectors.forEach((s,i)=>s.value=original[i]);update();tell('คืนผัง X4 ในแบบร่างแล้ว · กดบันทึกการ์ดเพื่อยืนยัน');
+   selectors.forEach((s,i)=>s.value=original[i]);update();tell('คืนผังในแบบร่างแล้ว · กดบันทึกการ์ดเพื่อยืนยัน');
   };
   $('peApply').onclick=()=>apply(selectors.map(s=>s.value));
   article.querySelectorAll('[data-slot],[data-x4-version],[data-x4-sfu]').forEach(s=>s.onchange=update);update();

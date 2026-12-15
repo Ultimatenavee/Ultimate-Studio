@@ -47,6 +47,29 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
    await p.locator('[data-bayface-item="'+index+'"]').click();
    if(!await p.isVisible('[data-bay-plug]'))await p.click(touch?'#compactInspector':'#bayfaceInspectorToggle');
    await p.click('[data-bay-plug]');
+   if(id==='M8'||id==='M14'){
+    await p.click('#swapMPic');
+    const detail=await p.innerText('[data-m-pic]');
+    assert.match(detail,id==='M8'?/7 PIC · 62 พอร์ต/:/6 PIC · 60 พอร์ต/);
+    assert.match(detail,id==='M8'?/9\/3 · ETH_2x100GB_CARD/:/15\/6 · LAN_WAN_10x10GF_CARD/);
+    assert.match(detail,id==='M8'?/9\/78, 9\/79/:/15\/76, 15\/77, 15\/78, 15\/79/);
+    assert.equal(await p.locator('[data-plug-card^="PIC-"]:visible').count(),id==='M8'?2:1);
+    assert(await p.isVisible('[data-plug-card="CR5D00LAXF91"]'));
+    const spare=id==='M8'?4:7;
+    await p.click('[data-plug-card="PIC-10X10G"]');await p.click('[data-plug-slot="'+spare+'"]');
+    assert.equal(await p.inputValue('[data-slot="'+spare+'"]'),'PIC-10X10G');
+    await p.click('[data-unplug]');
+    await p.click('[data-save]');
+    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).mPic==='pic-status-v1',index);
+    await p.waitForSelector('#patchStudio:not([aria-busy])');
+    await p.click('[data-plug-slot="1"]');
+    await p.click('[data-unplug]');
+    assert.equal(await p.locator('[data-plug-card^="PIC-"]:visible').count(),id==='M8'?2:1);
+    assert(await p.isVisible('[data-plug-card="CR5D00LAXF91"]'));
+    await p.click('[data-plug-card="PIC-10X10G"]');await p.click('[data-plug-slot="1"]');
+    await p.click('#swapMPic');
+    console.log('PASS sample PIC, FlexE and isolated custom draft',id);
+   }
    const card=p.locator('[data-plug-card="'+sku+'"]');
    await card.waitFor({state:id==='X4'?'attached':'visible'});
    const slot=p.locator('[data-plug-slot="1"]');
@@ -58,8 +81,24 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
    }
    if(id==='X4'){
     assert.equal(await p.locator('[data-plug-card]:visible').count(),0);
+    await p.click('[data-add-pic="LAN_WAN_36x10GF_CARD"]');
+    await p.click('[data-pic-cell="3/1"]');
+    assert.equal(await p.inputValue('[data-slot="3"]'),'FLEX-H-T');
+    assert.match(await p.innerText('[data-pic-summary]'),/123 พอร์ต/);
+    await p.click('[data-save]');
+    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).boards[2]==='FLEX-H-T',index);
+    await p.waitForSelector('#patchStudio:not([aria-busy])');
+    await p.click('[data-pic-cell="3/1"]');
+    await shot('pic');
+    if(touch)await p.tap('[data-remove-pic]');else await p.keyboard.press('Delete');
+    assert.equal(await p.inputValue('[data-slot="3"]'),'LPU-3');
+    await p.click('[data-save]');
+    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).boards[2]==='LPU-3',index);
+    await p.waitForSelector('#patchStudio:not([aria-busy])');
+    console.log('PASS independent PIC add, save, select, remove and restore');
     assert.match(await p.innerText('[data-pic-summary]'),/87 พอร์ต/);
-    assert.match(await p.innerText('[data-pic-summary]'),/2\/1 · ETH_5x100GB_CARD/);
+    assert.match(await p.innerText('[data-pic-summary]'),/LAN_WAN_36x10GF_CARD\s+1\/1, 2\/0/);
+    assert.match(await p.innerText('[data-pic-detail]'),/2\/1 · ETH_5x100GB_CARD/);
     assert.equal(await p.locator('[data-x4-version],[data-x4-sfu]').count(),0);
     await unplug();
     assert.equal((await state()).items.find(i=>i.id===index).boards[0],'LPU-1');
@@ -70,7 +109,10 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
     await slot.waitFor();assert.equal(await p.inputValue('[data-slot="1"]'),'');
     await shot('removed');
    }
-   if(!touch&&id==='M8')await card.dragTo(slot);
+   if(!touch&&id==='M8'){
+    await p.locator('[data-plug]').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await card.dragTo(slot);
+   }
    else{if(touch)await card.tap();else await card.click();if(id==='M14'){await p.waitForTimeout(320);await shot('cards')}if(touch)await slot.tap();else await slot.click()}
    assert.equal(await p.inputValue('[data-slot="1"]'),sku);
    await p.click('[data-save]');

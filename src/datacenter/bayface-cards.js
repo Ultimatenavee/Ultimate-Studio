@@ -18,7 +18,7 @@ export function editRackCards(id,pick){
   if(project.id!==current.id||expected!==JSON.stringify(current.bayface))throw Error('Project เปลี่ยนแล้ว กรุณาเปิดผังการ์ดใหม่');
   const data=structuredClone(current.bayface);
   const target=data.items.find(i=>i.id===id),source=next[index].items.find(i=>i.id===id);
-  for(const key of ['boards','x4','cards','slotMode','subrackId']){
+  for(const key of ['boards','x4','mPic','cards','slotMode','subrackId']){
    if(source[key]===undefined)delete target[key];else target[key]=structuredClone(source[key]);
   }
   const clean=window.NOAH_BAYFACE_MODEL.validate(data,new Set(app.getCatalog().map(m=>m.id)));

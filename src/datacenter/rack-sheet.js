@@ -2,6 +2,7 @@ import models from './devices.json' with {type:'json'};
 import {rackLoad,watts,loadBasisLabel,powerBasisLabel} from './power.js';
 import {interfaces,links,media,rate} from './patch-plan.js';
 import {X4,bom,displayCode,frames,slotPosition,plateFile,cards} from './pe-boards.js';
+import {Mpic} from './m-series.js';
 import {opticName} from './optical-plan.js';
 import {pdfLibrary} from './bayface-report.js';
 
@@ -24,7 +25,7 @@ export function sheetData(racks,rack){
   const i=row.item,{model,ports}=lookup.get(i.id);
   const lines=[(model?.name||key(i)||i.kind||'—')+'    /    SN '+(i.serialNumber||'—')];
   lines.push([row.known?watts(row.watts)+' / '+loadBasisLabel(row):'ยังไม่ทราบกำลังไฟ',
-   X4.hasPics(i.x4)?ports.length+' พอร์ตจำลอง':X4.isObserved(i.x4)?'ยังไม่ทราบพอร์ต':ports.length+' จุดต่อในผัง',
+   X4.hasPics(i.x4)||i.boards?.some(X4.isFlex)?ports.length+' พอร์ตจำลอง':X4.isObserved(i.x4)?'ยังไม่ทราบพอร์ต':ports.length+' จุดต่อในผัง',
    cables.filter(l=>l.a.device===i.id||l.b.device===i.id).length+' สาย'].join('    ·    '));
   const types=new Map();
   for(const port of ports){
@@ -38,11 +39,16 @@ export function sheetData(racks,rack){
     lines.push(i.x4.inventory===X4.snapshot(i.x4).x4.inventory?'ตัวอย่าง display device · 19 รายการ Present / Registered / Normal':'แบบร่าง X4 จากตัวอย่าง display device',
      'LPU '+lpu+' · ไม่พบ Slot 4 ในข้อมูลต้นทาง · MPU '+mpu,
      'SFU1–8 · CLK 30 Master / 31 Slave · PWRA · FAN1–3','ยังไม่ทราบ BOM และ Software Version');
-    if(X4.hasPics(i.x4))lines.push(...X4.picRows(i.boards).map(X4.picLabel),...(i.boards[2]?['3/1 · ไม่มีข้อมูล']:[]),'พอร์ตจำลองตามประเภท PIC · ยังไม่ยืนยัน RTU หรือสถานะพอร์ตจริง');
+    if(X4.hasPics(i.x4)||i.boards?.some(X4.isFlex))lines.push(...X4.picRows(i.boards).map(X4.picLabel),...(i.boards[2]==='LPU-3'?['3/1 · ไม่มีข้อมูล']:[]),'พอร์ตจำลองตามประเภท PIC · ยังไม่ยืนยัน RTU หรือสถานะพอร์ตจริง');
    }
-   else lines.push('SFU '+i.x4.sfu+' × 8 · '+i.x4.version);
+   else {
+    lines.push('SFU '+i.x4.sfu+' × 8 · '+i.x4.version);
+    if(i.boards?.some(X4.isFlex))lines.push(...X4.picRows(i.boards).map(X4.picLabel),'PIC จำลอง · ยังไม่ยืนยันแผงแม่, SFU, VRP และ RTU');
+   }
   }
+  if(i.mPic)lines.push(...Mpic.describe(i.model,i.boards));
   if(!X4.isObserved(i.x4))i.boards?.forEach((sku,n)=>{
+   if(i.mPic&&Object.hasOwn(Mpic.types,sku))return;
    if(sku)lines.push(['Slot '+(n+1),displayCode(sku),bom[sku],cards[sku]?.label].filter(Boolean).join(' · '));
   });
   if(i.subrackId)lines.push('Subrack '+i.subrackId);

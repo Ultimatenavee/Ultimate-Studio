@@ -353,7 +353,7 @@ export function portProfile(row,records){
   connector:rate===400?'QSFP-DD':rate===100?'QSFP28':rate===10?'SFP+':'SFP28',
   speeds:match.default100?[100000]:rate===10?[1000,10000]:rate===25?(match.native?[10000,25000]:[1000,10000,25000]):[rate*1000]
  })));
- const label=match.groups.map(([n,r])=>n+' × '+r+'G').join(' + ')+(match.native?' · จำลอง 10/25G และ 100G เท่านั้น · ไม่เปลี่ยนโหมดกลุ่มหรือ FlexE':'');
+ const label=match.groups.map(([n,r])=>n+' × '+(r===25&&!match.native?'1/10/25':r===10?'1/10':r)+'G').join(' + ')+(match.native?' · จำลอง 10/25G และ 100G เท่านั้น · ไม่เปลี่ยนโหมดกลุ่มหรือ FlexE':'');
  return {ports,count:ports.length,label:!ports.length?'VSUI-400-E':label+(match.default100?' · ผัง 100G':''),source:match.source,
   note:match.note,limit:match.limit,placeholder:!ports.length,layout:match.groups.map(([n,r])=>n+'x'+r).join('-')};
 }

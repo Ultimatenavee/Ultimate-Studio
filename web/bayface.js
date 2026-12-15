@@ -16,14 +16,16 @@
   for(const item of next.items){
    const source=old.get(item.id);
    if(!source){
+    if(!item.boards&&!item.mPic)Object.assign(item,globalThis.UTS_M_PIC?.sample(item.modelId));
     if(item.modelId===globalThis.UTS_X4?.model&&!item.boards&&!item.x4)Object.assign(item,globalThis.UTS_X4.snapshot());
     continue;
    }
    const same=source.kind===item.kind&&(source.kind==='device'?source.modelId===item.modelId:source.accessoryId===item.accessoryId);
    if(!same){
     if(attached.has(item.id))throw Error('ถอดสาย '+attached.get(item.id)+' ใน Simulator ก่อนเปลี่ยนรุ่นอุปกรณ์');
-    delete item.x4;delete item.boards;delete item.patchLeads;continue;
+    delete item.mPic;delete item.x4;delete item.boards;delete item.patchLeads;continue;
    }
+   if(source.mPic)item.mPic=source.mPic;
    if(source.x4)item.x4=source.x4;
    if(source.boards)item.boards=source.boards;
    if(source.patchLeads)item.patchLeads=source.patchLeads.filter(l=>kept.has(l.b.device));
@@ -57,7 +59,8 @@
   if(!i)return '';
   const slots=(i.boards||[]).flatMap((sku,n)=>sku?['<div>Slot '+(n+1)+' · '+esc(sku)+'</div>']:[]);
   const slotTotal=slots.length;
-  if(globalThis.UTS_X4?.hasPics?.(i.x4)){
+  if(i.mPic)slots.splice(0,slots.length,...globalThis.UTS_M_PIC.describe(i.modelId,i.boards).map(s=>'<div>'+esc(s)+'</div>'));
+  if(globalThis.UTS_X4?.hasPics?.(i.x4)||i.boards?.some(s=>globalThis.UTS_X4?.isFlex?.(s))){
    const pics=globalThis.UTS_X4.picRows(i.boards);
    slots.push('<div>ผังจำลอง '+pics.reduce((sum,p)=>sum+p.count,0)+' พอร์ต · ยังไม่ยืนยัน RTU</div>',
     ...pics.map(p=>'<div>'+esc(globalThis.UTS_X4.picLabel(p))+'</div>'));

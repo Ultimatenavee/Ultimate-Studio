@@ -68,3 +68,30 @@ assert.equal(new Set(routes.map(r=>r.path)).size,20);
 assert(routes.every(r=>r.path.includes(' Q ')&&!/NaN|Infinity/.test(r.path)));
 assert.equal(sheetData(both,second).wiring.length,20);
 console.log('PASS X4 occupancy only, Bayface round-trip, atomic linked-slot protection, 20 cross-rack routes and incoming register');
+
+// Treat the two halves as independent interfaces even when a fixed LPU is adjacent.
+for(const plan of [X4.snapshot(),X4.snapshot({inventory:'display-device-v1'}),{boards:[X4.lpu,X4.lpu,X4.lpu,'',X4.mpu,X4.mpu],x4:X4.reference}]){
+ const x={...structuredClone(a),...plan},y={...structuredClone(x),id:'Y',u:1};
+ delete x.patchLeads;delete y.patchLeads;
+ const racks=[{...rack,items:[x,y]}];
+ const set=(i,j,t)=>changeBoards(racks,models,x.id,X4.changePic(x.boards,x.x4,i,j,t));
+ if(plan.x4.sfu)assert.throws(()=>set(0,0,X4.ten));
+ set(3,1,X4.ten);
+ assert.equal(x.boards[3],'FLEX-0-T');
+ assert.equal(interfaces(model,x).filter(p=>p.slot===4&&p.speeds.join()==='10000').length,36);
+ changeBoards(racks,models,'Y',X4.changePic(y.boards,y.x4,3,1,X4.ten));
+ x.patchLeads=[{...sample.patchLeads[0],speed:10000,a:{device:x.id,port:'pic-4-1-36'},b:{device:'Y',port:'pic-4-1-1'}}];
+ set(3,0,X4.hundred);validatePlan(racks,models);
+ assert.equal(x.boards[3],'FLEX-H-T');
+ const before=structuredClone(racks);
+ assert.throws(()=>set(3,1,''),/PIC link/);assert.deepEqual(racks,before);
+ const file=globalThis.NOAH_BAYFACE_MODEL.validate(toBayface(racks,'PIC',models),new Set(models.map(m=>m.id)));
+ const round=fromBayface(file,models);
+ validatePlan(round,models);assert.deepEqual(interfaces(model,round[0].items[0]),interfaces(model,x));
+ assert.match(sheetData(racks,racks[0]).equipment.map(e=>e.lines.join()).join(),/4\/1 · LAN_WAN_36x10GF_CARD/);
+ set(3,0,'');validatePlan(racks,models);
+ assert.equal(x.boards[3],'FLEX-0-T');
+ assert.throws(()=>set(3,1,X4.hundred));assert.throws(()=>set(4,0,X4.ten));
+}
+assert(X4.issue(X4.reference,'FLEX-H-T'));
+console.log('PASS independent X4 PICs, 10G only, fixed boards, legacy draft, linked sibling, Bayface, rack sheet');
