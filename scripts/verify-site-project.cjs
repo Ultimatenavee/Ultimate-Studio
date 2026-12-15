@@ -48,6 +48,7 @@ fs.mkdirSync(dir,{recursive:true});
  const sample=dir+'/Metro-Core.uts-dc.json';await (await exported).saveAs(sample);
  const saved=JSON.parse(fs.readFileSync(sample));assert.deepEqual(saved,doc);
  await q.click('[data-site-action=close]');
+ await q.waitForSelector('#designExport',{timeout:45000});
  await q.click('#designExport');await q.uncheck('#dcShowWiring');await q.click('#dcExportConfirm');
  await q.waitForURL('**/studio.html',{timeout:40000});
  await q.waitForFunction(()=>window.NOAH_APP?.getProject().bayface?.items.length===2);

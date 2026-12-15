@@ -1,4 +1,4 @@
-import{a as t}from"./chunk-NWDIWGWZ.js?v=9cec7db0d694";function p(a,o=!1){if(a.model!==t.model)return"";let s=a.x4||t.reference,i=t.lookup(s.sfu),l=(e,n,r)=>'<option value="'+e+'"'+(r?" selected":"")+">"+n+"</option>";return`<section class="x4-config">
+import{a as t}from"./chunk-NWDIWGWZ.js?v=92ca0c0c6196";function p(a,o=!1){if(a.model!==t.model)return"";let s=a.x4||t.reference,i=t.lookup(s.sfu),l=(e,n,r)=>'<option value="'+e+'"'+(r?" selected":"")+">"+n+"</option>";return`<section class="x4-config">
   <div><strong>SFU 1\u20138 \xB7 7+1</strong><span>${a.x4?"\u0E0A\u0E38\u0E14\u0E17\u0E35\u0E48\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01":"\u0E0A\u0E38\u0E14\u0E2D\u0E49\u0E32\u0E07\u0E2D\u0E34\u0E07"} \xB7 ${t.part}</span></div>
   <label>Software Version<select data-x4-version>${t.versions.map(e=>l(e,e,e===s.version)).join("")}</select></label>
   <label>SFU \xB7 \u0E43\u0E0A\u0E49 BOM \u0E40\u0E14\u0E35\u0E22\u0E27\u0E17\u0E31\u0E49\u0E07 8 \u0E43\u0E1A<select data-x4-sfu>${t.fabrics.map(e=>l(e.bom,e.name+" \xB7 "+e.bom,e===i)).join("")}</select></label>

@@ -15,7 +15,7 @@ const layout=new URLSearchParams(location.search).get('layout');
 const samplePreview=layout==='demo'&&new URLSearchParams(location.search).get('samples')==='1';
 const key='ultimate-datacenter-design-v1'+(samplePreview?'-preview':layout==='demo'?'-demo':layout==='empty'?'-empty':layout==='showcase'?'-showcase':'');
 const known=new Set(['generic-network-device',...devices.map(m=>m.id)]);
-export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentation,previewPower}){
+export function setupEditor({ready,getScene,rebuild,showRack,getSelected,stopPresentation,previewPower}){
  const $=id=>document.getElementById(id),status=t=>$('editStatus').textContent=t;
  let draft=null,moving='',selectedItem='',history=[],future=[],busy=false,projectTitle='',connected=false,revision=0,directMove=null;
  racks.forEach(r=>{r.units||=42;r.items.forEach(i=>i.id||='item-'+crypto.randomUUID())});
@@ -55,6 +55,7 @@ export function setupEditor({getScene,rebuild,showRack,getSelected,stopPresentat
    const old=clone(racks);
    setEditorBusy(true);
    try{
+    await ready?.();
     stopPresentation();cancel();selectedItem='';moving='';directMove=null;
     racks.splice(0,racks.length,...next);await rebuild();showRack(0,false);
     history=[];future=[];status('เปิดโปรเจกต์แล้ว');

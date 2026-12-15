@@ -82,12 +82,17 @@ export function projectManager({blank,replace,busy,hasLegacy,showcase}){
   if(working||busy())throw Error('รอให้บันทึกงานปัจจุบันเสร็จก่อน');
   if(memoryOnly&&!confirm('งานนี้ยังไม่ได้บันทึกลงเครื่อง ต้องการสลับโปรเจกต์โดยไม่เก็บการเปลี่ยนแปลงหรือไม่'))return;
   const checked=parseSite(doc);
-  working=true;
+  working=true;dialog.setAttribute('aria-busy','true');
+  const submit=dialog.querySelector('button[type=submit]');
+  if(submit){submit.disabled=true;submit.textContent='กำลังเปิด…'}
   try{
    await replace(checked.racks);
    active={id:local?.id||crypto.randomUUID(),info:checked.info,revision:local?.revision};
    persist();dialog.close();
-  }finally{working=false}
+  }finally{
+   working=false;dialog.removeAttribute('aria-busy');
+   if(submit){submit.disabled=false;submit.textContent='เริ่มออกแบบ →'}
+  }
  }
  function download(){
   if(!active)return;
