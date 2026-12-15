@@ -157,15 +157,27 @@
  // uniformity of fabric boards, software release, or port entitlement.
  const observed=Object.freeze({inventory:'display-device-v1'});
  const installed=Object.freeze(['LPU','LPU','LPU','','MPU-MASTER','MPU-SLAVE']);
- const isObserved=config=>config?.inventory===observed.inventory;
+ const draft='display-device-plan-v1';
+ const isObserved=config=>config?.inventory===observed.inventory||config?.inventory===draft;
+ // A partial fit is a design derived from the sample, never device telemetry.
+ function inventoryProfile(boards){
+  return {inventory:installed.every((sku,i)=>boards?.[i]===sku)?observed.inventory:draft};
+ }
+ function inventoryLines(boards){
+  const slots=(start,end)=>installed.slice(start,end).flatMap((sku,n)=>{
+   const i=start+n;
+   return boards?.[i]===sku?[String(i+1)+(i===4?' Master':i===5?' Slave':'')]:[];
+  }).join(', ')||'—';
+  return [slots(0,3),slots(4,6)];
+ }
  function snapshot(){
   return {x4:{...observed},boards:installed.slice()};
  }
  function planIssue(boards,config){
   if(isObserved(config)){
    if(Object.keys(config).length!==1||!Array.isArray(boards)||boards.length!==6||
-      installed.some((slot,i)=>boards[i]!==slot))
-    return 'ผังตัวอย่าง X4 ต้องตรงกับรายการที่บันทึกไว้ · เลือกโหมดวางแผนเพื่อระบุ BOM';
+      installed.some((slot,i)=>boards[i]!==slot&&!(config.inventory===draft&&boards[i]==='')))
+    return 'ผัง X4 รองรับเฉพาะ LPU 1–3 และ MPU 5 Master / 6 Slave ตามผังต้นทาง';
    return '';
   }
   // The original Interface List represents four 20-port LPUs with an MPU.
@@ -184,7 +196,7 @@
  }
  function validate(boards,config){
   const problem=planIssue(boards,config);if(problem)throw Error(problem);
-  return isObserved(config)?{...observed}:{sfu:config.sfu,version:config.version};
+  return isObserved(config)?inventoryProfile(boards):{sfu:config.sfu,version:config.version};
  }
- globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved});
+ globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved,inventoryProfile,inventoryLines});
 })();

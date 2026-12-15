@@ -28,3 +28,8 @@ body #patchStudio .plug-tray button[aria-pressed=true]{background:#085f73!import
 body #patchStudio .plug-frame button.target{outline:2px solid #50f3c8!important;outline-offset:-3px;background-color:#006555!important;border-radius:3px}
 body #patchStudio .plug-frame button.target:after{content:'+';color:white;background:#006555;display:inline-block;min-width:19px;margin-left:6px;border-radius:3px;text-align:center}
 body #patchStudio .plug-tray button{transition:none!important}
+body #patchStudio .plug-frame button[aria-pressed=true]{outline:3px solid #ffc658!important;outline-offset:-3px;z-index:1}
+body #patchStudio [data-unplug]:enabled{background:#9a3226!important;color:#fff!important}
+#patchStudio [data-unplug]:disabled{opacity:.55}
+#bayfaceCanvas rect.picked-board{stroke:#ffb329;stroke-width:3;vector-effect:non-scaling-stroke}
+#bayfaceInspector [data-bay-remove]{color:#fff;background:#9a3226;border:0;border-radius:8px;min-height:40px;width:100%;margin-bottom:10px}

@@ -49,7 +49,7 @@ const rack={id:'R01',name:'Network',units:42,x:-4,z:-6,zone:'network',rotation:0
   await pick('[data-board="G3CXCS"]');await pick(bay(6));await waitIdle();
   await pick('[data-board="G4CXP"]');await pick(bay(71));await waitIdle();
   await pick('[data-board="G2DAP"]');await pick(bay(17));await waitIdle();
-  await pick(bay(17));await pick('#iuRemove');await waitIdle();
+  await pick(bay(17));if(mobile)await pick('#iuRemove');else await p.keyboard.press('Delete');await waitIdle();
   await pick('[data-board="G2DAP"]');
   assert.equal(await p.locator(bay(6)+'.target').count(),0);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

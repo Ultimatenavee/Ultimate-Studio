@@ -1,23 +1,25 @@
-import {cards,frames,displayCode,bom,plateFile,slotPosition} from './pe-boards.js';
+import {cards,displayCode,bom,plateFile,slotPosition} from './pe-boards.js';
 
 // The original per-slot selects remain the source of truth, including disabled
 // options and software guards. This is a second, graphical input for them.
 export function slotPicker(root,model,selectors,update,tell){
- const f=frames[model],host=root.querySelector('[data-plug]');
- host.innerHTML='<b>ติดตั้งการ์ด</b><p>เลือกการ์ดแล้วแตะช่องสีเขียว หรือลากการ์ดลงช่อง กดบันทึกเมื่อจัดเสร็จ</p><input type="search" aria-label="กรองการ์ด" placeholder="ค้นหาชื่อการ์ดหรือ BOM"><div class="plug-tray"></div><div class="plug-frame"></div><div class="patch-actions"><button type="button" data-release>ยกเลิกการเลือก</button><button type="button" class="action" data-save>บันทึกการ์ด</button></div>';
+ const host=root.querySelector('[data-plug]');
+ host.innerHTML='<b>ติดตั้งการ์ด</b><p>เลือกการ์ดแล้วแตะช่องสีเขียว หรือลากการ์ดลงช่อง เลือกการ์ดในช่องแล้วกด Delete หรือถอดการ์ด จากนั้นกดบันทึก</p><input type="search" aria-label="กรองการ์ด" placeholder="ค้นหาชื่อการ์ดหรือ BOM"><div class="plug-tray"></div><div class="plug-frame"></div><div class="patch-actions"><button type="button" data-unplug disabled>ถอดการ์ด</button><button type="button" data-release>ยกเลิกการเลือก</button><button type="button" class="action" data-save>บันทึกการ์ด</button></div>';
  const tray=host.querySelector('.plug-tray'),frame=host.querySelector('.plug-frame');
  const make=(container,caption)=>{
   const button=document.createElement('button');button.type='button';button.textContent=caption;
   container.append(button);return button;
  };
  const allowed=(i,sku)=>Array.from(selectors[i].options).some(o=>o.value===sku&&!o.disabled);
- let held='';
- const list=[...new Set([...f.processors,...f.options])].map(sku=>{
+ let held='',picked=-1;
+ const remove=host.querySelector('[data-unplug]');
+ const choices=selectors.flatMap(s=>Array.from(s.options,o=>o.value)).filter(sku=>sku&&Object.hasOwn(cards,sku));
+ const list=[...new Set(choices)].map(sku=>{
   const label=[displayCode(sku),bom[sku],cards[sku].label].filter(Boolean).join(' · ');
   const b=make(tray,label);b.dataset.plugCard=sku;b.title=label;
   const im=new Image();im.src=plateFile(sku);im.alt='';im.loading='lazy';im.draggable=false;b.prepend(im);
-  b.onclick=()=>{held=held===sku?'':sku;paint();tell(held?displayCode(held)+' · เลือกช่องที่มีกรอบสีเขียว':'เลือกการ์ดที่จะติดตั้ง')};
-  b.ondragstart=e=>{held=sku;e.dataTransfer.setData('text/plain',sku);paint()};
+  b.onclick=()=>{picked=-1;held=held===sku?'':sku;paint();tell(held?displayCode(held)+' · เลือกช่องที่มีกรอบสีเขียว':'เลือกการ์ดที่จะติดตั้ง')};
+  b.ondragstart=e=>{picked=-1;held=sku;e.dataTransfer.setData('text/plain',sku);paint()};
   return b;
  });
  const slots=selectors.map((s,i)=>{
@@ -25,16 +27,35 @@ export function slotPicker(root,model,selectors,update,tell){
   b.dataset.plugSlot=String(i+1);
   Object.assign(b.style,{left:100*(p.x-p.w/2)+'%',top:100*(p.y-p.h/2)+'%',width:100*p.w+'%',height:100*p.h+'%'});
   const plug=()=>{
-   if(!held){s.focus();s.scrollIntoView({block:'center'});return}
+   if(!held){
+    picked=s.value?i:-1;b.focus({preventScroll:true});paint();
+    tell(s.value?b.title+' · กด Delete หรือถอดการ์ด':b.title+' · เลือกการ์ดจากรายการ');return;
+   }
    if(!allowed(i,held)){tell('การ์ดไม่ตรงสล็อตหรือไม่ผ่านเงื่อนไขของแชสซี',true);return}
-   s.value=held;held='';update();
+   s.value=held;held='';picked=i;update();
   };
   b.onclick=plug;
+  b.onkeydown=e=>{
+   if(e.key!=='Delete')return;
+   e.preventDefault();e.stopPropagation();
+   if(i===picked&&!e.repeat&&!e.isComposing&&!e.altKey&&!e.metaKey&&!e.ctrlKey)unplug();
+  };
   b.ondragover=e=>{if(held&&allowed(i,held))e.preventDefault()};
   b.ondrop=e=>{e.preventDefault();if(held&&e.dataTransfer.getData('text/plain')===held)plug()};
   return b;
  });
+ function unplug(){
+  const index=picked;
+  if(index<0||!selectors[index].value)return;
+  selectors[index].value='';picked=-1;held='';update();
+  slots[index].focus({preventScroll:true});
+  tell('ถอดการ์ด Slot '+(index+1)+' ในแบบร่างแล้ว · กดบันทึกการ์ดเพื่อยืนยัน');
+ }
+ remove.onclick=unplug;
  function paint(){
+  if(!selectors[picked]?.value)picked=-1;
+  remove.disabled=picked<0;
+  remove.textContent=picked<0?'ถอดการ์ด':'ถอดการ์ด Slot '+(picked+1);
   for(const b of list){
    const sku=b.dataset.plugCard;
    b.disabled=!selectors.some((_,i)=>allowed(i,sku));
@@ -43,6 +64,8 @@ export function slotPicker(root,model,selectors,update,tell){
   slots.forEach((b,i)=>{
    const sku=selectors[i].value;
    b.title='Slot '+(i+1)+' · '+(sku?displayCode(sku):'ว่าง');b.setAttribute('aria-label',b.title);
+   b.setAttribute('aria-pressed',String(i===picked));
+   b.setAttribute('aria-keyshortcuts','Delete');
    b.textContent=String(i+1);
    b.style.backgroundImage=sku?'url("'+plateFile(sku)+'")':'none';
    b.classList.toggle('target',!!held&&allowed(i,held));
@@ -50,7 +73,7 @@ export function slotPicker(root,model,selectors,update,tell){
   host.querySelector('[data-save]').disabled=root.querySelector('#peApply').disabled;
  }
  host.querySelector('input').oninput=e=>{for(const b of list)b.hidden=!b.title.toLowerCase().includes(e.target.value.trim().toLowerCase())};
- host.querySelector('[data-release]').onclick=()=>{held='';paint()};
+ host.querySelector('[data-release]').onclick=()=>{held='';picked=-1;paint()};
  host.querySelector('[data-save]').onclick=()=>root.querySelector('#peApply').click();
  return paint;
 }

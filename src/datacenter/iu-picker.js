@@ -44,9 +44,14 @@ export function bindIU({article,profile,fields,commit,rules,relocate}){
      available.length?'เลือกช่องสีเขียวเพื่อบันทึก · IU '+available.join(', '):'ไม่มีช่องว่างที่รองรับ ตรวจชนิดการ์ด โหมด และพื้นที่เต็มความสูง');
  }
  for(const b of tiles)b.onclick=()=>{board=b.dataset.board;from=0;refresh()};
+ for(const cell of cells)cell.onkeydown=e=>{
+  if(e.key!=='Delete')return;
+  e.preventDefault();e.stopPropagation();
+  if(from===Number(cell.dataset.bay)&&!e.repeat&&!e.isComposing&&!e.altKey&&!e.metaKey&&!e.ctrlKey)remove.click();
+ };
  for(const cell of cells)cell.onclick=()=>{
   const slot=Number(cell.dataset.bay),current=fields.cards.find(c=>c.slot===slot);
-  if(current){from=slot;board=current.board;refresh();return;}
+  if(current){cell.focus({preventScroll:true});from=slot;board=current.board;refresh();return;}
   if(!board){status.textContent='IU '+slot+' ว่าง · เลือกการ์ดก่อน';return;}
   if(!cell.classList.contains('target')){
    status.textContent='วาง '+board+' ใน IU '+slot+' ไม่ได้ · ตรวจชนิดช่องและพื้นที่ครึ่งบนกับล่าง';

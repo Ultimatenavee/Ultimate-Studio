@@ -19,6 +19,23 @@ validatePlan(stored,models);
 assert.deepEqual(stored[0].items[0].x4,a.x4);
 assert.deepEqual(stored[0].items[0].boards,a.boards);
 assert(sheetData([rack],rack).equipment[0].lines.join().includes('CLK 30 Master'));
+const partial=structuredClone(rack),unit=partial.items[0],reduced=unit.boards.slice();
+reduced[0]='';
+assert.throws(()=>X4.validate(reduced,a.x4));
+changeBoards([partial],models,'A',reduced);
+assert.equal(unit.x4.inventory,'display-device-plan-v1');
+assert.equal(interfaces(model,unit).length,0);
+const draftLines=sheetData([partial],partial).equipment[0].lines.join();
+assert.match(draftLines,/LPU 2, 3/);assert.doesNotMatch(draftLines,/19 รายการ|Registered/);
+const restored=fromBayface(globalThis.NOAH_BAYFACE_MODEL.validate(toBayface([partial],'Draft',models),new Set(models.map(m=>m.id))),models);
+assert.deepEqual(restored[0].items[0].boards,reduced);
+for(const [n,sku] of [[3,'LPU'],[1,X4.lpu],[4,'MPU-SLAVE']]){
+ const bad=reduced.slice();bad[n]=sku;
+ assert.throws(()=>changeBoards([partial],models,'A',bad));
+ assert.deepEqual(unit.boards,reduced);
+}
+changeBoards([partial],models,'A',a.boards);
+assert.deepEqual(unit.x4,a.x4);
 const slots=[X4.lpu,'','','',X4.mpu,X4.mpu];
 changeBoards([rack],models,'A',slots,X4.reference);
 const b={...structuredClone(a),id:'B',name:'B',u:1};

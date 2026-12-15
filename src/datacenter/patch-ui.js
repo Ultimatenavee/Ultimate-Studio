@@ -15,7 +15,7 @@ const source=(url,text)=>`<a href="${esc(url)}" target="_blank" rel="noopener no
 const title=({item,rack})=>rack.id+' · U'+item.u+' · '+item.name;
 const serial=n=>'DC-'+String(n).padStart(4,'0');
 const portLabel=p=>p.name+' · '+p.connector+' · '+p.speeds.map(rate).join('/');
-export function openPatchStudio({racks=worldRacks,boardOnly=false,scene,editor,selected,initialTab="connect",initialDevice,initialCables}){
+export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,scene,editor,selected,initialTab="connect",initialDevice,initialCables}){
  if(document.querySelector('#patchStudio'))return;
  scene?.pauseWalkInput();
  const dlg=document.createElement('dialog');
@@ -161,18 +161,20 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,scene,editor,s
   const selectDevice=()=>{selectedPE=$('peDevice').value;configure()};
   if(transport(item.model))return editShelf({item,header,article,save,selectDevice,esc});
   const observed=X4.isObserved(item.x4);
+  const original=observed?X4.snapshot().boards:null;
   const f=frames[item.model],slots=slotCount(f);
   const choices=Array.from({length:slots},(_,i)=>{
-   const old=item.boards?.[i],rp=i>=f.count,options=rp?f.processors:f.options;
+   const old=item.boards?.[i],rp=i>=f.count,options=observed?(original[i]?[original[i]]:[]):rp?f.processors:f.options;
    return `<label class="${rp?'rp':''}">${rp?'RP / '+f.control:f.family} · Slot ${i+1}
     <select data-slot="${i+1}">${option('','ว่าง')}${legacyBoard(item.model,old)?option(old,'IPU-480 · รุ่นเดิมของ M8 กรุณาถอด',true):''}${options.map(sku=>option(sku,displayCode(sku)+' · '+(bom[sku]||'')+' · '+cards[sku].label+(picIssue(item.model,sku,i)?' · '+picIssue(item.model,sku,i):''),item.boards?.[i]===sku,!!picIssue(item.model,sku,i))).join('')}</select></label>`;
   });
   article.innerHTML=`${header}
-   <p>${esc(model.name)} · ${f.family==='PIC'?'DC · ':''}${esc(observed?'เลือก BOM สำหรับผังใหม่ · กดบันทึกเพื่อเปลี่ยนจากชุดตัวอย่าง':item.boards?'การ์ดที่ออกแบบเอง':'Interface List เดิม · '+unit.ports.length+' พอร์ต')}</p>
-   <div class="patch-actions"><button id="pePreset">ใช้ Interface List เดิม</button>${item.model===m14?'<button id="peMixed">ลองชุด M14 แบบผสม</button>':''}<button id="peClear">ถอดทุกการ์ด</button></div>
-   ${observed?'<p>ผังตัวอย่าง · LPU 1–3 · MPU 5–6 · SFU1–8<br>ค่าที่แสดงในแบบฟอร์มเป็นค่าอ้างอิงสำหรับวางแผน</p>':item.model===X4.model?'<button id="peSampleX4">ใช้ผังตัวอย่าง X4 · LPU 1–3</button>':''}
-   ${x4Panel(observed?{model:item.model}:item)}
+   <p>${esc(model.name)} · ${f.family==='PIC'?'DC · ':''}${esc(observed?'เฉพาะตำแหน่งการ์ดจาก display device':item.boards?'การ์ดที่ออกแบบเอง':'Interface List เดิม · '+unit.ports.length+' พอร์ต')}</p>
+   <div class="patch-actions"><button id="pePreset">${observed?'คืนผังตัวอย่าง X4':'ใช้ Interface List เดิม'}</button>${item.model===m14?'<button id="peMixed">ลองชุด M14 แบบผสม</button>':''}<button id="peClear">ถอดทุกการ์ด</button></div>
+   ${observed?'':item.model===X4.model?'<button id="peSampleX4">ใช้ผังตัวอย่าง X4 · LPU 1–3</button>':''}
+   ${observed?'':x4Panel(item)}
    <section data-plug></section>
+   ${observed?'<div data-inventory-preview></div>':''}
    <h3>${f.control?"Route processor · "+f.control:"สล็อตบริการ · ตรวจ IA และความจุรวม"}</h3><div class="patch-grid">${choices.slice(f.count).join('')}</div>
    ${f.family==='PIC'?'<p>ช่องสีจางใช้ไม่ได้ในสล็อตนี้ · รุ่นซอฟต์แวร์ขั้นต่ำของ PIC แยกจาก IPU · ตรวจ RTU และความจุจริงก่อนติดตั้ง</p><div id="picNotes"></div>':''}
    ${f.cells?'<p id="nokiaNotes"></p>':''}
@@ -180,14 +182,16 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,scene,editor,s
    <div class="patch-actions"><b id="slotCount"></b><button id="peApply" class="action">บันทึกการ์ด</button></div>
    <details><summary>ตรวจ Interface List ตามการ์ด</summary><div id="slotPreview"></div></details>
    <p>จำลองสล็อตเพื่อวางแผน สามารถเว้นช่องควบคุมระหว่างออกแบบได้ ตรวจเวอร์ชัน VRP, IPU, SFU, ไฟเลี้ยง, RTU และข้อจำกัดแบนด์วิดท์รวมตาม BOM จริงอีกครั้ง ค่าไฟไม่เปลี่ยนอัตโนมัติ</p>
-   <details><summary>อ้างอิงทางเทคนิค</summary>${source(f.source,'Slot layout')} · ${[...f.processors,...new Set(f.options.map(code))].map(s=>source(cards[s].url,s)).join(' · ')}</details>`;
+   <details ${observed?'hidden':''}><summary>อ้างอิงทางเทคนิค</summary>${source(f.source,'Slot layout')} · ${(observed?[]:[...f.processors,...new Set(f.options.map(code))]).map(s=>source(cards[s].url,s)).join(' · ')}</details>`;
   const selectors=[...article.querySelectorAll('[data-slot]')].sort((a,b)=>+a.dataset.slot- +b.dataset.slot);
   const paint=slotPicker(article,item.model,selectors,update,tell);
   if(boardOnly)$('peDevice').disabled=true;
   function update(){
    if(selectedPE!==item.id)return;
-   const boards=selectors.map(s=>s.value),x4=x4Selection(article);
-   if(item.model===X4.model){
+   const boards=selectors.map(s=>s.value),x4=observed?X4.inventoryProfile(boards):x4Selection(article);
+   if(observed){
+    article.querySelector('[data-inventory-preview]').innerHTML=x4Panel({...item,boards,x4});
+   }else if(item.model===X4.model){
     renderX4Choices(article);
     article.querySelector('[data-x4-notes]').textContent=x4Notes(boards);
     const reason=X4.planIssue(boards,x4);
@@ -223,7 +227,10 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,scene,editor,s
    tell('ตัวอย่างแบบผสม 60 พอร์ต · เป็นชุดจำลอง กดบันทึกเพื่อใช้กับเครื่องนี้');
   };
   $('peClear').onclick=()=>{selectors.forEach(s=>s.value='');update()};
-  $('pePreset').onclick=()=>apply(null);
+  $('pePreset').onclick=()=>{
+   if(!observed)return apply(null);
+   selectors.forEach((s,i)=>s.value=original[i]);update();tell('คืนผัง X4 ในแบบร่างแล้ว · กดบันทึกการ์ดเพื่อยืนยัน');
+  };
   $('peApply').onclick=()=>apply(selectors.map(s=>s.value));
   article.querySelectorAll('[data-slot],[data-x4-version],[data-x4-sfu]').forEach(s=>s.onchange=update);update();
   if(!item.boards)tell('ยังใช้รายการเดิมอยู่ · เลือกการ์ดด้านล่างเพื่อสร้างชุดใหม่');
@@ -269,4 +276,8 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,scene,editor,s
  if(initialCables){
   dlg.classList.add('direct-lead');dlg.showModal();cableDetails(initialCables[0]);
  }else{render(initialTab);dlg.showModal()}
+ if(boardOnly&&removeSlot){
+  const button=article.querySelector('[data-plug-slot="'+removeSlot+'"]');
+  if(button){button.click();article.querySelector('[data-unplug]').click();button.scrollIntoView({block:'center'})}
+ }
 }

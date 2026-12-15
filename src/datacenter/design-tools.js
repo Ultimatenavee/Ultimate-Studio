@@ -72,6 +72,12 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
  $('dcToolClose').onclick=close;
  document.addEventListener('keydown',e=>{
   if(!active()||document.querySelector('dialog[open]'))return;
+  if(mode==='pe'&&e.key==='Delete'){
+   if(e.target.closest('input,select,textarea,[contenteditable=true]'))return;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!saving&&!drag&&!e.repeat&&!e.isComposing&&!e.ctrlKey&&!e.altKey&&!e.metaKey)remove(picked);
+   return;
+  }
   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(held)resetCard();else close()}
  },true);
  for(const id of ['toggleLibrary','toggleInspector','walkLibrary','walkInspector','exitRackView']){
@@ -150,21 +156,21 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
  function pePanel(u){
   const {item,model}=u,f=frames[item.model],installed=item.boards||Array(slotCount(f)).fill('');
   $('dcToolTitle').textContent=model.name;
-  if(X4.isObserved(item.x4)){
-   body.innerHTML=`<div class="dc-line"><b>${esc(title(u))}</b><button data-action="inspect">360°</button></div>
-    ${x4Panel(item)}
-    <div class="dc-chassis" data-model="${item.model}">${installed.map((sku,i)=>{
-     const p=slotPosition(item.model,i);
-     return '<span class="dc-slot installed" style="left:'+((p.x-p.w/2)*100)+'%;top:'+((p.y-p.h/2)*100)+'%;width:'+p.w*100+'%;height:'+p.h*100+'%"><b>'+(i+1)+'</b>'+(sku?preview(sku):'—')+'</span>';
-    }).join('')}</div>
-    <button data-action="planX4">เลือก BOM เพื่อวางแผน</button>
-    <small>เปิดแบบฟอร์มเลือกการ์ดและ SFU · ผังตัวอย่างจะคงอยู่จนกว่าจะบันทึก</small>`;
-   return;
-  }
   const slot=(sku,i)=>{
    const pos=slotPosition(item.model,i),rp=i>=f.count;
    return `<button data-pe-slot="${i}" class="dc-slot ${rp?'rp':''}" style="left:${(pos.x-pos.w/2)*100}%;top:${(pos.y-pos.h/2)*100}%;width:${pos.w*100}%;height:${pos.h*100}%" title="${slotName(f,i)} · ${sku?cards[sku].label:'ว่าง'}" aria-label="${slotName(f,i)} ${sku?role(sku):'ว่าง'}" draggable="${!!sku}"><b>${i+1}</b>${sku?preview(sku):rp?f.control:''}</button>`;
   };
+  if(X4.isObserved(item.x4)){
+   const available=X4.snapshot().boards.filter((sku,i)=>sku&&!installed[i]);
+   body.innerHTML=`<div class="dc-line"><b>${esc(title(u))}</b><button data-action="inspect">360°</button></div>
+    <div class="dc-note">เลือกการ์ดแล้วกด Delete หรือถอดการ์ด · บันทึกทันที</div>
+    <div class="dc-chassis" data-model="${item.model}">${installed.map(slot).join('')}</div>
+    <div class="dc-drop" id="peRemove"><span id="peSelected"></span><button data-action="remove">ถอดการ์ด</button></div>
+    ${[...new Set(available)].map(sku=>'<button class="dc-board" data-pe-card="'+sku+'" draggable="true">'+preview(sku)+'<span>'+cards[sku].label+'</span><b>+</b></button>').join('')}
+    <button data-action="planX4">จัดการการ์ดในแบบร่าง</button>
+    ${x4Panel(item)}`;
+   updateSlots();return;
+  }
   const asset=sku=>`<button class="dc-board" data-pe-card="${sku}" draggable="true" aria-pressed="false">${preview(sku)}<span><strong>${cards[sku].label}</strong><small>${displayCode(sku)} · ${bom[role(sku)]||f.family} ${picNote(item.model,sku)}${esc(cards[sku].note||'')}</small></span><b>+</b></button>`;
   body.innerHTML=`<div class="dc-line"><span>${esc(title(u))}</span><button data-action="inspect">360°</button></div>
    <div class="dc-line"><b>${u.ports.length} พอร์ต</b><span>${item.boards?installed.filter(Boolean).length+' การ์ด':'Interface List เดิม'}</span><button data-action="wire">ต่อสาย</button></div>
@@ -191,6 +197,7 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
  }
  function canPlace(i){
   const item=map.get(unitID)?.item,f=frames[item?.model];
+  if(X4.isObserved(item?.x4))return !!held&&!item.boards[i]&&X4.snapshot().boards[i]===held.sku;
   return !!f&&!!held&&!picIssue(item.model,held.sku,i)&&!(item.model===X4.model&&X4.issue(item.x4||X4.reference,held.sku))&&!item.boards?.[i]&&(i<f.count?f.options:f.processors).includes(held.sku);
  }
  function updateSlots(){
@@ -209,15 +216,15 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
  function hold(sku,from=-1){
   if(mode!=='pe'||!cards[sku])return;
   const item=map.get(unitID)?.item;
-  const reason=item?.model===X4.model&&X4.issue(item.x4||X4.reference,sku);
+  const reason=item?.model===X4.model&&!X4.isObserved(item.x4)&&X4.issue(item.x4||X4.reference,sku);
   if(reason){tell(reason,true);return}
   held={sku,from};picked=from;updateSlots();
   const slots=[...body.querySelectorAll('.can-place')].map(el=>+el.dataset.peSlot+1);
   tell(slots.length?'เลือกช่องสีเขียว · '+slots.join(', '):'ไม่มีช่องว่างที่รองรับการ์ดนี้',!slots.length);
  }
  async function change(boards,message,profile){
-  const id=unitID;
-  if(await apply(next=>changeBoards(next,devices,id,boards,profile),message)&&active()){
+  const id=unitID; // Keep the original device across asynchronous updates.
+  if(await apply(next=>changeBoards(next,devices,id,boards,profile),message)&&active()&&unitID===id){
    picked=-1;held=null;tell(message);rebuild();
   }
  }
@@ -230,11 +237,12 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
   const item=map.get(unitID).item,f=frames[item.model];
   if(!held){
    picked=i;updateSlots();
-   tell(item.boards?.[i]?cards[item.boards[i]].label+' · ลากเพื่อย้ายหรือกดถอด':'ช่อง '+slotName(f,i)+' ว่าง · เลือกการ์ดที่จะใส่');return;
+   tell(item.boards?.[i]?cards[item.boards[i]].label+' · กด Delete หรือถอดการ์ด':'ช่อง '+slotName(f,i)+' ว่าง · เลือกการ์ดที่จะใส่');return;
   }
   if(i<0||i>=slotCount(f))return;
   if(item.boards?.[i])return tell('Slot '+(i+1)+' มีการ์ดอยู่แล้ว เลือกถอดก่อนใส่ใบใหม่',true);
-  if(item.model===X4.model){const problem=X4.issue(item.x4||X4.reference,held.sku);if(problem)return tell(problem,true)}
+  if(item.model===X4.model&&!X4.isObserved(item.x4)){const problem=X4.issue(item.x4||X4.reference,held.sku);if(problem)return tell(problem,true)}
+  if(!canPlace(i)&&X4.isObserved(item.x4))return tell('ใส่ได้เฉพาะตำแหน่งที่พบใน display device',true);
   if(!canPlace(i))return tell(picIssue(item.model,held.sku,i)||slotName(f,i)+' รับเฉพาะการ์ด '+(i<f.count?f.family+' สำหรับพอร์ต':'ควบคุม '+f.control),true);
   const next=item.boards?.slice()||Array(slotCount(f)).fill('');
   if(held.from>=0)next[held.from]='';
@@ -361,7 +369,6 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
 
  function frame(project){
   if(!mode||!project||!map)return;
-  if(mode==='pe'&&X4.isObserved(map.get(unitID)?.item.x4))return;
   const ids=mode==='pe'?[unitID]:[wire.a?.device,wire.b?.device,unitID].filter(Boolean);
   const results=ids.map(id=>{
    const u=map.get(id);return u&&project(u.ri,id);

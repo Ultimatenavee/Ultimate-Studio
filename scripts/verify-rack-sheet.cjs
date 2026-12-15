@@ -41,7 +41,7 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
   const paths=await p.locator('[data-wiring-path] path.wire-core').evaluateAll(els=>els.map(e=>e.getAttribute('d')));
   assert.equal(new Set(paths).size,24);assert(paths.every(d=>d.includes(' Q ')));
   await p.click('#bayfaceFitAll');await shot('routes');
-  for(const [id,sku] of [['M8','CR5D00LAXF91'],['M14','CR5D00E4XM25'],['X4',hw.lpu],['IXR','IMM36'],['R6D','MDA5'],['SR','XMA18']]){
+  for(const [id,sku] of [['M8','CR5D00LAXF91'],['M14','CR5D00E4XM25'],['X4','LPU'],['IXR','IMM36'],['R6D','MDA5'],['SR','XMA18']]){
    const index=old.items.find(i=>i.label.endsWith(' '+id)).id;
    if(await p.isVisible('#responsivePanelClose'))await p.click('#responsivePanelClose');
    await p.locator('[data-bayface-item="'+index+'"]').click();
@@ -50,12 +50,55 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
    const card=p.locator('[data-plug-card="'+sku+'"]');
    await card.waitFor();
    const slot=p.locator('[data-plug-slot="1"]');
+   async function unplug(){
+    if(touch){await slot.tap();await p.tap('[data-unplug]')}
+    else{await slot.click();await p.keyboard.press('Delete');await p.keyboard.press('Delete')}
+    assert.equal(await p.inputValue('[data-slot="1"]'),'');
+    assert.equal((await state()).items.length,8);
+   }
+   if(id==='X4'){
+    assert.deepEqual(await p.locator('[data-plug-card]').evaluateAll(xs=>xs.map(b=>b.dataset.plugCard)),['LPU','MPU-MASTER','MPU-SLAVE']);
+    assert.equal(await p.locator('[data-x4-version],[data-x4-sfu]').count(),0);
+    await unplug();
+    assert.equal((await state()).items.find(i=>i.id===index).boards[0],'LPU');
+    await p.click('[data-save]');
+    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).x4.inventory==='display-device-plan-v1',index);
+    await slot.waitFor();assert.equal(await p.inputValue('[data-slot="1"]'),'');
+    await shot('removed');
+   }
    if(!touch&&id==='M8')await card.dragTo(slot);
    else{if(touch)await card.tap();else await card.click();if(id==='M14'){await p.waitForTimeout(320);await shot('cards')}if(touch)await slot.tap();else await slot.click()}
    assert.equal(await p.inputValue('[data-slot="1"]'),sku);
    await p.click('[data-save]');
    await p.waitForFunction(([index,sku])=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===index)?.boards?.[0]===sku,[index,sku]);
+   if(id==='M8'||id==='IXR'){
+    await p.waitForSelector('#patchStudio:not([aria-busy])');
+    await unplug();
+    await p.fill('[data-plug] input','abc');
+    await p.keyboard.press('Home');await p.keyboard.press('Delete');
+    assert.equal(await p.inputValue('[data-plug] input'),'bc');
+    assert.equal((await state()).items.find(i=>i.id===index).boards[0],sku);
+   }
    await p.click('#patchClose');await p.waitForSelector('#patchStudio',{state:'detached'});
+   if(id==='X4'){
+    if(await p.isVisible('#responsivePanelClose'))await p.click('#responsivePanelClose');
+    const face=p.locator('[data-bayface-item="'+index+'"] [data-board-slot="2"]');
+    await face.scrollIntoViewIfNeeded();
+    const box=await face.boundingBox();
+    if(touch)await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+    else await p.mouse.click(box.x+box.width/2,box.y+box.height/2);
+    await p.waitForSelector('[data-bay-remove]',{state:'attached'});
+    if(touch){
+     if(!await p.isVisible('[data-bay-remove]'))await p.click('#compactInspector');
+     await p.tap('[data-bay-remove]');
+    }else await p.keyboard.press('Delete');
+    await p.waitForSelector('[data-unplug]');
+    assert.equal(await p.inputValue('[data-slot="2"]'),'');
+    assert.equal(await p.inputValue('[data-slot="1"]'),'LPU');
+    await p.click('#patchClose');await p.waitForSelector('#patchStudio',{state:'detached'});
+    assert.deepEqual((await state()).items.find(i=>i.id===index).boards,hw.snapshot().boards);
+    console.log('PASS board click, remove and cancel on Bayface canvas');
+   }
    console.log('PASS plug',id,sku);
   }
   await get('[data-report=pdf]','bayface.pdf');

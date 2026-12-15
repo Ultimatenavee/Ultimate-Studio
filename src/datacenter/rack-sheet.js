@@ -33,7 +33,12 @@ export function sheetData(racks,rack){
   }
   if(types.size)lines.push([...types].map(([type,n])=>n+' × '+type).join(' · '));
   if(i.x4){
-   if(X4.isObserved(i.x4))lines.push('ตัวอย่าง display device · 19 รายการ Present / Registered / Normal','LPU 1–3 · ไม่พบ Slot 4 · MPU 5 Master / 6 Slave','SFU1–8 · CLK 30 Master / 31 Slave · PWRA · FAN1–3','ยังไม่ทราบ BOM และ Software Version');
+   if(X4.isObserved(i.x4)){
+    const [lpu,mpu]=X4.inventoryLines(i.boards);
+    lines.push(i.x4.inventory===X4.snapshot().x4.inventory?'ตัวอย่าง display device · 19 รายการ Present / Registered / Normal':'แบบร่าง X4 จากตัวอย่าง display device',
+     'LPU '+lpu+' · ไม่พบ Slot 4 ในข้อมูลต้นทาง · MPU '+mpu,
+     'SFU1–8 · CLK 30 Master / 31 Slave · PWRA · FAN1–3','ยังไม่ทราบ BOM และ Software Version');
+   }
    else lines.push('SFU '+i.x4.sfu+' × 8 · '+i.x4.version);
   }
   if(!X4.isObserved(i.x4))i.boards?.forEach((sku,n)=>{

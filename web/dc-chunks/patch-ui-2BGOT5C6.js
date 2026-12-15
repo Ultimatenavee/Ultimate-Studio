@@ -1,0 +1,1 @@
+import{a}from"./chunk-O3WG3YG5.js?v=20361a5b34cc";import"./chunk-PJHCLQJX.js?v=20361a5b34cc";import"./chunk-HCPPVXCI.js?v=20361a5b34cc";import"./chunk-SULCSZ2D.js?v=20361a5b34cc";import"./chunk-M5NC77ZK.js?v=20361a5b34cc";import"./chunk-4QW4BLGC.js?v=20361a5b34cc";import"./chunk-B4WSUBVD.js?v=20361a5b34cc";export{a as openPatchStudio};

@@ -47,7 +47,7 @@ window.NOAH_DEVICE_VIEWER={open:openDeviceViewer,openSimulator,pePlates,
   return exportSheet(fromBayface(project),project.racks.findIndex(r=>r.id===id),format);
  },
  wireRoutes,plateFile:sku=>Object.hasOwn(cards,sku)?plateFile(sku):null,modular:id=>Object.hasOwn(frames,id),
- editRackCards:async id=>{try{(await import('./bayface-cards.js')).editRackCards(id)}catch(e){A.toast(e.message)}}
+ editRackCards:async (id,pick)=>{try{(await import('./bayface-cards.js')).editRackCards(id,pick)}catch(e){A.toast(e.message)}}
 };
 if(A){
  const button=document.createElement('button');button.id='bayfaceSimulator';button.type='button';button.textContent='◈ เปิดใน Simulator';document.getElementById('addRackBtn')?.insertAdjacentElement('afterend',button);button.onclick=openSimulator;

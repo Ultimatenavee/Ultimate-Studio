@@ -4,12 +4,14 @@ import {devices} from './data.js';
 
 // Apply only the card edit to the live project. Leave rack coordinates, line
 // labels, inventory notes and all unrelated Bayface fields untouched.
-export function editRackCards(id){
+export function editRackCards(id,pick){
  const app=window.NOAH_APP;
  const project=app.getProject(),before=project.bayface;
  const racks=fromBayface(before,devices);
  const index=racks.findIndex(r=>r.items.some(i=>i.id===id));
  if(index<0)throw Error('กรุณาเลือกอุปกรณ์อีกครั้ง');
+ if(pick&&(pick.project!==project.id||pick.id!==id||before.items.find(i=>i.id===id)?.boards?.[pick.slot-1]!==pick.sku))
+  throw Error('การ์ดเปลี่ยนแล้ว กรุณาเลือกอีกครั้ง');
  let expected=JSON.stringify(before);
  const editor={update(next){
   const current=app.getProject();
@@ -27,5 +29,5 @@ export function editRackCards(id){
   if(window.NOAH_EDITOR.saveLocal()===false)throw Error('แก้ไขแล้ว แต่บันทึกในเครื่องไม่ได้ กรุณาดาวน์โหลด Project');
   return true;
  }};
- openPatchStudio({racks,editor,selected:index,initialTab:'boards',initialDevice:id,boardOnly:true});
+ openPatchStudio({racks,editor,selected:index,initialTab:'boards',initialDevice:id,boardOnly:true,removeSlot:pick?.slot});
 }

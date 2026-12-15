@@ -126,7 +126,7 @@ export function trimLinks(racks){
 export function changeBoards(racks,models,device,boards,profile){
  const item=racks.flatMap(r=>r.items).find(i=>i.id===device);
  if(!item)throw Error('ไม่พบอุปกรณ์ในตู้');
- const x4=profile===undefined?item.x4:profile;
+ const x4=profile===undefined&&X4.isObserved(item.x4)?X4.inventoryProfile(boards):profile===undefined?item.x4:profile;
  checkBoards(item.model,boards,Array.isArray(boards)&&boards.every((sku,i)=>!legacyBoard(item.model,sku)||sku===item.boards?.[i]),x4);
  const model=models.find(m=>m.id===item.model);
  const available=new Set(interfaces(model,{...item,boards,x4}).map(p=>p.id));

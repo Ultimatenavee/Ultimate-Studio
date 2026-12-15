@@ -1,26 +1,28 @@
 import {X4,cards} from './pe-boards.js';
 
-export function installedPanel(){
+export function installedPanel(boards=X4.snapshot().boards){
+ const [lpu,mpu]=X4.inventoryLines(boards);
+ const edited=X4.inventoryProfile(boards).inventory!==X4.snapshot().x4.inventory;
  return `<section class="x4-observed" data-x4-inventory>
-  <strong>X4 · ผังตัวอย่างจาก display device</strong>
-  <p>สถานะเมื่อบันทึก · 19 รายการ<br>Present · Registered · Normal</p>
+  <strong>X4 · ${edited?'ผังที่แก้ไขจากตัวอย่าง':'ผังตัวอย่างจาก display device'}</strong>
+  <p>${edited?'แบบร่าง · เฉพาะตำแหน่งจากผังเดิม':'สถานะเมื่อบันทึก · 19 รายการ<br>Present · Registered · Normal'}</p>
   <dl>
-   <dt>LPU</dt><dd>1, 2, 3 · LC<br>4 ไม่พบในผลคำสั่ง</dd>
-   <dt>MPU</dt><dd>5 Master · 6 Slave · MMB</dd>
+   <dt>LPU</dt><dd>${lpu} · LC<br>4 ไม่พบในผลคำสั่ง</dd>
+   <dt>MPU</dt><dd>${mpu} · MMB</dd>
    <dt>SFU</dt><dd>SFU1–SFU8 · 8 ใบ</dd>
    <dt>CLK</dt><dd>30 Master · 31 Slave</dd>
    <dt>PWR</dt><dd>PWRA</dd>
    <dt>FAN</dt><dd>FAN1–FAN3</dd>
   </dl>
   <small>LsId 0 ทุกแถว · SFU, CLK, PWR และ FAN มี Role เป็น OTHER</small>
-  <p>ยังไม่ทราบ BOM และเวอร์ชันซอฟต์แวร์ จึงยังไม่มีพอร์ตให้เดินสาย ผังนี้แสดงสถานะ ณ เวลาที่บันทึก</p>
+  <p>ยังไม่ทราบ BOM และเวอร์ชันซอฟต์แวร์ จึงยังไม่มีพอร์ตให้เดินสาย ตรวจรุ่นด้วย display elabel ?</p>
  </section>`;
 }
 // All strings in this panel are static vendor identifiers from the allowlist.
 // The UI refers to a homogeneous set of 8 SFUs, not 8 independent mixed SKUs.
 export function x4Panel(item,direct=false){
  if(item.model!==X4.model)return '';
- if(X4.isObserved(item.x4))return installedPanel();
+ if(X4.isObserved(item.x4))return installedPanel(item.boards);
  const current=item.x4||X4.reference;
  const row=X4.lookup(current.sfu);
  const option=(value,label,selected)=>'<option value="'+value+'"'+(selected?' selected':'')+'>'+label+'</option>';
