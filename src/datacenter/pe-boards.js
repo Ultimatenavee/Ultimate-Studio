@@ -95,17 +95,18 @@ for(const row of X4.records){
  if(cards[key])continue;
  const profile=portProfile(row,X4.records);
  cards[key]={model,url:X4.url(part,model),...(profile||{placeholder:true,label:type+(type==='MPU'?'':' · รอยืนยันพอร์ต')})};
+ if(model==='CR8D0MPUAXC0')cards[key].label='MPUA10';
  bom[key]=part;
  frames[X4.model][type==='MPU'?'processors':'options'].push(key);
 }
 // Illustrative split panels. P indices are diagram IDs, never VRP interface names.
 // The two matching families in X Series datasheet p.18 share connector formats.
-const picPlan=X4.snapshot();
+const picPlan=X4.snapshot({inventory:'display-pic-v1'});
 for(const key of [...picPlan.boards.slice(0,3),...Object.keys(X4.flex)]){
  const parts=X4.picRows([key]);
  const ports=parts.flatMap(p=>Array.from({length:p.count},(_,j)=>{
   const fast=p.gb===100,rows=fast?1:3;
-  return {connector:fast?'QSFP28':'SFP+',speeds:[p.gb*1000],pic:p.pic,n:j+1,
+  return {connector:fast?'QSFP28':'SFP+',speeds:p.spec?.speeds||[p.gb*1000],pic:p.pic,n:j+1,
    u:p.pic*.5+.038+((Math.floor(j/rows)+.5)/(p.count/rows))*.424,
    v:.21+((j%rows+.5)/rows)*.74};
  }));
@@ -113,7 +114,7 @@ for(const key of [...picPlan.boards.slice(0,3),...Object.keys(X4.flex)]){
  if(parent)bom[key]=parent.bom;
  cards[key]={inventory:true,pic:true,ports,count:ports.length,url:X4.picReference,
   model:parent?.model,
-  label:(parent?parent.name+' · '+(ports.length?'':'ไม่มี PIC'):'')+parts.map(p=>(X4.isFlex(key)?'PIC ':key.slice(-1)+'/')+p.pic+' · '+p.count+' × '+p.gb+'G').join(' / ')};
+  label:(parent?parent.name+' · '+(ports.length?'':'ไม่มี PIC'):'')+parts.map(p=>(X4.isFlex(key)?'PIC ':key.slice(-1)+'/')+p.pic+' · '+p.count+' × '+(p.spec?.rates||p.gb+'G')).join(' / ')};
 }
 export const displayCode=sku=>cards[sku]?.model||sku.replace(/-(40|50)$/,'');
 // Face locations measured against the supplied catalog artwork. Coordinates are
@@ -165,6 +166,7 @@ export function socketPosition(model,index,k,count,sku){
 }
 export const legacyBoard=(id,sku)=>id==='huawei-ne8000-m14'&&sku==='CR8DIPU480C1';
 export function plateFile(sku){
+ if(sku==='X4-03050LDG')return 'assets/datacenter/pe/MPUA10.svg';
  if(X4.isFlex(sku))return 'assets/datacenter/pe/'+X4.face(sku)+'.svg';
  if(cards[sku]?.inventory)return 'assets/datacenter/pe/'+sku+'.svg';
  if(sku===X4.lpu)return 'assets/datacenter/pe/x4-20x100.svg';
@@ -192,8 +194,9 @@ export function cardInterfaces(item){
    }
    if(cards[sku].pic){
     const {pic,n}=cards[sku].ports[k],id='pic-'+slot+'-'+pic+'-'+n;
-    const name=slot+'/'+pic+' · P'+n+' · '+speed/1000+'G (จำลอง)';
-    return {id,group:id,name,connector,speeds,slot,sku,position:socketPosition(item.model,i,k,count,sku)};
+    const spec=X4.picSpec(sku,pic);
+    const name=slot+'/'+pic+' · P'+(spec?n-1:n)+' · '+(spec?spec.rates:speed/1000+'G')+' (จำลอง)';
+    return {id,group:id,name,connector,speeds,slot,sku,...(spec?{picModel:spec.model}:{}),position:socketPosition(item.model,i,k,count,sku)};
    }
    if(f.cells){
     // Legacy names stay stable. A different adapter cannot silently

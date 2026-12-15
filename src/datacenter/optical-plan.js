@@ -6,6 +6,8 @@ const byId=new Map(available.map(m=>[m.id,m]));
 // Nokia IXR-6 Table 2, IXR-R6d Table 3. No global backwards compatibility.
 function moduleForm(port,speed){
  if(port.speeds.includes(speed)){
+  if(port.picModel==='CR8D0LJXXCCP'&&port.connector==='SFP+'&&speed===1000)return 'SFP';
+  if(port.picModel==='CR8D0E5NBCCP'&&port.connector==='QSFP28'&&speed===40000)return 'QSFP+';
   if(port.sku==='IMM48Q2'&&port.connector==='SFP+'&&speed===1000)return 'SFP';
   if(['IMM36','IMM48Q2'].includes(port.sku)&&port.connector==='QSFP28'&&speed===40000)return 'QSFP+';
   if(port.sku==='MDA18S'&&port.connector==='SFP28'&&speed===10000)return 'SFP+';

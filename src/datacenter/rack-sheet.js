@@ -9,6 +9,12 @@ import {pdfLibrary} from './bayface-report.js';
 const W=1120,H=1584,ink='#143047',muted='#456078',teal='#006f72';
 const cell=(i)=>'U'+i.u+(i.size>1?'–'+(i.u+i.size-1):'');
 const key=i=>i.model||i.modelId||i.accessoryId;
+// Keep the sales part number together with the board model on narrow report pages.
+function picLines(p){
+ if(!p.spec)return [X4.picLabel(p)];
+ return [p.slot+'/'+p.pic+' · '+p.type+' · '+p.count+' × '+p.spec.rates,
+  '    '+p.spec.model+' · BOM '+p.spec.bom+' · '+p.spec.connector];
+}
 export function sheetData(racks,rack){
  const load=rackLoad(rack,models),lookup=new Map();
  for(const r of racks)for(const i of r.items){
@@ -36,19 +42,20 @@ export function sheetData(racks,rack){
   if(i.x4){
    if(X4.isObserved(i.x4)){
     const [lpu,mpu]=X4.inventoryLines(i.boards);
-    lines.push(i.x4.inventory===X4.snapshot(i.x4).x4.inventory?'ตัวอย่าง display device · 19 รายการ Present / Registered / Normal':'แบบร่าง X4 จากตัวอย่าง display device',
+    if(X4.hasElabel(i.x4))lines.push(i.x4.inventory===X4.snapshot().x4.inventory?'ตัวอย่าง X4 · eLabel':'แบบร่าง X4 จาก eLabel',...X4.equipment(i.boards,i.x4));
+    else lines.push(i.x4.inventory===X4.snapshot(i.x4).x4.inventory?'ตัวอย่าง display device · 19 รายการ Present / Registered / Normal':'แบบร่าง X4 จากตัวอย่าง display device',
      'LPU '+lpu+' · ไม่พบ Slot 4 ในข้อมูลต้นทาง · MPU '+mpu,
      'SFU1–8 · CLK 30 Master / 31 Slave · PWRA · FAN1–3','ยังไม่ทราบ BOM และ Software Version');
-    if(X4.hasPics(i.x4)||i.boards?.some(X4.isFlex))lines.push(...X4.picRows(i.boards).map(X4.picLabel),...(i.boards[2]==='LPU-3'?['3/1 · ไม่มีข้อมูล']:[]),'พอร์ตจำลองตามประเภท PIC · ยังไม่ยืนยัน RTU หรือสถานะพอร์ตจริง');
+    if(X4.hasPics(i.x4)||i.boards?.some(X4.isFlex))lines.push(...X4.picRows(i.boards).flatMap(picLines),...(i.boards[2]==='LPU-3'?['3/1 · ไม่มีข้อมูล']:[]),...(X4.hasElabel(i.x4)?[]:['พอร์ตจำลองตามประเภท PIC · ยังไม่ยืนยัน RTU หรือสถานะพอร์ตจริง']));
    }
    else {
     lines.push('SFU '+i.x4.sfu+' × 8 · '+i.x4.version);
-    if(i.boards?.some(X4.isFlex))lines.push(...X4.picRows(i.boards).map(X4.picLabel),'PIC จำลอง · ยังไม่ยืนยันแผงแม่, SFU, VRP และ RTU');
+    if(i.boards?.some(X4.isFlex))lines.push(...X4.picRows(i.boards).flatMap(picLines),'PIC จำลอง · ยังไม่ยืนยันแผงแม่, SFU, VRP และ RTU');
    }
   }
   if(X4.isObserved(i.x4))i.boards?.forEach((sku,n)=>{
    const c=X4.carrier(sku);
-   if(c)lines.push('Slot '+(n+1)+' · '+c.name+' · '+c.model+' · '+c.bom+' · แบบร่าง');
+   if(c)lines.push('Slot '+(n+1)+' · '+c.name+' · '+c.model+' · '+c.bom+(X4.hasElabel(i.x4)?'':' · แบบร่าง'));
   });
   if(i.mPic)lines.push(...Mpic.describe(i.model,i.boards));
   if(!X4.isObserved(i.x4))i.boards?.forEach((sku,n)=>{

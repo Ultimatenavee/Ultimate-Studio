@@ -77,7 +77,7 @@
    lines.push('<div><strong>'+esc(l.label)+'</strong> · '+esc(l.medium.toUpperCase())+(l.speed?' · '+(l.speed/1000)+'G':'')+'<br>↔ '+esc(location)+'</div>');
   }
   const sf=i.x4&&globalThis.UTS_X4?.lookup(i.x4.sfu);
-  const fabric=globalThis.UTS_X4?.isObserved(i.x4)?'<div>ผังตัวอย่าง X4 · SFU1–8<br>CLK 30 Master / 31 Slave<br>PWRA · FAN1–3<br>ยังไม่ทราบ BOM และเวอร์ชัน</div>':sf?'<div>'+esc(sf.name)+' · '+esc(sf.bom)+' × 8<br>'+esc(i.x4.version)+'</div>':'';
+  const fabric=globalThis.UTS_X4?.hasElabel?.(i.x4)?globalThis.UTS_X4.equipment(i.boards,i.x4).map(s=>'<div>'+esc(s)+'</div>').join(''):globalThis.UTS_X4?.isObserved(i.x4)?'<div>ผังตัวอย่าง X4 · SFU1–8<br>CLK 30 Master / 31 Slave<br>PWRA · FAN1–3<br>ยังไม่ทราบ BOM และเวอร์ชัน</div>':sf?'<div>'+esc(sf.name)+' · '+esc(sf.bom)+' × 8<br>'+esc(i.x4.version)+'</div>':'';
   const picked=boardSelection(i);
   const plug=window.NOAH_DEVICE_VIEWER?.modular?.(i.modelId)?'<button type="button" data-bay-plug>ติดตั้งการ์ด · Chassis</button>'+
    (picked?'<button type="button" data-bay-remove>ถอดการ์ด Slot '+picked.slot+' · Delete</button>':''):'';

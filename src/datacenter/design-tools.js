@@ -173,7 +173,7 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
     <div class="dc-drop" id="peRemove"><span id="peSelected"></span><button data-action="remove">ถอดการ์ด</button></div>
     ${[...new Set(available)].map(sku=>'<button class="dc-board" data-pe-card="'+sku+'" draggable="true">'+preview(sku)+'<span>'+cards[sku].label+'</span><b>+</b></button>').join('')}
     <button data-action="planX4">จัดการการ์ดในแบบร่าง</button>
-    ${!X4.hasPics(item.x4)?'<button data-action="sampleX4">ใช้ผัง X4 พร้อม PIC ใหม่</button>':''}
+    ${!X4.hasElabel(item.x4)?'<button data-action="sampleX4">ใช้ผังตัวอย่าง X4 · eLabel</button>':''}
     <button data-action="wire">ต่อสาย · ${u.ports.length} พอร์ตจำลอง</button>
     ${x4Panel(item)}`;
    bindPics();updateSlots();return;
@@ -184,7 +184,7 @@ export function mountDesignTools({editor,getScene,selected,showRack,inspect,hide
   body.innerHTML=`<div class="dc-line"><span>${esc(title(u))}</span><button data-action="inspect">360°</button></div>
    <div class="dc-line"><b>${u.ports.length} พอร์ต</b><span>${item.boards?installed.filter(Boolean).length+' การ์ด':'Interface List เดิม'}</span><button data-action="wire">ต่อสาย</button></div>
    ${Mpic.lookup(item.model)?'<button data-action="planX4">จัดการการ์ด / ใช้ตัวอย่าง PIC Status</button>':''}
-   ${item.model===X4.model?'<button data-action="sampleX4">ใช้ผังตัวอย่าง X4 · LPU 1–3</button>':''}
+   ${item.model===X4.model?'<button data-action="sampleX4">ใช้ผังตัวอย่าง X4 · eLabel</button>':''}
    ${picker}${picSummary(installed,item.x4)}${x4Panel(item,true)}
    ${f.cells?'<small>'+esc(nokiaNotice(item.model,installed))+'</small>':''}
    ${item.model===X4.model?'<label>ค้นหาการ์ดที่ติดตั้งได้<input type="search" id="boardQuery" placeholder="CR8D… / 0305…"></label><small>เฉพาะช่องว่างที่ตรงกับชุด SFU และเวอร์ชัน</small>':''}

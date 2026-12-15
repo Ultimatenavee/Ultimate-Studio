@@ -166,7 +166,7 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
   const f=frames[item.model],slots=slotCount(f);
   const choices=Array.from({length:slots},(_,i)=>{
    const old=item.boards?.[i],rp=i>=f.count,options=X4.isObserved(item.x4)?(original[i]?[original[i]]:[]):rp?f.processors:serviceOptions(item.model);
-   if(X4.isFlex(old))options.push(old);
+   if(X4.isFlex(old)&&!options.includes(old))options.push(old);
    return `<label class="${rp?'rp':''}">${rp?'RP / '+f.control:f.family} · Slot ${i+1}
     <select data-slot="${i+1}">${option('','ว่าง')}${legacyBoard(item.model,old)?option(old,'IPU-480 · รุ่นเดิมของ M8 กรุณาถอด',true,true):''}${options.filter(sku=>sku===old||item.model!==X4.model||observed||rp||!cards[sku].placeholder).map(sku=>option(sku,displayCode(sku)+' · '+(bom[sku]||'')+' · '+cards[sku].label+(picIssue(item.model,sku,i)?' · '+picIssue(item.model,sku,i):''),item.boards?.[i]===sku,!!picIssue(item.model,sku,i))).join('')}</select></label>`;
   });
@@ -174,7 +174,7 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
    <p>${esc(model.name)} · ${f.family==='PIC'?'DC · ':''}${esc(mObserved?'ผังจำลองจาก PIC Status':X4.hasPics(item.x4)?'ผัง PIC จำลอง · เลือกการ์ดที่ติดตั้งเพื่อถอด':observed?'เฉพาะตำแหน่งการ์ดจาก display device':item.boards?'การ์ดที่ออกแบบเอง':'Interface List เดิม · '+unit.ports.length+' พอร์ต')}</p>
    <div class="patch-actions"><button id="pePreset">${observed?'คืนผังตัวอย่าง':'ใช้ Interface List เดิม'}</button>${item.model===m14&&!mObserved?'<button id="peMixed">ลองชุด M14 แบบผสม</button>':''}<button id="peClear">ถอดทุกการ์ด</button></div>
    ${mSample?'<button type="button" id="swapMPic">'+(mObserved?'กลับแบบเดิม / เริ่มผังว่าง':'ใช้ตัวอย่าง PIC Status')+'</button>':''}
-   ${observed&&X4.hasPics(item.x4)?'':item.model===X4.model?'<button id="peSampleX4">ใช้ผังตัวอย่าง X4 · LPU 1–3 พร้อม PIC</button>':''}
+   ${observed&&X4.hasElabel(item.x4)?'':item.model===X4.model?'<button id="peSampleX4">ใช้ผังตัวอย่าง X4 · eLabel</button>':''}
    ${item.model===X4.model?'<div data-flex-picker></div>':''}
    ${observed?'':x4Panel(item)}
    ${item.model===X4.model?'<div data-pic-header></div>':''}
@@ -200,7 +200,7 @@ export function openPatchStudio({racks=worldRacks,boardOnly=false,removeSlot,sce
      const sku=next[i];
      if(sku&&![...s.options].some(o=>o.value===sku))s.add(new Option(cards[sku].label,sku));
      s.value=sku;
-     for(const o of [...s.options])if(!o.selected&&X4.isFlex(o.value))o.remove();
+     for(const o of [...s.options])if(!o.selected&&X4.isFlex(o.value)&&o.value!==original?.[i])o.remove();
     });
     update();tell(message+' · กดบันทึกการ์ดเพื่อยืนยัน');
    },tell,item.id);

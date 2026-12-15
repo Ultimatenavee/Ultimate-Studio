@@ -17,7 +17,7 @@ globalThis.UTS_X4_PANELS={
  },
  "03050LDG": {
   "state": "mpu",
-  "label": "MPU"
+  "label": "MPUA10"
  },
  "03050BDG": {
   "state": "ports",

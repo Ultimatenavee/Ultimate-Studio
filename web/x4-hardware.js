@@ -161,7 +161,12 @@
  // The CLI supplies logical PIC labels. It does not identify a SKU, RTU or live interface list.
  const picFull='display-pic-v1',picDraft='display-pic-plan-v1';
  const picBoards=Object.freeze(['LPU-1','LPU-2','LPU-3','','MPU-MASTER','MPU-SLAVE']);
- const hasPics=c=>c?.inventory===picFull||c?.inventory===picDraft;
+ // Sanitised eLabel sample. These are public model/part identifiers only.
+ // Keep the v1 logical diagrams readable with no automatic SKU assignment.
+ const elFull='display-elabel-v1',elDraft='display-elabel-plan-v1';
+ const elBoards=Object.freeze(['LPF-03050LCT-Q-G','LPF-03050LCT-G-Q','LPF-03050LCT-Q-0','','X4-03050LDG','X4-03050LDG']);
+ const hasElabel=c=>c?.inventory===elFull||c?.inventory===elDraft;
+ const hasPics=c=>hasElabel(c)||c?.inventory===picFull||c?.inventory===picDraft;
  const isObserved=config=>hasPics(config)||config?.inventory===observed.inventory||config?.inventory===draft;
  const picReference='https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/f274014bf341427ba955064d5919b2fe/M2T1A669N992206662674575488/NetEngine%208000%20X%20Series%20Universal%20Service%20Router%20Datasheet.pdf#page=18';
  const hundred='ETH_5x100GB_CARD',ten='LAN_WAN_36x10GF_CARD';
@@ -192,16 +197,54 @@
    parents.set(code,c);
   }
  }
+ // G and Q identify the precise P1T-CM hardware. H and T still encode
+ // generic CLI port densities, including historical projects.
+ const spec=(model,bom,type,speeds,connector)=>Object.freeze({
+  model,bom,type,speeds:Object.freeze(speeds),connector,
+  rates:speeds.map(n=>n/1000).join('/')+'G',
+  url:'https://info.support.huawei.com/info-finder/vue/mbTool/en/enterprise/hardwarecenter?partNum='+bom+'&productModel='+model
+ });
+ const p1t=Object.freeze({
+  G:spec('CR8D0LJXXCCP','03033MKN',ten,[1000,10000],'SFP+'),
+  Q:spec('CR8D0E5NBCCP','03034RMB',hundred,[40000,50000,100000],'QSFP28')
+ });
+ const variant=(parent,type)=>parent?.model==='CR8DLPUFT171'?Object.values(p1t).find(s=>s.type===type):undefined;
+ const coded=new Map();
+ for(const a of ['0','T','H','G','Q'])for(const b of ['0','T','H','G','Q']){
+  if(!/[GQ]/.test(a+b))continue;
+  const c=carriers.find(c=>c.model==='CR8DLPUFT171');
+  const code='LPF-'+c.bom+'-'+a+'-'+b;
+  flex[code]=Object.freeze([a,b].map(k=>p1t[k]?.type||(k==='H'?hundred:k==='T'?ten:'')));
+  parents.set(code,c);
+  coded.set(code,[a,b]);
+ }
+ const picSpec=(code,j)=>p1t[coded.get(code)?.[j]];
+ function equipment(boards,config){
+  if(!hasElabel(config))return [];
+  const controls=boards.slice(4).flatMap((sku,j)=>sku?[j===0?'5 Master':'6 Slave']:[]);
+  return [
+   ...(controls.length?['MPU '+controls.join(', ')+' · MPUA10 · CR8D0MPUAXC0 · 03050LDG']:[]),
+   'SFU1–8 · 8 × SFUI-4T-F · CR8DSFUI4TDE · 03050KAS',
+   'CLK 30 Master / 31 Slave',
+   'PWRA · PM1–6 · 6 × PAH-3000WA',
+   'FAN1–3 · 3 × FAN-240SB-B',
+   'รอยืนยัน VRP และ RTU · ความเร็วตามสเปกฮาร์ดแวร์'
+  ];
+ }
  Object.freeze(flex);
  const carrier=code=>parents.get(code);
  const isFlex=code=>typeof code==='string'&&Object.hasOwn(flex,code);
- const face=code=>'FLEX-'+suffix(flex[code]);
+ const face=code=>'FLEX-'+(coded.get(code)?.join('-')||suffix(flex[code]));
  function parts(code){
   if(!code)return null;
   return isFlex(code)?flex[code]:Object.hasOwn(pairs,code)?pairs[code].slice():null;
  }
  function carrierIssue(config,key){
   if(!carriers.some(c=>c.key===key))return 'ยังไม่มีข้อมูลจับคู่ PIC สำหรับแผงแม่นี้';
+  // Check the known fabric even if the installed release was not supplied.
+  // An allowed pair is only a design candidate until VRP is confirmed.
+  if(hasElabel(config)&&!versions.some(version=>!issue({sfu:'03050KAS',version},key)))
+   return 'ไม่พบคู่แผงแม่กับ SFUI-4T-F · 03050KAS ในตาราง X4';
   return isObserved(config)?'':issue(config||reference,key);
  }
  function updateSlot(boards,config,i,code){
@@ -221,7 +264,7 @@
   if(row?.some(t=>t&&!c.types.includes(t)))throw Error('PIC เดิมไม่ตรงกับ LPUF ที่เลือก');
   return updateSlot(boards,config,i,'LPF-'+c.bom+'-'+(row?suffix(row):'0-0'));
  }
- function changePic(boards,config,i,j,type){
+ function changePic(boards,config,i,j,type,model){
   if(![0,1].includes(j)||!['',ten,hundred].includes(type))throw Error('ตำแหน่งหรือประเภท PIC ไม่ถูกต้อง');
   const code=boards?.[i],parent=carrier(code),old=parts(code);
   if(type&&!parent)throw Error('ติดตั้งหรือระบุรุ่น LPUF ก่อนเลือก PIC');
@@ -230,32 +273,45 @@
   const row=old.slice();row[j]=type;
   // An empty identified carrier remains fitted. An unverified legacy
   // drawing can be reduced or removed without inventing its identity.
-  const next=parent?'LPF-'+parent.bom+'-'+suffix(row):row.some(Boolean)?'FLEX-'+suffix(row):'';
+  const key=model&&Object.keys(p1t).find(k=>p1t[k]===variant(parent,type)&&p1t[k].model===model);
+  if(model&&!key)throw Error('ยังไม่ยืนยันรุ่น PIC กับแผงแม่ที่เลือก');
+  const codes=(coded.get(code)||suffix(old).split('-')).slice();
+  codes[j]=key||suffix([type]);
+  const next=parent?'LPF-'+parent.bom+'-'+codes.join('-'):row.some(Boolean)?'FLEX-'+suffix(row):'';
   return updateSlot(boards,config,i,next);
  }
  function picRows(boards){
   return (boards||[]).slice(0,4).flatMap((code,i)=>(parts(code)||[]).flatMap((type,pic)=>type?[{
-   slot:i+1,pic,type,count:type===hundred?5:36,gb:type===hundred?100:10
+   slot:i+1,pic,type,...(picSpec(code,pic)?{spec:picSpec(code,pic)}:{}),count:type===hundred?5:36,gb:type===hundred?100:10
   }]:[]));
  }
- const picLabel=p=>p.slot+'/'+p.pic+' · '+p.type+' · '+p.count+' × '+p.gb+'G';
+ const picLabel=p=>p.slot+'/'+p.pic+' · '+p.type+' · '+p.count+' × '+(p.spec?p.spec.rates+' · '+p.spec.model+' · '+p.spec.bom:p.gb+'G');
  // A partial fit is a design derived from the sample, never device telemetry.
  function inventoryProfile(boards,config){
+  if(hasElabel(config))return {inventory:elBoards.every((sku,i)=>boards?.[i]===sku)?elFull:elDraft};
   if(hasPics(config))return {inventory:picBoards.every((sku,i)=>boards?.[i]===sku)?picFull:picDraft};
   return {inventory:installed.every((sku,i)=>boards?.[i]===sku)?observed.inventory:draft};
  }
  function inventoryLines(boards){
   const slots=(start,end)=>installed.slice(start,end).flatMap((sku,n)=>{
    const i=start+n;
-   return (sku&&boards?.[i]===sku||picBoards[i]&&boards?.[i]===picBoards[i]||i<4&&isFlex(boards?.[i]))?[String(i+1)+(i===4?' Master':i===5?' Slave':'')]:[];
+   return (elBoards[i]&&boards?.[i]===elBoards[i]||sku&&boards?.[i]===sku||picBoards[i]&&boards?.[i]===picBoards[i]||i<4&&isFlex(boards?.[i]))?[String(i+1)+(i===4?' Master':i===5?' Slave':'')]:[];
   }).join(', ')||'—';
   return [slots(0,4),slots(4,6)];
  }
  function snapshot(config){
-  if(!config||hasPics(config))return {x4:{inventory:picFull},boards:picBoards.slice()};
+  if(!config||hasElabel(config))return {x4:{inventory:elFull},boards:elBoards.slice()};
+  if(hasPics(config))return {x4:{inventory:picFull},boards:picBoards.slice()};
   return {x4:{...observed},boards:installed.slice()};
  }
  function planIssue(boards,config){
+  if(hasElabel(config)){
+   const partial=config.inventory===elDraft;
+   if(Object.keys(config).length!==1||!Array.isArray(boards)||boards.length!==6||
+    elBoards.some((s,i)=>boards[i]!==s&&!(partial&&(boards[i]===''||i<4&&carrier(boards[i])&&!carrierIssue(config,carrier(boards[i]).key)))))
+    return 'แผง X4 ไม่ตรงกับผัง eLabel หรือชนิดสล็อต';
+   return '';
+  }
   if(isObserved(config)){
    if(Object.keys(config).length!==1||!Array.isArray(boards)||boards.length!==6||
       (hasPics(config)?picBoards:installed).some((slot,i)=>boards[i]!==slot&&!(i<4&&[draft,picDraft].includes(config.inventory)&&isFlex(boards[i]))&&!([draft,picDraft].includes(config.inventory)&&boards[i]==='')))
@@ -285,5 +341,5 @@
   const problem=planIssue(boards,config);if(problem)throw Error(problem);
   return isObserved(config)?inventoryProfile(boards,config):{sfu:config.sfu,version:config.version};
  }
- globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved,inventoryProfile,inventoryLines,hasPics,carriers,carrier,carrierIssue,installCarrier,picFamilies,face,flex,isFlex,parts,changePic,ten,hundred,picRows,picLabel,picReference});
+ globalThis.UTS_X4=Object.freeze({model,chassis,part,mpu,lpu,versions,fabrics,reference,lookup,url,records,issue,planIssue,validate,snapshot,isObserved,inventoryProfile,inventoryLines,hasPics,hasElabel,equipment,variant,picSpec,carriers,carrier,carrierIssue,installCarrier,picFamilies,face,flex,isFlex,parts,changePic,ten,hundred,picRows,picLabel,picReference});
 })();

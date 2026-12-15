@@ -42,17 +42,17 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
   await click('[data-install-lpuf="X4-03050LCT"]');await expect('LPF-03050LCT-0-0');
   await click(ten);
   assert.equal(await p.locator('[data-pic-cell].pic-target').count(),2);
-  await shot('choose');await click(left);await expect('LPF-03050LCT-T-0');
-  await click(hundred);await click(right);await expect('LPF-03050LCT-T-H');await shot('fitted');
+  await shot('choose');await click(left);await expect('LPF-03050LCT-G-0');
+  await click(hundred);await click(right);await expect('LPF-03050LCT-G-Q');await shot('fitted');
   await click(left);
   if(touch)await click('[data-remove-pic]');else await p.keyboard.press('Delete');
-  await expect('LPF-03050LCT-0-H');
-  await click(ten);await click(left);await expect('LPF-03050LCT-T-H');
+  await expect('LPF-03050LCT-0-Q');
+  await click(ten);await click(left);await expect('LPF-03050LCT-G-Q');
   await p.selectOption('[data-x4-version]',hw.reference.version);
-  await expect('LPF-03050LCT-T-H');
+  await expect('LPF-03050LCT-G-Q');
   await p.reload({waitUntil:'domcontentloaded',timeout:60000});
   await p.waitForFunction(()=>window.__UTS_WORLD__?.currentArea()==='datacenter',null,{timeout:60000});
-  await expect('LPF-03050LCT-T-H');assert.deepEqual(errors,[]);
+  await expect('LPF-03050LCT-G-Q');assert.deepEqual(errors,[]);
   console.log('PASS X4 3 fixed LPUs, PIC 4/0 + 4/1, remove, restore and reload',viewport.width);
  }catch(e){await shot('err');throw e}
  finally{await browser.close()}

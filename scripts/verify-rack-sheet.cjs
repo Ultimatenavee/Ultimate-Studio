@@ -41,7 +41,7 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
   const paths=await p.locator('[data-wiring-path] path.wire-core').evaluateAll(els=>els.map(e=>e.getAttribute('d')));
   assert.equal(new Set(paths).size,24);assert(paths.every(d=>d.includes(' Q ')));
   await p.click('#bayfaceFitAll');await shot('routes');
-  for(const [id,sku] of [['M8','CR5D00LAXF91'],['M14','CR5D00E4XM25'],['X4','LPU-1'],['IXR','IMM36'],['R6D','MDA5'],['SR','XMA18']]){
+  for(const [id,sku] of [['M8','CR5D00LAXF91'],['M14','CR5D00E4XM25'],['X4','LPF-03050LCT-Q-G'],['IXR','IMM36'],['R6D','MDA5'],['SR','XMA18']]){
    const index=old.items.find(i=>i.label.endsWith(' '+id)).id;
    if(await p.isVisible('#responsivePanelClose'))await p.click('#responsivePanelClose');
    await p.locator('[data-bayface-item="'+index+'"]').click();
@@ -71,7 +71,7 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
     console.log('PASS sample PIC, FlexE and isolated custom draft',id);
    }
    const card=p.locator('[data-plug-card="'+sku+'"]');
-   await card.waitFor({state:id==='X4'?'attached':'visible'});
+   if(id!=='X4')await card.waitFor();
    const slot=p.locator('[data-plug-slot="1"]');
    async function unplug(){
     if(touch){await slot.tap();await p.tap('[data-unplug]')}
@@ -83,23 +83,24 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
     assert.equal(await p.locator('[data-plug-card]:visible').count(),0);
     await p.click('button[data-lpuf-slot="3"]');
     assert.equal(await p.getAttribute('[data-lpuf-slot="3"]','aria-pressed'),'true');
-    assert.equal(await p.locator('[data-add-pic]').count(),0);
-    await p.click('[data-install-lpuf="X4-03050LCU"]');
-    assert.equal(await p.inputValue('[data-slot="3"]'),'LPF-03050LCU-H-0');
+    assert.equal(await p.locator('[data-add-pic]').count(),2);
+    const inventory=await p.innerText('[data-x4-inventory]');
+    for(const label of ['MPUA10','CR8DSFUI4TDE','PAH-3000WA','FAN-240SB-B','CR8D0LJXXCCP','1/10G','03034RMB'])assert(inventory.includes(label),label);
+    assert.equal(await p.inputValue('[data-slot="3"]'),'LPF-03050LCT-Q-0');
     await p.click('[data-add-pic="LAN_WAN_36x10GF_CARD"]');
     await p.click('[data-pic-cell="3/1"]');
-    assert.equal(await p.inputValue('[data-slot="3"]'),'LPF-03050LCU-H-T');
+    assert.equal(await p.inputValue('[data-slot="3"]'),'LPF-03050LCT-Q-G');
     assert.match(await p.innerText('[data-pic-summary]'),/123 พอร์ต/);
     await p.click('[data-save]');
-    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).boards[2]==='LPF-03050LCU-H-T',index);
+    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).boards[2]==='LPF-03050LCT-Q-G',index);
     await p.waitForSelector('#patchStudio:not([aria-busy])');
     await p.click('[data-pic-cell="3/1"]');
     await shot('pic');
     if(touch)await p.tap('[data-remove-pic]');else await p.keyboard.press('Delete');
-    assert.equal(await p.inputValue('[data-slot="3"]'),'LPF-03050LCU-H-0');
+    assert.equal(await p.inputValue('[data-slot="3"]'),'LPF-03050LCT-Q-0');
     await p.click('#pePreset');
     await p.click('[data-save]');
-    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).boards[2]==='LPU-3',index);
+    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).boards[2]==='LPF-03050LCT-Q-0',index);
     await p.waitForSelector('#patchStudio:not([aria-busy])');
     console.log('PASS independent PIC add, save, select, remove and restore');
     assert.match(await p.innerText('[data-pic-summary]'),/87 พอร์ต/);
@@ -107,11 +108,11 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
     assert.match(await p.innerText('[data-pic-detail]'),/2\/1 · ETH_5x100GB_CARD/);
     assert.equal(await p.locator('[data-x4-version],[data-x4-sfu]').count(),0);
     await unplug();
-    assert.equal((await state()).items.find(i=>i.id===index).boards[0],'LPU-1');
+    assert.equal((await state()).items.find(i=>i.id===index).boards[0],'LPF-03050LCT-Q-G');
     assert.equal(await p.locator('[data-plug-card]:visible').count(),0);
     assert.match(await p.innerText('[data-pic-summary]'),/46 พอร์ต/);
     await p.click('[data-save]');
-    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).x4.inventory==='display-pic-plan-v1',index);
+    await p.waitForFunction(id=>window.NOAH_APP.getProject().bayface.items.find(i=>i.id===id).x4.inventory==='display-elabel-plan-v1',index);
     await slot.waitFor();assert.equal(await p.inputValue('[data-slot="1"]'),'');
     await shot('removed');
    }
@@ -147,7 +148,7 @@ const tablet=process.argv.includes('--ipad'),touch=tablet||process.argv.includes
     }else await p.keyboard.press('Delete');
     await p.waitForSelector('[data-unplug]');
     assert.equal(await p.inputValue('[data-slot="2"]'),'');
-    assert.equal(await p.inputValue('[data-slot="1"]'),'LPU-1');
+    assert.equal(await p.inputValue('[data-slot="1"]'),'LPF-03050LCT-Q-G');
     await p.click('#patchClose');await p.waitForSelector('#patchStudio',{state:'detached'});
     assert.deepEqual((await state()).items.find(i=>i.id===index).boards,hw.snapshot().boards);
     console.log('PASS board click, remove and cancel on Bayface canvas');

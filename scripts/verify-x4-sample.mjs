@@ -37,7 +37,7 @@ for(const [n,sku] of [[3,'LPU'],[1,X4.lpu],[4,'MPU-SLAVE']]){
 }
 changeBoards([partial],models,'A',a.boards);
 assert.deepEqual(unit.x4,a.x4);
-const sample={...a,...X4.snapshot()},portPlan=interfaces(model,sample);
+const sample={...a,...X4.snapshot({inventory:'display-pic-v1'})},portPlan=interfaces(model,sample);
 assert.equal(portPlan.length,87);
 assert.equal(new Set(portPlan.map(p=>p.id)).size,87);
 assert.equal(new Set(portPlan.map(p=>JSON.stringify(p.position))).size,87);
@@ -60,7 +60,7 @@ const second={...rack,id:'R02',name:'R02',items:[b]};
 const both=[rack,second];
 a.patchLeads=interfaces(model,a).map(({id},n)=>({id:'l'+n,label:'Test-'+n,a:{device:'A',port:id},b:{device:'B',port:id},path:'left',color:'#122334',speed:100000,medium:'os2',slack:.2}));
 validatePlan(both,models);
-const copy=structuredClone(both),snap=X4.snapshot();
+const copy=structuredClone(both),snap=X4.snapshot({inventory:'display-pic-v1'});
 assert.throws(()=>changeBoards(both,models,'B',snap.boards,snap.x4),/Test-0/);
 assert.deepEqual(both,copy);
 const boxes=new Map([['A',{rack:'R01',x:65,y:185,w:270,h:180}],['B',{rack:'R02',x:565,y:345,w:270,h:180}]]);
@@ -71,7 +71,7 @@ assert.equal(sheetData(both,second).wiring.length,20);
 console.log('PASS X4 occupancy only, Bayface round-trip, atomic linked-slot protection, 20 cross-rack routes and incoming register');
 
 // Treat the two halves as independent interfaces even when a fixed LPU is adjacent.
-for(const plan of [X4.snapshot(),X4.snapshot({inventory:'display-device-v1'}),{boards:[X4.lpu,X4.lpu,X4.lpu,'',X4.mpu,X4.mpu],x4:{...X4.reference,version:X4.versions[7]}}]){
+for(const plan of [X4.snapshot({inventory:'display-pic-v1'}),X4.snapshot({inventory:'display-device-v1'}),{boards:[X4.lpu,X4.lpu,X4.lpu,'',X4.mpu,X4.mpu],x4:{...X4.reference,version:X4.versions[7]}}]){
  const x={...structuredClone(a),...plan},y={...structuredClone(x),id:'Y',u:1};
  delete x.patchLeads;delete y.patchLeads;
  const racks=[{...rack,items:[x,y]}];
@@ -120,7 +120,7 @@ for(const c of X4.carriers){
   assert.throws(()=>X4.validate(fit,X4.reference));
  }
 }
-const oldPlan=X4.snapshot(),oldSample=structuredClone(oldPlan);
+const oldPlan=X4.snapshot({inventory:'display-pic-v1'}),oldSample=structuredClone(oldPlan);
 assert.throws(()=>X4.changePic(oldPlan.boards,oldPlan.x4,2,1,X4.ten),/LPUF/);
 const mapped=X4.installCarrier(oldPlan.boards,oldPlan.x4,2,X4.carriers[1].key);
 assert.deepEqual(X4.picRows(mapped),X4.picRows(oldPlan.boards));
@@ -129,3 +129,41 @@ assert.throws(()=>X4.installCarrier(oldPlan.boards,oldPlan.x4,4,X4.carriers[0].k
 assert.throws(()=>X4.installCarrier(oldPlan.boards,oldPlan.x4,3,'X4-03050NKB'));
 assert.throws(()=>X4.validate(['LPF-03050LCT-Z-H','','','','',''],{...X4.reference,version:X4.versions[9]}));
 console.log('PASS explicit LPUF before PIC, empty carrier retained, legacy diagrams preserved, SFU and VRP guards');
+
+const stock={...a,...X4.snapshot()};
+delete stock.patchLeads;
+const peer={...structuredClone(stock),id:'E',u:1};
+const group=[{...rack,items:[stock,peer]}];
+for(const key of ['X4-03050LCT','X4-03050LDG']){
+ const first=X4.versions.find(v=>!X4.issue({version:v,sfu:'03050KAS'},key));
+ assert.equal(first,key==='X4-03050LCT'?'V800R023C00SPC500':'V800R022C10SPC500');
+}
+const exact=interfaces(model,stock);
+assert.deepEqual(exact.map(p=>p.id),portPlan.map(p=>p.id));
+assert.equal(exact.filter(p=>p.picModel==='CR8D0LJXXCCP'&&p.speeds.join()==='1000,10000').length,72);
+assert.equal(exact.filter(p=>p.picModel==='CR8D0E5NBCCP'&&p.speeds.join()==='40000,50000,100000').length,15);
+assert.equal(portPlan.filter(p=>p.speeds.includes(1000)).length,0);
+assert.throws(()=>X4.validate(stock.boards,{...stock.x4,extra:'x'}));
+assert.throws(()=>X4.changePic(stock.boards,stock.x4,2,1,X4.ten,'CR8D0E5NBCCP'));
+const otherCarrier=X4.installCarrier(stock.boards,stock.x4,3,'X4-03050LCU');
+assert.throws(()=>X4.changePic(otherCarrier,stock.x4,3,0,X4.ten,'CR8D0LJXXCCP'));
+for(const [speed,optic,portA,portB] of [[40000,'optic-lr4','pic-1-0-5','pic-2-1-1'],[1000,'optic-lx','pic-1-1-1','pic-2-0-36']]){
+ stock.patchLeads=[{...sample.patchLeads[0],speed,medium:'os2',optics:{a:optic,b:optic,distance:500},a:{device:'A',port:portA},b:{device:'E',port:portB}}];
+ validatePlan(group,models);
+ const out=globalThis.NOAH_BAYFACE_MODEL.validate(toBayface(group,'eLabel',models),new Set(models.map(m=>m.id)));
+ const back=fromBayface(out,models);
+ validatePlan(back,models);
+ assert.deepEqual(back[0].items[0].boards,stock.boards);
+ assert.equal(back[0].items[0].patchLeads[0].speed,speed);
+}
+const report=sheetData(group,group[0]).equipment[0].lines.join();
+for(const part of ['03050LCT','03033MKN','03034RMB','03050LDG','03050KAS','PAH-3000WA','FAN-240SB-B'])assert(report.includes(part),part);
+assert.throws(()=>changeBoards(group,models,'A',X4.changePic(stock.boards,stock.x4,0,1,'')),/PIC link/);
+assert.throws(()=>changeBoards(group,models,'A',['LPF-03050LCT-Q-T',...stock.boards.slice(1)]),/PIC link/);
+changeBoards(group,models,'A',X4.changePic(stock.boards,stock.x4,2,1,X4.ten,'CR8D0LJXXCCP'));
+assert.equal(stock.x4.inventory,'display-elabel-plan-v1');
+assert.equal(interfaces(model,stock).length,123);
+changeBoards(group,models,'A',X4.changePic(stock.boards,stock.x4,2,1,''));
+assert.equal(stock.x4.inventory,'display-elabel-v1');
+assert.deepEqual(stock.boards,X4.snapshot().boards);
+console.log('PASS eLabel X4, 72 GE/10GE + 15 40/50/100GE, actual BOMs, optical validation, linked PIC protection, sheet and Bayface');
