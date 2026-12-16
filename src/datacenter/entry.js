@@ -277,7 +277,7 @@ function enterHall(){
 const params=new URLSearchParams(location.search);
 if(document.documentElement?.dataset?.startAt!=='station'){
  enterHall();
- if(!params.has('layout')&&!params.has('debug')&&!params.has('workspace'))editor.projects?.open();
+ if(document.documentElement?.dataset?.tour!=='dwdm'&&!params.has('layout')&&!params.has('debug')&&!params.has('workspace'))editor.projects?.open();
 }else{
  void visitStation();
 }

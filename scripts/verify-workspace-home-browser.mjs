@@ -1,10 +1,36 @@
 // Run against npm run local. No GPU needed for routing and the simulator fallback.
-import {chromium} from 'playwright';
+import {chromium,devices} from 'playwright';
 import assert from 'node:assert/strict';
 
 const url = process.env.UTS_TEST_URL || 'http://127.0.0.1:3000/';
 const browser = await chromium.launch({executablePath:process.env.UTS_CHROMIUM,args:['--disable-webgl','--disable-webgpu']});
 try {
+ const phone = await browser.newPage({...devices['Pixel 5'],deviceScaleFactor:1});
+ phone.setDefaultTimeout(60000);
+ const projectKey='ultimate-datacenter-site-v1:test';
+ const savedProject=JSON.stringify({id:'test',info:{name:'Test',site:'Eii'},racks:[]});
+ await phone.goto(url);
+ await phone.evaluate(([key,data])=>localStorage.setItem(key,data),[projectKey,savedProject]);
+ await phone.reload();
+ const links=phone.locator('#workspaceHome nav a');
+ assert.equal(await links.count(),4);
+ assert.equal(await phone.locator('#siteProject[open]').count(),0);
+ assert(!await phone.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('datacenter-entry'))));
+ for(const [width,height] of [[320,650],[393,790],[549,885]]){
+  await phone.setViewportSize({width,height});
+  assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const last=await links.last().boundingBox();
+  assert(last&&last.y+last.height<=height);
+ }
+ await links.last().tap();
+ await phone.locator('#rack2d .lite-world canvas').waitFor();
+ assert.equal(await phone.locator('#siteProject[open],#moChit').count(),0);
+ assert.equal(await phone.locator('#rackTitle').textContent(),'R20 / DWDM');
+ assert.equal(await phone.evaluate(key=>localStorage.getItem(key),projectKey),savedProject);
+ await phone.goBack();
+ await links.first().waitFor();
+ await phone.close();
+ console.log('PASS Phone opens four menus, visits DWDM directly and keeps local projects');
  const page = await browser.newPage({viewport:{width:1440,height:900}});
  const errors = [];
  page.on('pageerror',e => errors.push(e.message));

@@ -14,7 +14,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // existing standalone design or the layout supplied by the Bayface parent.
 const launch=new URLSearchParams(location.search);
 const layout=launch.get('layout');
-const dwdmTour=globalThis.document?.documentElement?.dataset?.startAt==='station'&&launch.get('tour')==='dwdm';
+const dwdmTour=globalThis.document?.documentElement?.dataset?.tour==='dwdm';
 const samplePreview=layout==='demo'&&launch.get('samples')==='1';
 const key='ultimate-datacenter-design-v1'+(dwdmTour?'-mo-chit-dwdm':samplePreview?'-preview':layout==='demo'?'-demo':layout==='empty'?'-empty':layout==='showcase'?'-showcase':'');
 const known=new Set(['generic-network-device',...devices.map(m=>m.id)]);
