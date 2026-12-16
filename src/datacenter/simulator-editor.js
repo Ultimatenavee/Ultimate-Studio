@@ -12,9 +12,11 @@ import {clone,freeSlot,validateRacks,fromBayface,toBayface,moveTarget} from './r
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Sample and clean-room views have independent autosaves. Never replace the
 // existing standalone design or the layout supplied by the Bayface parent.
-const layout=new URLSearchParams(location.search).get('layout');
-const samplePreview=layout==='demo'&&new URLSearchParams(location.search).get('samples')==='1';
-const key='ultimate-datacenter-design-v1'+(samplePreview?'-preview':layout==='demo'?'-demo':layout==='empty'?'-empty':layout==='showcase'?'-showcase':'');
+const launch=new URLSearchParams(location.search);
+const layout=launch.get('layout');
+const dwdmTour=globalThis.document?.documentElement?.dataset?.startAt==='station'&&launch.get('tour')==='dwdm';
+const samplePreview=layout==='demo'&&launch.get('samples')==='1';
+const key='ultimate-datacenter-design-v1'+(dwdmTour?'-mo-chit-dwdm':samplePreview?'-preview':layout==='demo'?'-demo':layout==='empty'?'-empty':layout==='showcase'?'-showcase':'');
 const known=new Set(['generic-network-device',...devices.map(m=>m.id)]);
 export function setupEditor({ready,getScene,rebuild,showRack,getSelected,stopPresentation,previewPower}){
  const $=id=>document.getElementById(id),status=t=>$('editStatus').textContent=t;
@@ -153,5 +155,11 @@ export function setupEditor({ready,getScene,rebuild,showRack,getSelected,stopPre
  function previewDirectMove(hit){if(!directMove)return;const p=moveTarget(racks,directMove,hit);getScene()?.ghost(hit,p.item?.size||1,p.valid);previewPower?.(directMove.rack,p.item);status(p.valid?`${racks[p.rack].name} · U${p.u}–${p.u+p.item.size-1}`:'วางไม่ได้: U ซ้อน หรืออยู่นอก Rack เดิม');}
  async function endDirectMove(hit){if(!directMove)return;const p=moveTarget(racks,directMove,hit);directMove=null;previewPower?.();getScene()?.ghost(null);if(!p.valid){status('ยกเลิกการย้าย · คงอุปกรณ์ไว้ที่ U เดิม');return;}if(p.u===p.item.u){status('คงตำแหน่ง U เดิม');return;}const next=clone(racks);next[p.rack].items.find(i=>i.id===p.item.id).u=p.u;await update(next,'ย้ายอุปกรณ์เป็น U'+p.u+' แล้ว');}
  function cancelDirectMove(){directMove=null;previewPower?.();getScene()?.ghost(null);status('ยกเลิกการย้าย · คงอุปกรณ์ไว้ที่ U เดิม');}
- return {update,exportRack,embedded,projects,startRack:showcase?racks.findIndex(r=>r.id==='R13'):0,saveManualPower,editPower,clearManualPower,chooseFromMuseum:async model=>{if(!racks.length)await $('addEmptyRack').onclick();getScene()?.select(getSelected());choose(model);},beginDirectMove,previewDirectMove,endDirectMove,cancelDirectMove,landing:place,cancel,refreshRack,select:selectItem,isPlacing:()=>!!draft};
+ // Recheck the destination after a round trip: the user can edit or replace the project.
+ function stationRackIndex(){
+  return dwdmTour?racks.findIndex(r=>r.id==='R20'&&r.items.some(item=>item.model?.startsWith('huawei-osn9800-'))):-1;
+ }
+ const arrival=stationRackIndex();
+ const startRack=arrival>=0?arrival:showcase?racks.findIndex(r=>r.id==='R13'):0;
+ return {update,exportRack,embedded,projects,stationRackIndex,startRack,saveManualPower,editPower,clearManualPower,chooseFromMuseum:async model=>{if(!racks.length)await $('addEmptyRack').onclick();getScene()?.select(getSelected());choose(model);},beginDirectMove,previewDirectMove,endDirectMove,cancelDirectMove,landing:place,cancel,refreshRack,select:selectItem,isPlacing:()=>!!draft};
 }

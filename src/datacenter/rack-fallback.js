@@ -1,12 +1,13 @@
 // Render the same rack elevations and details as the printable report.
 // The project editor owns the data. Changing this view never saves a project.
-export function rackFallback({host,racks,editor,select,selected,exportRack}){
+export function rackFallback({host,racks,editor,select,selected,exportRack,onStation}){
  const root=document.createElement('section');
  root.id='rack2d';
  root.innerHTML=`<div class="lite-world" hidden>
    <canvas tabindex="0" aria-label="ห้อง Datacenter 3D แบบประหยัดกราฟิก"></canvas>
    <div class="lite-hint">3D ประหยัดกราฟิก · WASD เดิน · ลากเพื่อมองรอบห้อง · คลิกตู้เพื่อดูหน้าตรง · Scroll เลื่อน U · Ctrl + Scroll ซูม</div>
    <div class="lite-bar">
+    <button data-station hidden>ประตูไปหมอชิต</button>
     <button data-aisle-view>ทางเดิน</button><button data-face>หน้าตรง</button>
     <button data-move="a" aria-label="เดินซ้าย">←</button><button data-move="w" aria-label="เดินหน้า">↑</button>
     <button data-move="s" aria-label="ถอยหลัง">↓</button><button data-move="d" aria-label="เดินขวา">→</button>
@@ -45,6 +46,9 @@ export function rackFallback({host,racks,editor,select,selected,exportRack}){
   if(visible)world.querySelector('canvas').focus({preventScroll:true});
  }
  toggle.onclick=()=>changeView(world.hidden);
+ const station=find('[data-station]');
+ station.hidden=!onStation;
+ station.onclick=()=>room?.viewStationDoor();
  find('[data-aisle-view]').onclick=()=>room?.place();
  find('[data-face]').onclick=()=>room?.place(true);
  find('[data-near]').onclick=()=>room?.zoom(1.22);
@@ -91,8 +95,10 @@ export function rackFallback({host,racks,editor,select,selected,exportRack}){
    try{
     const {createRoom}=await import('./software-room.js');
     if(id!==launch||!root.isConnected)return;
-    room=createRoom(world.querySelector('canvas'),{racks,select,selected,editor,detail:()=>changeView(false)});
+    room=createRoom(world.querySelector('canvas'),{racks,select,selected,editor,onStation,detail:()=>changeView(false)});
     changeView(true);room.update();
+    const target=editor.stationRackIndex();
+    if(target>=0&&selected()===target)room.place(true);
    }catch(error){room?.dispose();room=null;changeView(false);console.warn('Room view',error)}
   },
   active:()=>root.isConnected,

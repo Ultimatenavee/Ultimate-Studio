@@ -1,3 +1,4 @@
+import {stationDoor,atStationDoor} from './station-exit.js';
 import {inviteToFuture} from './epoch-invite.js';
 import {createFootsteps} from './tokyo-audio.js';
 import {createScene as createInterior} from './scene.js';
@@ -5,7 +6,7 @@ import {createWalkTools} from './walk-tools.js';
 import {roomMap} from './room-map.js';
 
 export async function createScene(host,opts){
- const stationExit=opts.onStation?{x:-5.3,z:10,width:2.6}:null;
+ const stationExit=opts.onStation?stationDoor:null;
  const indoorHost=document.createElement('div');
  indoorHost.className='ayothaya-surface';host.append(indoorHost);
  let area='datacenter',sitting=false,busy=false,interior,walkTools;
@@ -81,7 +82,7 @@ export async function createScene(host,opts){
   if(e.code==='KeyT'){e.preventDefault();epoch.click();}
  },{capture:true,signal:postureInput.signal});
  function atStation(x,z){
-  return stationExit&&area==='datacenter'&&z>stationExit.z-.58&&Math.abs(x-stationExit.x)<stationExit.width/2-.18;
+  return stationExit&&area==='datacenter'&&atStationDoor(x,z);
  }
  function portal(x,z){
   return area==='museum'?z>10.85&&Math.abs(x+39)<1.45:atStation(x,z)||(z>9.35&&Math.abs(x)<1.45);

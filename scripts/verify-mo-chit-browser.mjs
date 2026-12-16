@@ -33,6 +33,10 @@ try{
  await page.locator('#moChit').waitFor({state:'detached',timeout:180000});
  assert.equal(await page.locator('body').getAttribute('data-year'),'2026');
  assert(await page.locator('#visitPond').isHidden());
+ if(new URL(page.url()).searchParams.get('tour')==='dwdm'){
+  assert.equal(await page.locator('#rackTitle').textContent(),'R20 / DWDM');
+  assert.match(await page.locator('#rackDetails').textContent(),/OSN 9800 M24/);
+ }
  await shot('hall');
  await page.locator('#stationDoor').click();
  await shot('door');

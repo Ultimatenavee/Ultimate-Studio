@@ -26,10 +26,24 @@ try {
   await choices.first().waitFor();
   console.log('PASS',tab,'and return to home');
  }
+ const key='ultimate-datacenter-design-v1';
+ const previous=JSON.stringify({racks:[],noSamples:true});
+ await page.evaluate(([key,plan])=>localStorage.setItem(key,plan),[key,previous]);
  await page.keyboard.press('4');
  await page.locator('#moChit iframe').waitFor();
+ assert.equal(new URL(page.url()).searchParams.get('tour'),'dwdm');
  await page.locator('#moChit button').click();
  await page.locator('#moChit').waitFor({state:'detached'});
+ await page.locator('#rack2d .lite-world canvas').waitFor();
+ assert.equal(await page.locator('#rackTitle').textContent(),'R20 / DWDM');
+ const equipment=await page.locator('#rackDetails').textContent();
+ for(const model of ['OSN 9800 M24','OSN 9800 M12','ODF-LC','ODF-SC'])assert(equipment.includes(model),model);
+ await page.locator('#rack2d [data-station]').click();
+ await page.keyboard.down('w');
+ await page.locator('#moChit iframe').waitFor();
+ await page.keyboard.up('w');
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),previous);
+ console.log('PASS DWDM showcase, walk back to station and preserve previous autosave');
  await page.goto(new URL('?view=aisle',url).href);
  await page.locator('#workspaceLabel').waitFor();
  assert(!await page.locator('#workspaceHome').isVisible());

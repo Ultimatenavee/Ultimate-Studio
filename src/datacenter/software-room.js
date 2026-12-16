@@ -1,3 +1,4 @@
+import {stationDoor,atStationDoor} from './station-exit.js';
 // First-person CPU renderer. One world unit is one metre. Vertical walls stay
 // vertical so a front view can move between rack units without keystone skew.
 import {devices,room} from './data.js';
@@ -117,10 +118,23 @@ async function populate(face,r,leads){
   ctx.lineWidth=3.5;ctx.strokeStyle=l.color||'#4fa6ea';ctx.stroke();
  }
 }
-export function createRoom(canvas,{racks,selected,select,detail,editor}){
+export function createRoom(canvas,{racks,selected,select,detail,editor,onStation}){
  const ctx=canvas.getContext('2d',{alpha:false});
  if(!ctx)throw Error('Canvas unavailable');
  const wall=panel('wall'),side=panel('side'),back=panel('back');
+ const door=onStation&&surface(520,560,(g,w,h,rect)=>{
+  rect(0,0,w,h,'#142936');
+  rect(12,12,w-24,80,'#f9b44a');
+  g.font='bold 40px sans-serif';g.textAlign='center';g.fillStyle='#142936';
+  g.fillText('↑  สถานีหมอชิต',w/2,67);
+  for(const x of [14,266]){
+   rect(x,104,240,456,'#5b7788');
+   rect(x+12,118,216,262,'#233946');
+   rect(x+12,396,216,12,'#9ce7e1');
+  }
+  g.font='bold 26px sans-serif';g.fillStyle='#fff';
+  g.fillText('กด W เดินผ่านประตู',w/2,256);
+ });
  const cam={x:0,z:0,y:1.32,yaw:0,tilt:0,zoom:1};
  let mode='aisle',state='',faces=[],hit=[],frame=0,last=0,disposed=false;
  const keys=new Set(),pointers=new Map(),signal=new AbortController();
@@ -128,6 +142,12 @@ export function createRoom(canvas,{racks,selected,select,detail,editor}){
  const limit = (x,z)=>Math.abs(x)<room.width/2-.28&&Math.abs(z)<room.depth/2-.28&&!racks.some(r=>{
   const [u,v]=at(r,x,z);return Math.abs(u)<half+.16&&Math.abs(v)<depth+.16;
  });
+ function viewStationDoor(){
+  stop();
+  mode='aisle';
+  Object.assign(cam,{x:stationDoor.x,z:stationDoor.z-3,y:1.4,zoom:1,tilt:0,yaw:Math.PI});
+  canvas.focus({preventScroll:true});invalidate();
+ }
  function place(frontView=false){
   const r=racks[selected()];
   Object.assign(cam,{y:1.26,zoom:1,tilt:0,x:0,z:0,yaw:0});
@@ -225,6 +245,10 @@ export function createRoom(canvas,{racks,selected,select,detail,editor}){
   }
   for(let n=-9;n<9;n+=2)for(const z of [-10,10])plane([n,z],[n+2,z],4.2,wall);
   for(let n=-10;n<10;n+=2)for(const x of [-9,9])plane([x,n],[x,n+2],4.2,wall);
+  if(door){
+   const {x,z,width}=stationDoor;
+   plane([x+width/2,z],[x-width/2,z],2.8,door);
+  }
   for(const z of new Set(racks.map(r=>r.z))){
    for(const offset of [-.26,.26]){
     line([-7.5,z+offset],[7.5,z+offset],3.15,'#1d394a',5);
@@ -260,6 +284,9 @@ export function createRoom(canvas,{racks,selected,select,detail,editor}){
    const z=cam.z+(Math.sin(cam.yaw)*strafe-Math.cos(cam.yaw)*walk)*dt*2;
    if(limit(x,cam.z))cam.x=x;
    if(limit(cam.x,z))cam.z=z;
+   if(onStation&&atStationDoor(cam.x,cam.z)){
+    stop();onStation();return;
+   }
    mode='aisle';
    invalidate();
   }
@@ -336,5 +363,5 @@ export function createRoom(canvas,{racks,selected,select,detail,editor}){
  }
  const observer=new ResizeObserver(resize);observer.observe(canvas);
  resize();
- return {update,place,zoom,stop,dispose(){disposed=true;observer.disconnect();signal.abort();cancelAnimationFrame(frame)}};
+ return {update,place,viewStationDoor,zoom,stop,dispose(){disposed=true;observer.disconnect();signal.abort();cancelAnimationFrame(frame)}};
 }

@@ -88,7 +88,7 @@ function useElevation(reason){
  designer?.close();
  if(walking)walkState(false);
  $('fallback').hidden=true;
- flat??=rackFallback({host:$('stage'),racks,editor,select:showRack,selected:()=>selected,exportRack:()=>designer.export()});
+ flat??=rackFallback({host:$('stage'),racks,editor,onStation:stationAvailable?visitStation:null,select:showRack,selected:()=>selected,exportRack:()=>designer.export()});
  flat.open(reason,start);
 }
 function watchContext(current){
@@ -113,7 +113,7 @@ async function visitStation(){
    try{
     if(!scene)return await enterHall();
     await scene.returnFromStation();
-    await goToAisle(1);
+    await goToArrival();
     scene.renderReady();
    }finally{openingStation=false}
   });
@@ -121,7 +121,7 @@ async function visitStation(){
   openingStation=false;
   console.warn('สถานีหมอชิต',error);
   if(!scene)enterHall();
-  else await goToAisle(1);
+  else await goToArrival();
  }
 }
 function start(){
@@ -133,7 +133,7 @@ function start(){
 async function bootScene(){flat?.close();$('fallback').hidden=false;$('fallback').classList.add('is-loading');$('loadCount').textContent='เตรียมระบบและฉาก 3D';$('viewport').setAttribute('aria-busy','true');$('openMuseum').disabled=true;$('load3d').disabled=true;$('loadStatus').textContent='กำลังโหลด AI Datacenter…';try{const {createScene}=await waitForStartup(import('./site.js'),30000,'โหลดโปรแกรม 3D');scene=await createScene($('viewport'),{onStation:stationAvailable?visitStation:null,onReducedGraphics:()=>qualityChanged('performance'),onCabling:()=>designer?.wire(),onDesignExport:()=>designer?.export(),onToolPick:(i,u)=>designer?.pick(i,u),onCablePick:ids=>designer?.cable(ids),onCableHover:lead=>designer?.hoverCable(lead),onToolFrame:project=>designer?.frame(project),editingHardware:()=>designer?.active(),onStartup:message=>{$('loadStatus').textContent=message;},onArea:id=>{if(id!=='datacenter')designer?.close();$('workspaceLabel').textContent=AREA_NAMES[id];campusMenu?.refresh();},onTempleModel:status=>{const label=$('templeModelStatus');label.hidden=!['loading','fallback'].includes(status);label.textContent=status==='loading'?'กำลังโหลดองค์พระรูปทรงใหม่…':'โหลดโมเดลใหม่ไม่สำเร็จ · กำลังใช้แบบสำรอง';},onTemple:near=>{$('templeAction').hidden=!near;},onBlessing:blessingState,onDeviceInspect:inspectRackDevice,onDeviceHover:anchor=>powerHover?.show(anchor),onAssets:state=>{$('loadCount').textContent=`ภาพอุปกรณ์ ${state.loaded} / ${state.total} รายการ`+(state.failed?` · โหลดไม่ได้ ${state.failed} รายการ`:'');},onMuseumReady:()=>museumUI?.applyLighting(),onDrone:droneState,onMuseumDevice:id=>museumUI?.inspect(id),onMuseumAction:action=>museumUI?.action(action),onMuseumZone:id=>museumUI?.zone(id),onMuseumNear:model=>museumUI?.near(model),onTour:value=>museumUI?.tour(value),onPerformance:showPerformance,onQuality:qualityChanged,onRotate:active=>{$('rotateOverview').textContent=active?'Ⅱ หมุน':'▶ หมุน';$('rotateOverview').setAttribute('aria-pressed',String(active));},onDeselect:()=>{editor?.cancel();editor?.select(null);powerNotices?.clear();powerPanelKey='';$('inspector').hidden=true;$('toggleInspector').setAttribute('aria-expanded','false');$('inspectCard').hidden=true;$('rackLayout').textContent='จัดวางหน้าตรง';closeRackCamera();},onPowerDeviceAnchors:anchors=>powerNotices?.position(anchors),onSelect:onRackSelect,onRackFront:i=>{showFrontRack(i);openRackLibrary()},onPowerAnchor:({visible})=>{ $('rackPowerBadge').hidden=!visible;if(!visible)setPowerOpen(false);},onDeviceDragStart:origin=>editor?.beginDirectMove(origin),onDeviceDragMove:hit=>editor?.previewDirectMove(hit),onDeviceDragEnd:hit=>editor?.endDirectMove(hit),onDeviceDragCancel:()=>editor?.cancelDirectMove(),onLanding:hit=>editor?.landing(hit),onCancelPlace:()=>editor?.cancel(),onWalk:walkState,onHint:t=>$('navHint').textContent=t,onPosition:(x,z,yaw)=>{if(['museum','datacenter'].includes(scene?.currentArea?.()))museumUI?.position(x,z,yaw);campusMenu?.position(x,z,yaw)},motion:$('motion').checked});watchContext(scene);$('loadStatus').textContent='กำลังเตรียมภาพอุปกรณ์และพื้นผิว…';await scene.assetsReady(1800);setLayer();scene.quality($('qualitySelect').value);const launch=new URLSearchParams(location.search);
   if(launch.get('room')!=='museum'){
    scene.stopPresentation();await waitForStartup(scene.visitCampus('datacenter',false));
-   if(launch.get('view')==='aisle'||(!launch.has('view')&&!launch.has('room')&&!launch.has('workspace')))await goToAisle(1);
+   if(launch.get('view')==='aisle'||(!launch.has('view')&&!launch.has('room')&&!launch.has('workspace')))await goToArrival();
    scene.renderReady();
    const device=devices.find(m=>m.id===launch.get('device'));
    if(device&&!launch.has('workspace')){
@@ -159,13 +159,24 @@ $('walkMode').onclick=async()=>{if(!scene)await start();if(!scene)return;if(walk
  $('templeVisit').onclick=$('walkTemple').onclick=async()=>{setWalkMenu(false);if(!scene)await start();await scene?.visitCampus('museum',true);};$('prayButton').onclick=()=>scene?.pray();$('closeBlessing').onclick=()=>{$('blessingCard').hidden=true;scene?.focusWalkInput();};$('walkHelp').onclick=$('walkTipHelp').onclick=()=>setWalkGuide($('walkGuide').hidden);$('closeWalkGuide').onclick=$('dismissWalkGuide').onclick=()=>setWalkGuide(false);$('dismissWalkTip').onclick=()=>{$('walkQuickTip').hidden=true;scene?.focusWalkInput();};document.addEventListener('keydown',e=>{if(walking&&e.code==='KeyH'&&!e.ctrlKey&&!e.metaKey&&!e.target.closest?.('input,textarea,select,[contenteditable=true]')&&!document.querySelector('dialog[open]')){e.preventDefault();setWalkGuide($('walkGuide').hidden);}});$('inspectAhead').onclick=()=>{setWalkMenu(false);scene?.interact();};
 $('walkMenuToggle').onclick=()=>setWalkMenu($('walkMenu').hidden,{focus:true});
 $('viewport').addEventListener('pointerdown',()=>{setWalkMenu(false);campusMenu?.close();closeRackCamera();});
-async function goToAisle(index){
+async function goToArrival(){
+ const target=editor.stationRackIndex();
+ if(target<0)return await goToAisle(1);
+ showRack(target,false);
+ await goToAisle(1,target);
+}
+async function goToAisle(index,target=-1){
  if(!scene||scene.currentArea()!=='datacenter')return;
  closeRackCamera();setWalkMenu(false);scene.exitRackView();
  if(!scene.isWalking())scene.walk(true);
  const pose=scene.snapshot();
  pose.sitting=false;
- Object.assign(pose.interior,{position:[-5.75,1.5,room.coldAisles[index]],rotation:[-.09,-1.48,0,'YXZ'],walking:true,rackEditing:false,fov:68});
+ const rack=racks[target];
+ // The showcase camera stands in the cold aisle facing the front of R20.
+ const position=rack?[rack.x+Math.sin(rack.rotation)*2.43,1.5,rack.z+Math.cos(rack.rotation)*2.43]:[-5.75,1.5,room.coldAisles[index]];
+ const rotation=rack?[-.14,rack.rotation,0,'YXZ']:[-.09,-1.48,0,'YXZ'];
+ if(rack)pose.interior.selected=target;
+ Object.assign(pose.interior,{position,rotation,walking:true,rackEditing:false,fov:rack?76:68});
  await scene.restore(pose);scene.focusWalkInput();
 }
 document.querySelectorAll('[data-aisle]').forEach(button=>button.onclick=()=>goToAisle(Number(button.dataset.aisle)));
