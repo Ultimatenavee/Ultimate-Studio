@@ -6,8 +6,8 @@
  const root = document.documentElement;
  if (direct || params.get('simulator') === '1') {
   if (!direct && params.get('tour') === 'dwdm') root.dataset.tour = 'dwdm';
-  if (!mobile && !params.has('workspace')) root.dataset.station = 'enabled';
-  if (!mobile && !direct) root.dataset.startAt = 'station';
+  if (!params.has('workspace')) root.dataset.station = 'enabled';
+  if (!direct) root.dataset.startAt = 'station';
   const src = document.currentScript.dataset.src;
   document.addEventListener('DOMContentLoaded', () => {
    const entry = document.createElement('script');
@@ -25,11 +25,9 @@
    home.querySelector('button').onclick = () => guide.showModal();
    const choices = home.querySelectorAll('nav a');
    if (mobile) {
-    choices[3].querySelector('strong + span').textContent = 'สำรวจตู้ R20 · DWDM ในศูนย์ข้อมูล';
-    choices[3].querySelector('b').textContent = 'ดูตู้ DWDM';
-    home.querySelector('.home-hint').textContent = 'เปิดบนคอมพิวเตอร์เพื่อขึ้นรถไฟจากสถานีหมอชิต';
-    guide.querySelector('[data-ride-guide]').textContent = 'บนมือถือ เมนูนี้จะพาไปหน้าตู้ R20 · DWDM โดยตรง หากต้องการขึ้นรถไฟและเดินกลับชานชาลา ให้เปิดเว็บบนคอมพิวเตอร์';
-    guide.querySelector('[data-return-guide]').hidden = true;
+    home.querySelector('.home-hint').textContent = 'แตะเมนูเพื่อเริ่มใช้งาน';
+    guide.querySelector('[data-ride-guide]').textContent = 'แตะฉากเพื่อเริ่ม ใช้จอยซ้ายเดิน ลากนิ้วบนฉากเพื่อมองรอบตัว รอประตูรถไฟเปิดแล้วดันจอยไปทางซ้ายเพื่อขึ้นรถไฟไปยังตู้ R20 · DWDM ถ้าเครื่องเปิด WebGPU ไม่ได้ ให้แตะ “ไปศูนย์ข้อมูลทันที”';
+    guide.querySelector('[data-return-guide]').textContent = 'ขากลับ แตะ “ประตูไปหมอชิต” แล้วดันจอยขึ้นเพื่อเดินผ่านประตูกลับชานชาลา ';
    }
    document.addEventListener('keydown', event => {
     if (guide.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

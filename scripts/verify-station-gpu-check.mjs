@@ -24,7 +24,9 @@ try{
     await p.goto(url.href,{waitUntil:'domcontentloaded'})
     const frame=p.frameLocator('#moChit iframe')
     await frame.locator('#loading.failed').waitFor()
-    assert.equal(await p.locator('#moChit iframe').getAttribute('src'),'mo-chit/index.html'+(mode?'?gpuTest='+mode:''))
+    const src=new URL(await p.locator('#moChit iframe').getAttribute('src'),url)
+    assert.equal(src.pathname,new URL('mo-chit/index.html',url).pathname)
+    assert.equal(src.searchParams.get('gpuTest'),mode||null)
     const panel=frame.locator('#gpuCheck')
     assert.equal(await panel.count(),mode?1:0)
     if(mode){

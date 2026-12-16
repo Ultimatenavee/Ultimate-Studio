@@ -29,6 +29,7 @@ export function stationUI(startInFuture:boolean){
   const era=document.getElementById('era')!
   const next=document.getElementById('destination')!
   const mobileCross=document.getElementById('mobileCross')!
+  const mobileReflections=document.getElementById('mobileReflections')!
   const touchUI=document.getElementById('touchUI')!
   const btnCrouch=document.getElementById('btnCrouch')!
   const btnMute=document.getElementById('btnMute')!
@@ -37,10 +38,10 @@ export function stationUI(startInFuture:boolean){
   const cross=document.querySelector<HTMLButtonElement>('#cross')!
   const returnHint=document.getElementById('returnHint')!
   const loading=document.getElementById('loading')!
+  document.getElementById('retryStation')!.onclick=()=>location.reload()
   const line=loading.querySelector<HTMLElement>('.line')!
   const text=thai
   let age=startInFuture?1:0, future=startInFuture, finish=0
-  let crossed=startInFuture
   let failure:StartupError | 'load' | undefined
   let peekTimer=0
   let onPerfToggle:(()=>boolean)|undefined
@@ -52,15 +53,17 @@ export function stationUI(startInFuture:boolean){
     waterSSR.value=enabled
     ssr.setAttribute('aria-pressed',String(enabled))
     planar.setAttribute('aria-pressed',String(!enabled))
+    mobileReflections.textContent='เงา · '+(enabled?'บนจอ':thai.controls.planar)
+    mobileReflections.setAttribute('aria-pressed',String(enabled))
   }
+  mobileReflections.onclick=()=>setSSR(!waterSSR.value)
   ssr.onclick=()=>setSSR(true)
   planar.onclick=()=>setSSR(false)
   setSSR(waterSSR.value)
 
   function updateTime(){
     reflections.hidden=age===0
-    if(age===1)crossed=true
-    mobileCross.hidden=!crossed
+    mobileReflections.hidden=age===0
     year.textContent=String(2026+Math.round(age*100))
     era.textContent=age===1?text.future:age===0?text.now:text.station
     const dest=future?text.back:text.forward
@@ -77,7 +80,7 @@ export function stationUI(startInFuture:boolean){
     btnMute.setAttribute('aria-label',text.touch.mute)
     btnRestart.setAttribute('aria-label',text.touch.restart)
     btnPerf.setAttribute('aria-label',text.touch.perf)
-    document.querySelector('canvas')!.setAttribute('aria-label',text.canvas)
+    document.querySelector('canvas')!.setAttribute('aria-label',isMobile?'สถานีหมอชิต ดันจอยเพื่อเดิน ลากนิ้วบนฉากเพื่อมองรอบตัว เมื่อประตูเปิดให้เดินเข้ารถไฟทางซ้าย':text.canvas)
     updateTime()
     if(failure){
       document.getElementById('status')!.textContent=failure==='load'?text.load:
@@ -94,8 +97,8 @@ export function stationUI(startInFuture:boolean){
       document.body.classList.add('ready')
     },
     resetCrossing(){
-      crossed=false
-      mobileCross.hidden=true
+      age=0;future=false;finish=0
+      updateTime()
     },
     acknowledgeTravel(){
       if(travelUsed)return

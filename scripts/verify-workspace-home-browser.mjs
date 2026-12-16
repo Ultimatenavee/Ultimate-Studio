@@ -22,15 +22,32 @@ try {
   const last=await links.last().boundingBox();
   assert(last&&last.y+last.height<=height);
  }
+ await phone.setViewportSize({width:393,height:790});
+ for(const [i,tab] of ['topology','bayface','specs'].entries()){
+  await links.nth(i).tap();
+  await phone.locator('#'+tab+'Tab[aria-selected="true"]').waitFor({state:'attached'});
+  await phone.goBack();
+  await links.first().waitFor();
+ }
+ assert.match(await links.last().textContent(),/สถานีหมอชิต/);
  await links.last().tap();
+ const phoneStation=phone.frameLocator('#moChit iframe');
+ await phoneStation.locator('body.mobile #loading.failed #retryStation').waitFor();
+ await phone.locator('#moChit button').tap();
  await phone.locator('#rack2d .lite-world canvas').waitFor();
  assert.equal(await phone.locator('#siteProject[open],#moChit').count(),0);
  assert.equal(await phone.locator('#rackTitle').textContent(),'R20 / DWDM');
  assert.equal(await phone.evaluate(key=>localStorage.getItem(key),projectKey),savedProject);
+ await phone.locator('#rack2d [data-station]').tap();
+ const up=await phone.locator('#rack2d [data-move="w"]').boundingBox();
+ const touch=await phone.context().newCDPSession(phone);
+ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:up.x+up.width/2,y:up.y+up.height/2}]});
+ await phone.locator('#moChit iframe').waitFor();
+ await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await phone.goBack();
  await links.first().waitFor();
  await phone.close();
- console.log('PASS Phone opens four menus, visits DWDM directly and keeps local projects');
+ console.log('PASS Phone opens all four workspaces, enters Mo Chit, skips unavailable WebGPU to R20, walks back by touch and keeps local projects');
  const page = await browser.newPage({viewport:{width:1440,height:900}});
  const errors = [];
  page.on('pageerror',e => errors.push(e.message));

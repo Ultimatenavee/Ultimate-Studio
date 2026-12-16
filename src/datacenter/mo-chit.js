@@ -4,7 +4,7 @@ export function openStation(startHall){
  station.setAttribute('aria-label','สถานีหมอชิต');
  station.id='moChit';
  station.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;padding:0;margin:0;background:black;color:white';
- station.innerHTML='<iframe title="ชานชาลาสถานีหมอชิต" style="display:block;border:0;width:100%;height:100%"></iframe><button style="position:absolute;right:20px;top:16px;background:#162223da;color:white;border:1px solid #ffffff55;border-radius:7px;padding:8px 16px;cursor:pointer">ไปศูนย์ข้อมูลทันที →</button>';
+ station.innerHTML='<iframe title="ชานชาลาสถานีหมอชิต" style="display:block;border:0;width:100%;height:100%"></iframe><button type="button">ไปศูนย์ข้อมูลทันที →</button>';
  const frame=station.querySelector('iframe'),skip=station.querySelector('button');
  const title=document.title;
  document.title='สถานีหมอชิต · สายสุขุมวิท';
@@ -38,6 +38,9 @@ export function openStation(startHall){
  skip.onclick=()=>leave(false);
  station.oncancel=e=>{e.preventDefault();if(!skip.hidden)void leave(false)};
  const gpuTest=new URLSearchParams(location.search).get('gpuTest');
- frame.src='mo-chit/index.html'+(gpuTest==='low'||gpuTest==='normal'?'?gpuTest='+gpuTest:'');
+ const stationUrl=new URL('mo-chit/index.html',location.href);
+ stationUrl.searchParams.set('v','touch-1');
+ if(gpuTest==='low'||gpuTest==='normal')stationUrl.searchParams.set('gpuTest',gpuTest);
+ frame.src=stationUrl.href;
  frame.focus();
 }

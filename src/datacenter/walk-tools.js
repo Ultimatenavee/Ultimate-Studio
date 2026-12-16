@@ -23,5 +23,7 @@ export function createWalkTools({host,getScene}){
  map.addEventListener('pointercancel',()=>{down=null;},{signal});
  map.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' '].includes(e.key))return;e.preventDefault();e.stopPropagation();if(!target)target={x:160,y:160};if(e.key==='Enter'||e.key===' '){teleport(target);return;}target.x=Math.min(320,Math.max(0,target.x+(e.key==='ArrowLeft'?-8:e.key==='ArrowRight'?8:0)));target.y=Math.min(320,Math.max(0,target.y+(e.key==='ArrowUp'?-8:e.key==='ArrowDown'?8:0)));let cross=map.querySelector('[data-map-target]');if(!cross){cross=document.createElementNS('http://www.w3.org/2000/svg','circle');cross.setAttribute('data-map-target','');cross.setAttribute('r','8');cross.setAttribute('fill','none');cross.setAttribute('stroke','#ffeb7c');cross.setAttribute('stroke-width','3');map.querySelector('svg').append(cross);}cross.setAttribute('cx',target.x);cross.setAttribute('cy',target.y);},{signal});
  toggle.addEventListener('click',()=>{map.hidden=!map.hidden;status.hidden=map.hidden;toggle.textContent=map.hidden?'+':'−';toggle.setAttribute('aria-expanded',String(!map.hidden));toggle.setAttribute('aria-label',map.hidden?'ขยายแผนที่':'ย่อแผนที่');},{signal});
+ // Start compact on a phone. The map and its teleport controls remain one tap away.
+ if(matchMedia('(pointer: coarse) and (max-width: 1024px)').matches)toggle.click();
  refresh();return {refresh,position,dispose(){abort.abort();panel.remove();speed.remove();}};
 }

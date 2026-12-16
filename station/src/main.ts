@@ -178,7 +178,7 @@ async function boot() {
   let rideTime=0
   let prev=performance.now(),elapsed=0,dustTime=0
   function frame(now:number) {
-    if(check&&lost)return
+    if(lost)return
     const wallTime=Math.max(0,Math.min((now-prev)*.001,.5))
     const dt=Math.min(wallTime,.072)
     prev=now
@@ -229,7 +229,11 @@ async function boot() {
       window.parent.postMessage('mo-chit:departing',location.origin)
     }
     const message=ride ? (rideTime<doorsClose?'ขึ้นรถไฟแล้ว':rideTime<rollOut?'ประตูกำลังปิด':'กำลังออกจากสถานีหมอชิต')
-      : crossing?'':transit.future?'กด T เพื่อกลับมาขึ้นรถไฟ'
+      : crossing?''
+      : isMobile ? transit.future?'แตะ “กลับปี 2026” เพื่อขึ้นรถไฟ'
+        : boarding.ready?'ประตูเปิดแล้ว · ดันจอยไปทางซ้ายเพื่อขึ้นรถไฟ'
+        : transit.running?'รอรถไฟ · เดินไปสุดชานชาลาเพื่อข้ามเวลา':'ดันจอยเพื่อเดิน · ลากบนฉากเพื่อมองรอบตัว'
+      : transit.future?'กด T เพื่อกลับมาขึ้นรถไฟ'
       : boarding.ready?'ประตูเปิดแล้ว · ขึ้นรถไฟไปศูนย์ข้อมูล หรือเดินไปสุดชานชาลาเพื่อข้ามเวลา'
       : transit.running?'รอรถไฟหลังเส้นสีเหลือง · เดินไปสุดชานชาลาเพื่อข้ามเวลา':'คลิกเพื่อเริ่มเดินทางไปศูนย์ข้อมูล'
     if(prompt.textContent!==message)prompt.textContent=message

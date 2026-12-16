@@ -114,3 +114,47 @@ html[data-station="enabled"] .walking #performanceHud {
 @media (min-width:1121px) and (max-width:1320px) {
  html[data-station="enabled"] .walking .dc-tools button { font-size:12px; padding-inline:9px }
 }
+
+#moChit > button {
+ position:absolute; right:max(12px,env(safe-area-inset-right)); top:max(12px,env(safe-area-inset-top));
+ min-height:44px; padding:8px 14px; cursor:pointer; font-size:14px; color:white;
+ background:#162223ed; border:1px solid #ffffff55; border-radius:10px;
+}
+#moChit > button[hidden] { display:none }
+@media (pointer:coarse) and (max-width:1024px) {
+ #moChit > button { padding-inline:10px; font-size:13px }
+ #viewport .walk-minimap:has(.walk-minimap-map[hidden]) { width:96px; left:8px }
+ #viewport .walk-minimap:has(.walk-minimap-map[hidden]) button { min-width:36px; min-height:34px }
+ .walking #devicePowerHover:not([hidden]) {
+  top:112px!important; right:8px; left:auto!important; width:auto!important; max-width:54%;
+  display:flex; flex-wrap:wrap; justify-content:flex-end; gap:2px 8px; padding:6px 9px;
+  color:white; background:#102b3be6; border:1px solid #b6d5dd66; border-radius:10px;
+ }
+ .walking #devicePowerHover :is(strong,b,small) { color:inherit; font-size:11px }
+ .walking #devicePowerHover :is(span,small:last-child) { display:none }
+ .walking #devicePowerHover b { flex-basis:100%; text-align:right }
+}
+@media (pointer:coarse) and (max-height:500px) {
+ #viewport .walk-minimap { left:8px; top:60px; max-height:calc(100% - 64px); overflow:auto }
+ .walking #devicePowerHover:not([hidden]) { top:64px!important; max-width:21% }
+}
+@media (pointer:coarse) and (max-width:760px) and (max-height:500px) {
+ .walking #devicePowerHover:not([hidden]) { top:109px!important; max-width:30% }
+ #stage #viewport .dc-tools:not([hidden]) { right:6px; left:auto; transform:none; top:60px }
+}
+@media (pointer:coarse) and (max-width:460px) {
+ .walking .walk-top { right:6px; left:6px }
+ .walking .walk-primary button { font-size:11px; padding-inline:6px; min-width:36px }
+ html[data-station="enabled"] .walking #performanceHud { left:6px; padding-inline:5px; min-width:0; font-size:10px; gap:3px }
+ #stage #viewport .dc-tools:not([hidden]) { top:59px; right:6px; gap:4px }
+ #stage #viewport .dc-tools button { padding-inline:5px }
+ #viewport .walk-minimap { top:104px }
+ .walking #devicePowerHover:not([hidden]) { top:104px!important; max-width:57% }
+ body[data-year="2126"] .walking #devicePowerHover:not([hidden]) { top:146px!important }
+}
+@media (pointer:coarse) and (max-width:360px) {
+ .walking .walk-primary { gap:3px }
+ .walking .walk-primary button { padding-inline:4px }
+ html[data-station="enabled"] .walking #performanceHud::before { display:none }
+ #stage #viewport .dc-tools button { font-size:10px; padding-inline:4px }
+}

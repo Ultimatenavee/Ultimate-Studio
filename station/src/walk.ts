@@ -65,7 +65,8 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     else{
       const scaled=(mag-.08)/.92
       stickX=nx*scaled
-      stickY=-ny*scaled
+      // Straight swipes should clear the narrow door even with a little finger drift.
+      stickY=Math.abs(ny)<.14?0:-ny*scaled
     }
   }
   function move(dx:number,dy:number) {
@@ -106,6 +107,7 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     help(!locked())
   })
   window.addEventListener('blur',()=>{clear();audio.pause()})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
   window.addEventListener('focus',()=>{if(transit.running)audio.start()})
   canvas.addEventListener('pointerdown',event=>{
     if(!document.body.classList.contains('ready'))return
@@ -140,6 +142,7 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
   }
   canvas.addEventListener('pointerup',endLook)
   canvas.addEventListener('pointercancel',endLook)
+  canvas.addEventListener('lostpointercapture',endLook)
   // iOS Safari reliably unlocks AudioContext on touchend as well as pointerdown.
   canvas.addEventListener('touchend',()=>{if(transit.running)audio.start()},{passive:true})
 
@@ -163,6 +166,7 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     }
     stick.addEventListener('pointerup',endStick)
     stick.addEventListener('pointercancel',endStick)
+    stick.addEventListener('lostpointercapture',endStick)
   }
 
   window.addEventListener('pointerup',()=>{dragging=false})
