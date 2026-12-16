@@ -113,6 +113,14 @@
     body:has(#returnHint.show) #boarding{display:none}
     #reflections{top:80px}
     body:has(#loading.failed) #loading{opacity:1;visibility:visible}
+    #gpuCheck{position:fixed;z-index:12;top:70px;left:20px;width:260px;padding:10px 14px;border:1px solid #ffffff40;border-radius:8px;background:#102020ed;font:14px/1.55 MoChit,sans-serif;color:#eef7f5;font-variant-numeric:tabular-nums;max-height:calc(100vh - 105px);overflow:auto}
+    #gpuCheck summary{cursor:pointer;color:#8decc8;font-weight:bold}
+    #gpuCheck.issue summary{color:#ffaf77}
+    #gpuCheck div{margin:6px 0;white-space:pre-line;user-select:text}
+    #gpuCheck button{font-size:13px;color:#fff;padding:4px 10px;border:1px solid #ffffff55;border-radius:4px}
+    #gpuCheck button:hover{background:#ffffff20}
+    body.perf #gpuCheck{top:300px;max-height:calc(100vh - 316px)}
+    body[data-ride] #gpuCheck{display:none}
   </style>
 </head>
 <body class="help">

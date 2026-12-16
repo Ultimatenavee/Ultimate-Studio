@@ -37,6 +37,7 @@ export function openStation(startHall){
  window.addEventListener('message',receive,{signal:signal.signal});
  skip.onclick=()=>leave(false);
  station.oncancel=e=>{e.preventDefault();if(!skip.hidden)void leave(false)};
- frame.src='mo-chit/index.html';
+ const gpuTest=new URLSearchParams(location.search).get('gpuTest');
+ frame.src='mo-chit/index.html'+(gpuTest==='low'||gpuTest==='normal'?'?gpuTest='+gpuTest:'');
  frame.focus();
 }

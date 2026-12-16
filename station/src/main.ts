@@ -2,7 +2,8 @@ import * as T from 'three'
 import { PMREMGenerator, WebGPURenderer } from 'three/webgpu'
 import { buildModel, futureModel } from './model'
 import { batchScene, setMaxAtlasSize } from './batch'
-import { isMobile } from './device'
+import { isMobile, gpuTest, shadowLimit } from './device'
+import { gpuCheck } from './gpuCheck'
 import { sectionStation } from './visibility'
 import { ageMaps, breeze } from './patina'
 import { stationUI, StartupError } from './ui'
@@ -31,6 +32,8 @@ const params=new URLSearchParams(location.search)
 const startInFuture=params.get('year')==='2126'
 const showPerf=params.get('perf')==='1'
 const ui=stationUI(startInFuture)
+const check=gpuTest?gpuCheck(gpuTest):null
+function progress(n:number){ui.progress(n);check?.progress(n)}
 
 async function boot() {
   const canvas=document.querySelector('canvas')!
@@ -53,18 +56,23 @@ async function boot() {
   let lost=false
   const onLost=()=>{
     lost=true
+    check?.fail('GPU ขาดการเชื่อมต่อ')
     ui.fail(new StartupError('lost'))
   }
   renderer.onDeviceLost=onLost
   checkTextureSupport(renderer)
   const maxTexDim=(renderer.backend as unknown as {device?:{limits?:{maxTextureDimension2D?:number}}}).device?.limits?.maxTextureDimension2D??4096
+  if(check){
+    const {device}=renderer.backend as unknown as {device:Parameters<typeof check.watch>[0]}
+    check.watch(device,Math.min(shadowLimit,maxTexDim))
+  }
   setMaxAtlasSize(isMobile?Math.min(4096,maxTexDim):maxTexDim)
   const compressionReady=prewarmCompression(renderer)
-  ui.progress(2)
+  progress(2)
   let loaded=0
   function loadedAsset<A extends T.Texture>(asset:A){
     loaded++
-    ui.progress(2+2*loaded)
+    progress(2+2*loaded)
     return asset
   }
   const texture=(name:string)=>readTexture(name).then(loadedAsset)
@@ -72,20 +80,20 @@ async function boot() {
     texture('sunrise'),texture('summer'),loadProbes().then(loadedAsset),loadProbes(true).then(loadedAsset),
     ageMaps(loadSurfaces(texture))
   ])
-  ui.progress(39)
+  progress(39)
   await yieldPage()
   await document.fonts.load('700 36px MoChit','หมอชิต')
   const raw=await buildModel()
-  ui.progress(45)
+  progress(45)
   await yieldPage()
   const model=await batchScene(raw)
-  ui.progress(48)
+  progress(48)
   await yieldPage()
   const gates:T.Group[]=[]
   for(const group of gatePanels)gates.push(await batchScene(group))
   raw.add(...gatePanels)
   const ruins=await futureModel(raw)
-  ui.progress(55)
+  progress(55)
   await yieldPage()
   pondPlants(ruins)
   await yieldPage()
@@ -109,22 +117,22 @@ async function boot() {
   for(const gate of gates)lightMaterials(gate,probes)
   const later=new T.Scene()
   later.add(ruins)
-  ui.progress(58)
+  progress(58)
   await yieldPage()
   const filter=new PMREMGenerator(renderer)
-  const sun=await illuminate(scene,renderer,sky,await sectionStation(model),filter,i=>ui.progress(62+4*i))
-  ui.progress(72)
+  const sun=await illuminate(scene,renderer,sky,await sectionStation(model),filter,i=>progress(62+4*i))
+  progress(72)
   await yieldPage()
-  const futureSun=await illuminate(later,renderer,summer,await sectionStation(ruins),filter,i=>ui.progress(76+4*i),true)
+  const futureSun=await illuminate(later,renderer,summer,await sectionStation(ruins),filter,i=>progress(76+4*i),true)
   filter.dispose()
-  ui.progress(86)
+  progress(86)
   await yieldPage()
   const train=await passingTrain(scene,probes)
   await releaseCompression()
   const particles=dust(scene,sun)
   const pollen=dust(later,futureSun)
   const lift=suspendedDebris(scene)
-  ui.progress(88)
+  progress(88)
   await yieldPage()
   const film=optics(renderer,camera,{scene,sun},{scene:later,sun:futureSun},weather)
   const perf=perfMonitor(renderer,showPerf)
@@ -150,14 +158,14 @@ async function boot() {
   // Compile both sets of shaders and allocate the transition targets before
   // the first crossing, while the loading sign still covers the canvas.
   walk(0,0)
-  ui.progress(90)
-  await film.prepare(i=>ui.progress(91+2*i))
+  progress(90)
+  await film.prepare(i=>progress(91+2*i))
   releaseUploadedCpuMemory(
     renderer,
     [scene,later],
     [sky,summer,probes,afterlight,weather.erosion,weather.bank,weather.waves]
   )
-  renderer.onDeviceLost=()=>ui.fail(new StartupError('lost'))
+  renderer.onDeviceLost=onLost
   if(lost)return
   if(width!==innerWidth||height!==innerHeight||dpr!==devicePixelRatio)layout()
   window.addEventListener('resize',layout)
@@ -170,6 +178,7 @@ async function boot() {
   let rideTime=0
   let prev=performance.now(),elapsed=0,dustTime=0
   function frame(now:number) {
+    if(check&&lost)return
     const wallTime=Math.max(0,Math.min((now-prev)*.001,.5))
     const dt=Math.min(wallTime,.072)
     prev=now
@@ -231,11 +240,12 @@ async function boot() {
     requestAnimationFrame(frame)
   }
   frame(prev)
-  ui.progress(100)
+  progress(100)
   ui.ready()
 }
 boot().catch(error=>{
   void releaseCompression()
+  check?.fail(error instanceof StartupError&&error.reason==='webgpu'?'เปิด WebGPU ไม่ได้':'โหลดไม่สำเร็จ')
   console.error(error)
   ui.fail(error)
 })
