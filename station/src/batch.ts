@@ -15,9 +15,7 @@ const ATLAS_PAD=4
 // 4160 allows two 2048px+pad (2056px) signs side-by-side on 8K-capable GPUs;
 // automatically clamped to device maxTextureDimension2D (e.g. 4096 on mobile).
 let atlasMax=4160
-let atlasScale=1
-export function setMaxAtlasSize(limit:number,scale=1) {
-  atlasScale=scale
+export function setMaxAtlasSize(limit:number) {
   atlasMax=Math.max(1024,Math.min(4160,limit))
 }
 const slotCache=new WeakMap<T.CanvasTexture,AtlasSlot>()
@@ -104,12 +102,9 @@ function packAtlasTextures(textures:T.CanvasTexture[]){
   }))
   for(const page of pages){
     const canvas=document.createElement('canvas')
-    // Uncompressed WebGL atlases use a quarter of the pixels. Coordinates
-    // and gutters stay in the original page units, preserving the UVs.
-    canvas.width=page.width*atlasScale
-    canvas.height=page.height*atlasScale
+    canvas.width=page.width
+    canvas.height=page.height
     const ctx=canvas.getContext('2d')!
-    ctx.scale(atlasScale,atlasScale)
     const atlas=new T.CanvasTexture(canvas)
     atlas.colorSpace=T.SRGBColorSpace
     atlas.anisotropy=8

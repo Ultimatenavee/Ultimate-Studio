@@ -1,10 +1,7 @@
-// WebGPU adaptation of norio's lift, windfall, pond and shoals (Tokyo Platform,
+// WebGL adaptation of norio's lift, windfall, pond and shoals (Tokyo Platform,
 // MIT, web/assets/datacenter/tokyo/LICENSE.txt). All dimensions are in metres.
 import * as T from 'three';
-import {NodeMaterial,MeshStandardNodeMaterial} from 'three/webgpu';
-import {Fn,abs,asin,atan,attribute,cameraPosition,clamp,cos,exp,float,floor,fract,frontFacing,instanceIndex,
- length,mat2,max,min,mix,modelWorldMatrix,normalize,positionGeometry,positionLocal,positionWorld,pow,reflect,reflector,
- select,sign,sin,smoothstep,texture,uniform,uv,varyingProperty,vec2,vec3,vec4} from 'three/tsl';
+import {Reflector} from 'three/addons/objects/Reflector.js';
 import {random,passTexture,windfall,pondPlants,fishBody,riverGrass} from './tokyo-primitives.js';
 
 export const banks={
@@ -22,95 +19,163 @@ export function ticketStorm(stage,clock,aspect,lite){
  const seeds=new Float32Array(count*4);
  for(let i=0;i<count;i++)seeds.set([rand(),rand(),rand(),rand()],4*i);
  geom.setAttribute('seed',new T.InstancedBufferAttribute(seeds,4));
- const mat=new NodeMaterial();
- Object.assign(mat,{side:T.DoubleSide,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
- const fade=varyingProperty('float'),light=varyingProperty('float');
- const rotate=a=>mat2(cos(a),sin(a),sin(a).negate(),cos(a));
- mat.vertexNode=Fn(()=>{
-  const seed=attribute('seed','vec4');
-  const t=clamp(clock.sub(.031,seed.w.mul(.22)).div(seed.y.mul(.28).add(.51)),0,1);
-  const phase=seed.z.mul(46).add(t.mul(seed.x.mul(3).add(5)));
-  const pull=smoothstep(.02,.79,t),a=seed.x.mul(2*Math.PI).add(pull.mul(4.74),clock.mul(1.6));
-  const start=vec2(seed.x.sub(.5).mul(aspect,2.6),seed.y.mul(-.84).sub(1.31));
-  const end=vec2(cos(a).mul(aspect),sin(a)).mul(seed.y.mul(.9).add(.31));
-  const p=mix(start,end,smoothstep(0,.32,t)).add(vec2(sin(phase.mul(1.2)),cos(phase.mul(.83))).mul(.125))
-   .mul(smoothstep(.54,.956,t).oneMinus()).add(vec2(0,.098));
-  const depth=seed.y.mul(2.95).add(.66,sin(phase).mul(.34));
-  const {x,y}=positionGeometry;
-  const bend=x.mul(x,sin(phase.mul(2.2)).mul(.46).add(.23)).add(x.mul(y,.12));
-  const xy=rotate(a.mul(1.31)).mul(positionGeometry.xy);
-  const yz=rotate(phase.mul(1.79)).mul(vec2(xy.y,bend));
-  const xz=rotate(phase.mul(.82)).mul(vec2(xy.x,yz.y));
-  const size=seed.z.mul(.083).add(.079).mul(smoothstep(.58,.97,t).oneMinus());
-  const pos=p.add(vec2(xz.x,yz.x).mul(size).div(max(.36,depth.add(xz.y.mul(size)))));
-  fade.assign(smoothstep(.025,.17,t).mul(smoothstep(.59,.87,t).oneMinus(),seed.w.mul(.38).add(.62)));
-  light.assign(abs(cos(phase.mul(1.79))).mul(.57).add(.32,pull.mul(.2)));
-  return vec4(pos.x.div(aspect),pos.y,0,1);
- })();
- const card=texture(pass).rgb;
- mat.fragmentNode=vec4(select(frontFacing,card,mix(card,vec3(.64,.58,.43),.69)).mul(vec3(1,.91,.74),light),fade);
+ const mat=new T.ShaderMaterial({
+  uniforms:{time:clock,aspect,ticket:{value:pass}},side:T.DoubleSide,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
+  vertexShader:`
+   attribute vec4 seed;
+   uniform float time,aspect;
+   varying vec2 vUv;
+   varying float illumination,fade;
+   mat2 rot(float r){return mat2(cos(r),sin(r),-sin(r),cos(r));}
+   void main(){
+    float t=clamp((time-.031-seed.w*.22)/(.51+seed.y*.28),0.,1.);
+    float phase=seed.z*46.+t*(5.+3.*seed.x);
+    float pull=smoothstep(.02,.79,t);
+    float a=seed.x*6.283185+pull*4.74+time*1.6;
+    vec2 p=mix(vec2((seed.x-.5)*aspect*2.6,-1.31-seed.y*.84),
+      vec2(cos(a)*aspect,sin(a))*(.31+.9*seed.y),smoothstep(.0,.32,t));
+    p+=vec2(sin(phase*1.2),cos(phase*.83))*.125;
+    p*=1.-smoothstep(.54,.956,t);
+    p.y+=.098;
+    float depth=.66+seed.y*2.95+.34*sin(phase);
+    vec3 paper=position;
+    paper.z+=paper.x*paper.x*(.46*sin(phase*2.2)+.23)+.12*paper.x*paper.y;
+    paper.xy=rot(a*1.31)*paper.xy;
+    paper.yz=rot(phase*1.79)*paper.yz;
+    paper.xz=rot(phase*.82)*paper.xz;
+    float size=(.079+.083*seed.z)*(1.-smoothstep(.58,.97,t));
+    vec2 pos=p+paper.xy*size/max(.36,depth+paper.z*size);
+    pos.x/=aspect;
+    gl_Position=vec4(pos,0.,1.);
+    fade=smoothstep(.025,.17,t)*(1.-smoothstep(.59,.87,t))*(.62+.38*seed.w);
+    illumination=.32+.57*abs(cos(phase*1.79))+.2*pull;
+    vUv=uv;
+   }`,
+  fragmentShader:`
+   varying vec2 vUv;varying float illumination,fade;
+   uniform sampler2D ticket;
+   void main(){
+    vec3 card=texture2D(ticket,vUv).rgb;
+    if(!gl_FrontFacing)card=mix(card,vec3(.64,.58,.43),.69);
+    gl_FragColor=vec4(card*vec3(1.,.91,.74)*illumination,fade);
+    #include <colorspace_fragment>
+   }`
+ });
  const mesh=new T.Mesh(geom,mat);mesh.name='Tokyo | transit passes';mesh.renderOrder=2;mesh.frustumCulled=false;
  stage.add(mesh);
  return ()=>{mesh.removeFromParent();geom.dispose();sheet.dispose();pass.dispose();mat.dispose()};
 }
 
-export const skyUV=d=>vec2(atan(d.z,d.x).mul(.15915494).add(.5),asin(clamp(d.y,-1,1)).mul(.31831).add(.5));
-
+// Reuse the last planar view between updates. Distort it at full display
+// resolution, including when the camera is stationary and the water moves.
 function waterSurface(sky,clock,slopes,lite,side,rings){
  const geometry=new T.PlaneGeometry(22,48).translate(9.32*side,0,0);
- const mat=new NodeMaterial(),surface=new T.Mesh(geometry,mat);
- mat.name='Lily pool';mat.transparent=true;mat.depthWrite=false;
+ const shader={
+  name:'Lily pool',
+  uniforms:{textureMatrix:{value:new T.Matrix4()},tDiffuse:{value:null},color:{value:null},
+   clock,rings:{value:rings},sky:{value:null},slopes:{value:null},mirrorWeight:{value:0}},
+  vertexShader:`varying vec3 p;varying vec4 reflectionUV;uniform mat4 textureMatrix;
+   void main(){
+    reflectionUV=textureMatrix*vec4(position,1.);
+    p=(modelMatrix*vec4(position,1.)).xyz;
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`varying vec3 p;varying vec4 reflectionUV;
+   uniform float clock,mirrorWeight;uniform vec4 rings[6];uniform sampler2D sky,slopes,tDiffuse;
+   float ring(vec2 q,float age){
+    float r=length(q);
+    return sin(91.*r-39.*age)*exp(-abs(r-.42*age)*20.)*(1.-smoothstep(.22,1.,age));
+   }
+   void main(){
+    vec2 q=p.xz;
+    vec2 drift=vec2(.028,-.052)*clock;
+    vec3 a=texture2D(slopes,q*vec2(.36,.51)+drift).rgb;
+    vec3 b=texture2D(slopes,q.yx*vec2(.68,.42)-drift*.77).grb;
+    vec2 micro=texture2D(slopes,q*1.95+.65*drift).rg-.5;
+    vec2 tile=fract(q*.69)-.5;
+    float rip=ring(tile,fract(clock*.53+floor(q.y*.69)*.676));
+    vec2 d=(a.xy-.5)*.117+(b.xy-.5)*.076+micro*.018+normalize(tile+vec2(.0001))*.07*rip;
+    // An analytic wave front for each recent tap or fish crest. No full
+    // screen simulation or readback is needed for a calm, shallow flood.
+    float crest=0.;
+    for(int i=0;i<6;i++){
+     float age=clock-rings[i].z;
+     if(age<0.||age>2.25)continue;
+     vec2 v=q-rings[i].xy;
+     float r=length(v),front=r-age*.89;
+     float wave=sin(front*41.)*exp(-abs(front)*9.)*smoothstep(.0,.1,age)*(1.-smoothstep(.23,2.25,age));
+     float strength=wave*rings[i].w;
+     d+=v/max(r,.013)*strength;
+     crest+=strength;
+    }
+    vec3 n=normalize(vec3(d.x,1.,d.y));
+    vec3 eye=normalize(p-cameraPosition);
+    vec3 r=reflect(eye,n);
+    vec2 uv=vec2(atan(r.z,r.x)*.15915494+.5,asin(clamp(r.y,-1.,1.))*.31831+.5);
+    vec3 image=texture2D(sky,uv).rgb;
+    if(mirrorWeight>.0){
+     vec2 proj=reflectionUV.xy/max(.0001,reflectionUV.w)+d*.34;
+     vec2 edge=min(proj,1.-proj);
+     float fade=smoothstep(.001,.042,min(edge.x,edge.y));
+     vec3 nearView=texture2D(tDiffuse,clamp(proj,.002,.998)).rgb;
+     image=mix(image,nearView,fade*mirrorWeight);
+    }
+    float f=pow(1.-clamp(abs(dot(n,eye)),0.,1.),4.);
+    float glint=pow(max(0.,dot(normalize(vec3(.31,.92,-.26)),r)),260.);
+    vec3 light=mix(vec3(.012,.12,.112),image,.65+.34*f);
+    light+=vec3(1.,.96,.79)*(glint*1.31+.1*max(0.,rip)+.061*a.b*b.b);
+    light=light*clamp(1.+crest*4.,.34,1.45)+vec3(.52,.89,.98)*max(crest,0.)*1.67;
+    float alpha=.246+.68*f+glint*.12+.47*smoothstep(2.,12.,distance(p.xz,cameraPosition.xz));
+    gl_FragColor=vec4(light,min(1.,alpha+abs(crest)*2.18));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`
+ };
+ const surface=lite?new T.Mesh(geometry,new T.ShaderMaterial(shader)):
+  new Reflector(geometry,{textureWidth:768,textureHeight:432,multisample:0,clipBias:.001,shader});
+ const mat=surface.material,u=mat.uniforms;
+ mat.transparent=true;mat.depthWrite=false;
+ u.clock=clock;u.sky.value=sky;u.slopes.value=slopes;
  surface.rotation.x=-Math.PI/2;surface.renderOrder=3;
- const q=positionWorld.xz,drift=vec2(.028,-.052).mul(clock);
- const a=texture(slopes,q.mul(vec2(.36,.51)).add(drift)).rgb;
- const b=texture(slopes,q.yx.mul(vec2(.68,.42)).sub(drift.mul(.77))).grb;
- const micro=texture(slopes,q.mul(1.95).add(drift.mul(.65))).rg.sub(.5);
- const tile=fract(q.mul(.69)).sub(.5);
- const age=fract(clock.mul(.53).add(floor(q.y.mul(.69)).mul(.676)));
- const rip=sin(length(tile).mul(91).sub(age.mul(39))).mul(exp(abs(length(tile).sub(age.mul(.42))).mul(-20)),smoothstep(.22,1,age).oneMinus());
- let d=a.xy.sub(.5).mul(.117).add(b.xy.sub(.5).mul(.076),micro.mul(.018),normalize(tile.add(.0001)).mul(.07,rip));
- let crest=float(0);
- for(const ring of rings){
-  const wake=uniform(ring),t=clock.sub(wake.z),v=q.sub(wake.xy),r=length(v),front=r.sub(t.mul(.89));
-  const strength=sin(front.mul(41)).mul(exp(abs(front).mul(-9)),smoothstep(0,.1,t),smoothstep(.23,2.25,t).oneMinus(),wake.w);
-  d=d.add(v.div(max(r,.013)).mul(strength));crest=crest.add(strength);
- }
- const n=normalize(vec3(d.x,1,d.y)),eye=normalize(positionWorld.sub(cameraPosition)),r=reflect(eye,n);
- let image=texture(sky,skyUV(r)).rgb;
  if(!lite){
-  const mirror=reflector({resolutionScale:.45,bounces:false});
-  surface.add(mirror.target);
-  mirror.uvNode=mirror.uvNode.add(d.mul(.34));
-  const edge=min(mirror.uvNode,mirror.uvNode.oneMinus());
-  const fade=smoothstep(.001,.042,min(edge.x,edge.y));
-  const weight=smoothstep(4,6.5,length(cameraPosition.sub(modelWorldMatrix[3].xyz))).oneMinus();
-  image=mix(image,mirror.rgb,fade.mul(weight));
-  mat.addEventListener('dispose',()=>mirror.dispose());
+  const renderMirror=surface.onBeforeRender,lastEye=new T.Matrix4(),lastLens=new T.Matrix4();
+  let last=-Infinity;
+  surface.onBeforeRender=(renderer,scene,camera)=>{
+   const distance=camera.position.distanceTo(surface.parent.position);
+   u.mirrorWeight.value=0;
+   if(distance>6.5||renderer.getRenderTarget()||!renderer.extensions.has('EXT_color_buffer_float'))return;
+   const now=performance.now(),changed=!lastEye.equals(camera.matrixWorld)||!lastLens.equals(camera.projectionMatrix);
+   if(now-last>(changed?75:360)){
+    renderMirror.call(surface,renderer,scene,camera);
+    last=now;lastEye.copy(camera.matrixWorld);lastLens.copy(camera.projectionMatrix);
+   }
+   u.mirrorWeight.value=1-T.MathUtils.smoothstep(distance,4.,6.5);
+  };
+  mat.addEventListener('dispose',()=>surface.getRenderTarget().dispose());
  }
- const f=pow(clamp(abs(n.dot(eye)),0,1).oneMinus(),4);
- const glint=pow(max(0,normalize(vec3(.31,.92,-.26)).dot(r)),260);
- const light=mix(vec3(.012,.12,.112),image,f.mul(.34).add(.65))
-  .add(vec3(1,.96,.79).mul(glint.mul(1.31).add(max(0,rip).mul(.1),a.b.mul(b.b,.061))))
-  .mul(clamp(crest.mul(4).add(1),.34,1.45)).add(vec3(.52,.89,.98).mul(max(crest,0),1.67));
- const alpha=f.mul(.68).add(.246,glint.mul(.12),smoothstep(2,12,length(q.sub(cameraPosition.xz))).mul(.47),abs(crest).mul(2.18));
- mat.fragmentNode=vec4(light,min(1,alpha));
  return surface;
 }
 export function waterGarden(parent,maps,gallery,lite){
- const {x,z,side,deck}=banks[gallery?'museum':'datacenter'],clock=uniform(0),rand=random(30508);
+ const {x,z,side,deck}=banks[gallery?'museum':'datacenter'],clock={value:0},rand=random(30508);
  const pond=new T.Group();pond.name='2126 | flooded platform';
  pond.position.set(x,-.15,z);parent.add(pond);
  const frame=new T.MeshStandardMaterial({color:0x304343,metalness:.44,roughness:.42});
  const trim=new T.MeshStandardMaterial({color:0xab9e78,metalness:.51,roughness:.48});
- const base=new MeshStandardNodeMaterial({color:0x628a7b,map:maps.forest,roughness:.49});
- const pondUV=uv().mul(vec2(22,48)),flow=vec2(.028,-.052).mul(clock);
- const refraction=texture(maps.slopes,pondUV.mul(.69).sub(flow));
- const caustic=texture(maps.slopes,pondUV.yx.mul(.94).add(flow.mul(.81),refraction.gr.mul(.046))).b;
- const gravel=texture(maps.forest,pondUV.mul(.73).add(refraction.rg.mul(.013))).rgb;
- const shafts=pow(min(1,caustic.mul(refraction.b,1.64)),.72);
- base.emissiveNode=gravel.mul(vec3(.15,.34,.29)).add(vec3(.004,.046,.047),vec3(.32,.61,.48).mul(shafts))
-  .mul(smoothstep(.05,.4,abs(uv().x.sub(.5))).mul(.44).add(.56));
- base.color.multiplyScalar(.16);
+ const base=new T.MeshStandardMaterial({color:0x628a7b,map:maps.forest,roughness:.49});
+ base.onBeforeCompile=s=>{
+  s.uniforms.clock=clock;s.uniforms.slopes={value:maps.slopes};
+  s.fragmentShader='uniform float clock;uniform sampler2D slopes;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 pond=vMapUv*vec2(22.,48.);
+    vec2 drift=vec2(.028,-.052)*clock;
+    vec3 refraction=texture2D(slopes,pond*.69-drift).rgb;
+    float caustic=texture2D(slopes,pond.yx*.94+drift*.81+refraction.gr*.046).b;
+    vec3 gravel=texture2D(map,pond*.73+refraction.rg*.013).rgb;
+    float shafts=pow(min(1.,caustic*refraction.b*1.64),.72);
+    float deep=smoothstep(.05,.4,abs(vMapUv.x-.5));
+    outgoingLight=outgoingLight*.16+gravel*vec3(.15,.34,.29)+vec3(.004,.046,.047)+vec3(.32,.61,.48)*shafts;
+    outgoingLight*=.56+.44*deep;
+    #include <opaque_fragment>`);
+ };
  function solid(w,h,d,x,y,z,mat){
   const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);
   m.position.set(x,y,z);pond.add(m);return m;
@@ -160,23 +225,32 @@ export function waterGarden(parent,maps,gallery,lite){
   clumps.name='Station | '+(mesh===pads?'water lilies':'summer flowers');
  }
  spread(pads,[[0,0,0],[.06,.001,-5.38],[0,.001,5.39],[side*1.96,0,1.39],[side*2.35,.002,-4.42]]);
- function sway(mesh,offset){
-  const old=mesh.material;
-  mesh.material=new MeshStandardNodeMaterial().copy(old);
-  mesh.material.positionNode=positionLocal.add(offset);
-  old.dispose();
- }
- const p=positionGeometry,id=float(instanceIndex);
- sway(flowers,vec3(uv().y.mul(.051,sin(clock.mul(1.72).add(id.mul(2.1),p.z))),0,0));
  spread(flowers,range(lite?26:54,i=>[side*(i%2?-1.08:2.36)+rand()*.18,-.016,(rand()-.5)*21]));
+ flowers.material.onBeforeCompile=s=>{
+  s.uniforms.windTime=clock;
+  s.vertexShader='uniform float windTime;\n'+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\ntransformed.x+=uv.y*.051*sin(windTime*1.72+instanceMatrix[3].z*2.1+position.z);');
+ };
  const reed=riverGrass(pond,lite);
- const curl=p.z.mul(2.1).add(clock.mul(1.66),p.x.mul(.71));
- sway(reed,vec3(sin(curl).mul(.032),0,cos(curl.mul(.75)).mul(.046)).mul(uv().y,uv().y).add(vec3(sign(p.x).mul(.44),0,0)));
+ reed.material.onBeforeCompile=s=>{
+  s.uniforms.clock=clock;
+  s.vertexShader='uniform float clock;\n'+s.vertexShader.replace('#include <begin_vertex>',[
+   '#include <begin_vertex>',
+   'float curl=position.z*2.1+clock*1.66+position.x*.71;',
+   'transformed.xz+=uv.y*uv.y*vec2(.032*sin(curl),.046*cos(curl*.75));',
+   'transformed.x+=sign(position.x)*.44;'
+  ].join('\n'));
+ };
  const fish=new T.InstancedMesh(fishBody(),new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.35,emissive:0x090902,emissiveIntensity:.63}),lite?9:17);
  fish.name='Tokyo | shoal';fish.instanceMatrix.setUsage(T.DynamicDrawUsage);fish.frustumCulled=false;
- const part=clamp(float(.46).sub(p.z),0,1);
- const beat=clock.mul(fract(id.mul(.732)).mul(3.7).add(7.4)).add(id.mul(1.798));
- sway(fish,vec3(part.mul(part,.158).add(.014).mul(sin(beat.sub(part.mul(4.6)))),0,0));
+ fish.material.onBeforeCompile=s=>{
+  s.uniforms.clock=clock;
+  s.vertexShader='uniform float clock;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   float id=float(gl_InstanceID),part=clamp(.46-position.z,0.,1.);
+   float beat=clock*(7.4+fract(id*.732)*3.7)+id*1.798;
+   transformed.x+=(.014+part*part*.158)*sin(beat-part*4.6);`);
+ };
  const shoal=Array.from({length:fish.count},(_,i)=>{
   fish.setColorAt(i,new T.Color([0xff8621,0xfff5e4,0x1e384a,0xff4108,0xf5edd1,0xffac28][i%6]));
   return {phi:i*2.41,rx:.28+rand()*.32,rz:1.1+rand()*1.65,rate:(i%3?1:-1)*(.23+rand()*.19),

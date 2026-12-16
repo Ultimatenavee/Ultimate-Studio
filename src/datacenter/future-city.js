@@ -1,65 +1,116 @@
-import {NodeMaterial,MeshStandardNodeMaterial} from 'three/webgpu';
-import {abs,cameraPosition,cameraProjectionMatrix,cameraViewMatrix,cos,exp,output,float,fract,length,
- materialColor,materialMetalness,materialRoughness,max,min,mix,mod,normalWorldGeometry,normalize,positionGeometry,positionLocal,
- positionViewDirection,frontFacing,positionWorld,pow,reflect,select,sin,smoothstep,texture,uniform,vec2,vec3,vec4} from 'three/tsl';
 import * as T from 'three';
 import {stationPerimeter} from './station-landscape.js';
 import {waveTexture} from './tokyo-primitives.js';
-import {banks,skyUV,waterGarden} from './tokyo-life.js';
+import {banks,waterGarden} from './tokyo-life.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // Original station geometry, leaf atlases and afterCity panorama by norio (MIT).
 // See scripts/prepare-tokyo-garden.mjs and assets/datacenter/CREDITS.md.
-function floodedFloor(floor,maps,gallery,clock,steps){
- const material=new MeshStandardNodeMaterial({map:floor.material.map,normalMap:floor.material.normalMap,
-  normalScale:new T.Vector2(.32,.32),roughness:.68,metalness:.06});
- const q=positionWorld.xz,grass=texture(maps.moss,q.mul(.23)).rgb,dirt=texture(maps.forest,q.mul(.32)).rgb;
- const pattern=texture(maps.forest,q.mul(.067).add(.1)).g;
- const edge=abs(abs(q.y).sub(4.2));
- const dist=length(max(abs(vec2(mod(q.x,1.6).sub(.8),edge.sub(1.8))).sub(vec2(.365,.6)),vec2(0)));
- const beds=gallery?smoothstep(13.4,16.8,abs(q.x.add(26))).add(smoothstep(9.7,12,abs(q.y))):
-  smoothstep(.05,.74,dist).oneMinus().mul(smoothstep(4.3,5.2,abs(q.x)).oneMinus());
- const lane=gallery?min(smoothstep(.4,1.45,abs(q.x.add(39))),smoothstep(.6,2,abs(q.y))).oneMinus():
-  smoothstep(.35,1.26,min(edge,abs(q.y))).oneMinus();
- const concrete=texture(maps.worn,q.mul(.326)).rgb;
- const base=materialColor.rgb.mul(min(vec3(1.16),concrete.mul(2.5)).add(.47),texture(maps.worn,q.mul(.095)).r.mul(.32).add(.86));
- const tile=abs(fract(q.div(.6)).sub(.5)),seam=smoothstep(.474,.5,max(tile.x,tile.y));
- const growth=smoothstep(.26,.58,pattern.mul(.85).add(grass.g.mul(.85),dirt.g,seam.mul(.11),beds.mul(.42),lane.mul(-.17)));
- const pool=texture(maps.moss,q.mul(.083).add(grass.gb.mul(.06))).g;
- const wet=growth.oneMinus().mul(smoothstep(.045,.146,pool.add(lane.mul(.047),pattern.mul(.22))));
- const turf=mix(dirt,grass.mul(vec3(.61,1.66,.87)),pattern.mul(.21).add(.6))
-  .mul(texture(maps.forest,q.mul(.87).add(grass.gb.mul(.02))).g.mul(.76).add(.68));
- material.colorNode=mix(base.mul(vec3(.38,.49,.46),dirt.g.mul(1.35).add(.84)),turf,growth).mul(beds.mul(-.46).add(1));
- material.roughnessNode=mix(.76,.15,wet);
- let waves=texture(maps.slopes,q.mul(.56).add(vec2(.011,-.017).mul(clock))).rg.sub(.5).mul(.28);
- for(const step of steps){
-  const tap=uniform(step),age=clock.sub(tap.z),v=q.sub(tap.xy),r=length(v),u=r.sub(age.mul(.57));
-  const band=exp(abs(u).mul(-11)).add(exp(abs(u.add(.19)).mul(-6)).mul(.44));
-  waves=waves.add(v.div(max(r,.014)).mul(cos(u.mul(59)),band,.5,smoothstep(0,.09,age),smoothstep(.17,1.68,age).oneMinus()));
+const panorama=`
+vec2 skyUV(vec3 d) {
+ return vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.3183099+.5);
+}`;
+const ground=`
+ varying vec3 gardenPos;
+ uniform sampler2D forestMap,mossMap,skyMap,leafMap,wornMap;
+ uniform float isGallery,pondTime;
+ uniform vec3 footfalls[3];
+ uniform sampler2D slopes;
+ ${panorama}
+ // Wet, intact access flooring along the traffic lanes, with vegetation in the seams.
+ void surface(vec2 q, inout vec3 color, out float wet,out float grain) {
+  vec3 grass=texture2D(mossMap,q*.23).rgb;
+  vec3 dirt=texture2D(forestMap,q*.32).rgb;
+  float pattern=texture2D(forestMap,q*.067+.1).g;
+  float edge=abs(abs(q.y)-4.2);
+  float lane=1.-smoothstep(.35,1.26,min(edge,abs(q.y)));
+  float distanceToCab=length(max(abs(vec2(mod(q.x,1.6)-.8,edge-1.8))-vec2(.365,.6),vec2(0.)));
+  float beds=(1.-smoothstep(.05,.74,distanceToCab))*(1.-smoothstep(4.3,5.2,abs(q.x)));
+  if(isGallery>.5){
+   beds=smoothstep(13.4,16.8,abs(q.x+26.))+smoothstep(9.7,12.,abs(q.y));
+   lane=max(1.-smoothstep(.4,1.45,abs(q.x+39.)),1.-smoothstep(.6,2.,abs(q.y)));
+  }
+  vec3 concrete=texture2D(wornMap,q*.326).rgb;
+  color*=.47+min(vec3(1.16),concrete*2.5);
+  color*=.86+.32*texture2D(wornMap,q*.095).r;
+  vec2 tile=abs(fract(q/.6)-.5);
+  float seam=smoothstep(.474,.5,max(tile.x,tile.y));
+  float growth=smoothstep(.26,.58,pattern*.85+grass.g*.85+dirt.g+seam*.11+beds*.42-lane*.17);
+  float pool=texture2D(mossMap,q*.083+grass.gb*.06).g;
+  wet=(1.-growth)*smoothstep(.045,.146,pool+lane*.047+pattern*.22);
+  vec3 turf=mix(dirt,grass*vec3(.61,1.66,.87),.60+.21*pattern);
+  turf*=.68+.76*texture2D(forestMap,q*.87+grass.gb*.02).g;
+  color=mix(color*vec3(.38,.49,.46)*(.84+dirt.g*1.35),turf,growth);
+  color*=1.-.46*beds;
+  grain=(.55*dirt.g+.35*grass.g+.10*concrete.g)*growth*(1.-wet);
  }
- const eye=normalize(positionWorld.sub(cameraPosition));
- const mirror=reflect(eye,normalize(vec3(waves.x.mul(.24),1,waves.y.mul(.32))));
- const sky=texture(maps.skyline,skyUV(mirror)).rgb.mul(vec3(.6,.84,.89));
- const reflected=mix(output.rgb,sky,wet.mul(pow(abs(eye.y).oneMinus(),3).mul(.45).add(.17)));
- const leafUV=vec2(q.x.mul(.81).sub(q.y.mul(.586)),q.x.mul(.586).add(q.y.mul(.81)));
- const leaf=texture(maps.crown,fract(leafUV.mul(.148))).bias(2.35).a;
- const canopy=texture(maps.crown,fract(leafUV.mul(.077).add(.43))).bias(3.2).a;
- const track=abs(fract(q.x.add(q.y.mul(.43)).mul(.237)).sub(.5));
- const sun=smoothstep(.23,.86,float(1).sub(leaf.mul(.62),canopy.mul(.55))).mul(smoothstep(.03,.092,track).mul(.48).add(.52));
- material.outputNode=vec4(reflected.mul(mix(vec3(.29,.40,.46),vec3(1.16,1.08,.89),sun)).add(vec3(.038,.061,.051).mul(wet)),1);
+`;
+
+function floodedFloor(floor,maps,gallery,clock,steps){
+ const material=new T.MeshStandardMaterial({map:floor.material.map,normalMap:floor.material.normalMap,
+  normalScale:new T.Vector2(.32,.32),roughness:.68,metalness:.06});
+ material.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{pondTime:clock,footfalls:{value:steps},slopes:{value:maps.slopes},forestMap:{value:maps.forest},mossMap:{value:maps.moss},skyMap:{value:maps.skyline},leafMap:{value:maps.crown},wornMap:{value:maps.worn},isGallery:{value:gallery?1:0}});
+  shader.vertexShader='varying vec3 gardenPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\n gardenPos=(modelMatrix*vec4(position,1.)).xyz;');
+  shader.fragmentShader=ground+shader.fragmentShader
+   .replace('#include <map_fragment>','#include <map_fragment>\n float wet,grain; surface(gardenPos.xz,diffuseColor.rgb,wet,grain);')
+   .replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+    vec3 r1=cross(dy,normal),r2=cross(normal,dx);
+    float det=dot(dx,r1);
+    vec3 grad=(r1*dFdx(grain)+r2*dFdy(grain))/max(abs(det),1e-8);
+    normal=normalize(normal-sign(det)*clamp(grad*.004,-.32,.32));`)
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(.76,.15,wet);')
+   .replace('#include <opaque_fragment>',`
+    vec3 eye=normalize(gardenPos-cameraPosition);
+    vec2 waves=(texture2D(slopes,gardenPos.xz*.56+vec2(.011,-.017)*pondTime).rg-.5)*.28;
+    for(int i=0;i<3;i++){
+     float age=pondTime-footfalls[i].z;
+     vec2 d=gardenPos.xz-footfalls[i].xy;
+     float r=length(d);
+     float u=r-.57*age;
+     float band=exp(-abs(u)*11.)+.44*exp(-abs(u+.19)*6.);
+     waves+=d/max(r,.014)*cos(u*59.)*band*.5*smoothstep(0.,.09,age)*(1.-smoothstep(.17,1.68,age));
+    }
+    vec3 mirror=reflect(eye,normalize(vec3(waves.x*.24,1.,waves.y*.32)));
+    vec3 sky=texture2D(skyMap,skyUV(mirror)).rgb;
+    outgoingLight=mix(outgoingLight,sky*vec3(.60,.84,.89),wet*(.17+.45*pow(1.-abs(eye.y),3.)));
+    // Project a broken canopy onto the wet floor, even at mobile shadow quality.
+    vec2 q=gardenPos.xz;
+    vec2 leafUV=mat2(.81,.586,-.586,.81)*q;
+    float leaf=texture2D(leafMap,fract(leafUV*.148),2.35).a;
+    float canopy=texture2D(leafMap,fract(leafUV*.077+.43),3.2).a;
+    float sun=smoothstep(.23,.86,1.-.62*leaf-.55*canopy);
+    float track=abs(fract((q.x+.43*q.y)*.237)-.5);
+    sun*=.52+.48*smoothstep(.03,.092,track);
+    outgoingLight*=mix(vec3(.29,.40,.46),vec3(1.16,1.08,.89),sun);
+    outgoingLight+=vec3(.038,.061,.051)*wet;
+
+    #include <opaque_fragment>`);
+ };
  const plane=new T.Mesh(floor.geometry,material);
  plane.position.copy(floor.position);plane.rotation.copy(floor.rotation);plane.receiveShadow=true;
  return plane;
 }
 
 function horizon(map){
- const mat=new NodeMaterial();
- mat.side=T.BackSide;mat.depthWrite=mat.toneMapped=false;
- // Strip camera translation and place the panorama at the far clip plane.
- mat.vertexNode=cameraProjectionMatrix.mul(cameraViewMatrix,vec4(positionGeometry,0)).xyww;
- const d=normalize(positionGeometry),sun=max(0,d.dot(normalize(vec3(.85,.69,-.36))));
- mat.fragmentNode=vec4(texture(map,skyUV(d)).rgb.add(vec3(1,.83,.42).mul(pow(sun,24).mul(.22).add(pow(sun,480)))),1);
- const sky=new T.Mesh(new T.SphereGeometry(120,40,24),mat);
+ const sky=new T.Mesh(new T.SphereGeometry(120,40,24),new T.ShaderMaterial({
+  side:T.BackSide,depthWrite:false,toneMapped:false,uniforms:{cityMap:{value:map}},
+  vertexShader:`varying vec3 dir;
+   void main(){dir=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}`,
+  fragmentShader:`varying vec3 dir;
+   uniform sampler2D cityMap;
+   ${panorama}
+   void main(){
+    vec3 d=normalize(dir);
+    vec3 light=texture2D(cityMap,skyUV(d)).rgb;
+    float sun=max(0.,dot(d,normalize(vec3(.85,.69,-.36))));
+    gl_FragColor=vec4(light+vec3(1.,.83,.42)*(.22*pow(sun,24.)+pow(sun,480.)),1.);
+    #include <colorspace_fragment>
+   }`
+ }));
  sky.frustumCulled=false;sky.renderOrder=5;
  return sky;
 }
@@ -67,33 +118,59 @@ function horizon(map){
 // Weather only permanent structure. Device artwork, rail numbering and patch leads stay legible.
 function weathering(maps,skin,ventMat,frameMetals=[]){
  const panels=[skin,ventMat,...frameMetals];
- const original=panels.map(m=>m.colorNode);
+ const original=panels.map(m=>m.onBeforeCompile);
  let enabled=false;
  return value=>{
   if(enabled===value)return;
   enabled=value;
   for(const [i,m] of panels.entries()){
+   m.onBeforeCompile=enabled?shader=>{
+    original[i].call(m,shader);
+    shader.uniforms.rust={value:maps.oxide};
+    shader.uniforms.moss={value:maps.moss};
+    shader.uniforms.grate={value:i===1?1:0};
+    shader.uniforms.frameWear={value:i>1?1:0};
+    shader.vertexShader='varying vec3 surfacePos;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+     #include <begin_vertex>
+     vec4 point=vec4(position,1.);
+     #ifdef USE_INSTANCING
+      point=instanceMatrix*point;
+     #endif
+     surfacePos=(modelMatrix*point).xyz;`);
+    shader.fragmentShader='varying vec3 surfacePos;uniform sampler2D moss,rust;uniform float grate,frameWear;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+     #include <map_fragment>
+     vec3 N=abs(normalize(cross(dFdx(surfacePos),dFdy(surfacePos))));
+     vec2 q=N.y>.7?surfacePos.xz:vec2(N.x>N.z?surfacePos.z:surfacePos.x,surfacePos.y);
+     q+=.33*vec2(surfacePos.x+surfacePos.z,surfacePos.x-surfacePos.z);
+     vec3 oxide=texture2D(rust,q*vec2(.62,.49)).rgb;
+     vec3 lichen=texture2D(moss,q*.85).rgb;
+     float edge=max(1.-smoothstep(.04,.59,surfacePos.y),smoothstep(1.73,2.23,surfacePos.y));
+     float runoff=texture2D(rust,q*vec2(2.46,.136)).r;
+     float bloomMask=texture2D(moss,q*.25).g;
+     float stain=oxide.r*.79+runoff*.38+lichen.g*.26+edge*.12+frameWear*.035+bloomMask*.24;
+     float pitting=smoothstep(.162,.365,stain);
+     float flakes=smoothstep(.145,.19,stain)-smoothstep(.19,.234,stain);
+     vec3 bare=vec3(.21,.187,.147)*(.66+oxide.g);
+     vec3 ferric=mix(vec3(.057,.014,.004),oxide*vec3(1.53,1.05,.61),.87);
+     ferric=mix(ferric,lichen*vec3(.47,.84,.31),edge*smoothstep(.18,.40,lichen.g));
+     diffuseColor.rgb=mix(diffuseColor.rgb,bare,flakes*.83);
+     diffuseColor.rgb=mix(diffuseColor.rgb,ferric,pitting*(.96-.72*grate));
+     float eroded=(.65*oxide.r+.2*runoff+.15*flakes)*pitting;
+    `).replace('#include <roughnessmap_fragment>',`
+     #include <roughnessmap_fragment>
+     roughnessFactor=mix(roughnessFactor,.94,pitting*.88);
+    `).replace('#include <metalnessmap_fragment>',`
+     #include <metalnessmap_fragment>
+     metalnessFactor=mix(metalnessFactor,.04,pitting);
+    `).replace('#include <normal_fragment_maps>',`
+     #include <normal_fragment_maps>
+     vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+     vec3 a=cross(dy,normal),b=cross(normal,dx);
+     float det=dot(dx,a);
+     normal=normalize(normal-clamp(.0024*sign(det)*(a*dFdx(eroded)+b*dFdy(eroded))/max(abs(det),.0000001),-.32,.32));
+    `);
+   }:original[i];
    m.needsUpdate=true;
-   if(!enabled){
-    m.colorNode=original[i];m.roughnessNode=m.metalnessNode=null;
-    continue;
-   }
-   const p=positionWorld,n=abs(normalWorldGeometry);
-   const q=select(n.y.greaterThan(.7),p.xz,vec2(select(n.x.greaterThan(n.z),p.z,p.x),p.y))
-    .add(vec2(p.x.add(p.z),p.x.sub(p.z)).mul(.33));
-   const oxide=texture(maps.oxide,q.mul(vec2(.62,.49))).rgb,lichen=texture(maps.moss,q.mul(.85)).rgb;
-   const edge=max(smoothstep(.04,.59,p.y).oneMinus(),smoothstep(1.73,2.23,p.y));
-   const runoff=texture(maps.oxide,q.mul(vec2(2.46,.136))).r,bloom=texture(maps.moss,q.mul(.25)).g;
-   const stain=oxide.r.mul(.79).add(runoff.mul(.38),lichen.g.mul(.26),edge.mul(.12),i>1?.035:0,bloom.mul(.24));
-   const pitting=smoothstep(.162,.365,stain);
-   const flakes=smoothstep(.145,.19,stain).sub(smoothstep(.19,.234,stain));
-   const bare=vec3(.21,.187,.147).mul(oxide.g.add(.66));
-   const rust=mix(vec3(.057,.014,.004),oxide.mul(vec3(1.53,1.05,.61)),.87);
-   const ferric=mix(rust,lichen.mul(vec3(.47,.84,.31)),edge.mul(smoothstep(.18,.4,lichen.g)));
-   const paint=mix(original[i]||materialColor.rgb,bare,flakes.mul(.83));
-   m.colorNode=mix(paint,ferric,pitting.mul(i===1?.24:.96));
-   m.roughnessNode=mix(materialRoughness,.94,pitting.mul(.88));
-   m.metalnessNode=mix(materialMetalness,.04,pitting);
   }
  };
 }
@@ -254,7 +331,7 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
   add('curtain',wall+side*2.65,3.55,centre+j*3.15,0,.79,.84,1.97);
  }
  const disposePerimeter=gallery?null:stationPerimeter(root,maps,add);
- const materials={},wind=uniform(0);
+ const materials={},wind={value:0};
  function populate(o,extra=false){
   if(!o.isMesh)return;
   const [source,finish]=o.name.split('_'),kind=extra?'ivy':source,transforms=placements[kind];
@@ -265,23 +342,30 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
   if(kind==='track')geometry.translate(-7.84,1.52,0);
   const leaf=finish==='crown'||finish==='groundcover';
   if(!materials[finish]){
-   const material=materials[finish]=new MeshStandardNodeMaterial({
+   const material=materials[finish]=new T.MeshStandardMaterial({
     vertexColors:true,roughness:leaf?.72:.91,metalness:finish==='metal'?.27:0,
     map:maps[finish]||null,side:leaf?T.DoubleSide:T.FrontSide,alphaTest:leaf?(finish==='crown'?.31:.34):0
    });
    if(leaf){
     material.color.setRGB(1.09,1.14,1.02);
     material.alphaToCoverage=true;
-    const backlight=pow(max(0,positionViewDirection.dot(normalize(vec3(-.4,-.37,.54)))),2);
-    material.emissiveNode=materialColor.rgb.mul(backlight.mul(.25).add(.06),select(frontFacing,.28,1));
-    const p=positionGeometry;
-    const bend=sin(wind.add(positionLocal.z.mul(1.7),positionLocal.x)).mul(.028,min(1,abs(p.y).mul(1.7)));
-    material.positionNode=positionLocal.add(vec3(bend,0,0));
+    material.onBeforeCompile=s=>{
+     s.uniforms.time=wind;
+     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',
+      '#ifdef DOUBLE_SIDED\n float backlight=pow(max(0.,dot(normalize(vViewPosition),normalize(vec3(-.4,-.37,.54)))),2.); outgoingLight+=diffuseColor.rgb*(.06+backlight*.25)*(gl_FrontFacing?.28:1.);\n #endif\n #include <opaque_fragment>');
+     s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vec3 location=(instanceMatrix*vec4(position,1.)).xyz;
+      transformed.x+=sin(time+location.z*1.7+location.x)*.028*min(1.,abs(position.y)*1.7);
+     `);
+    };
    }
-   if(finish==='metal'){
-    const oxide=texture(maps.oxide,positionWorld.xz.mul(.42).add(positionWorld.y.mul(.83)));
-    material.colorNode=mix(materialColor.rgb,oxide.rgb,.42);
-   }
+   if(finish==='metal')material.onBeforeCompile=s=>{
+    s.uniforms.oxide={value:maps.oxide};
+    s.vertexShader='varying vec3 world;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworld=(instanceMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader='varying vec3 world;\nuniform sampler2D oxide;\n'+s.fragmentShader.replace('#include <color_fragment>',
+     '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(oxide,world.xz*.42+world.y*.83).rgb,.42);');
+   };
   }
   // Bound each instance batch to one patch. The pond view and its mirror
   // can then cull the entire interior and the far bank independently.

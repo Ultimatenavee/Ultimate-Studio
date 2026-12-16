@@ -1,5 +1,3 @@
-import {NodeMaterial} from 'three/webgpu';
-import {cameraProjectionMatrix,clamp,max,modelViewMatrix,normalViewGeometry,normalize,positionGeometry,uniform,varying,vec4} from 'three/tsl';
 import * as T from 'three';
 
 // Tube centre lines are sampled once at rebuild. A pixel-based tolerance keeps
@@ -8,13 +6,23 @@ export function cableFocus(root){
  const paths=new Map(),probe=new T.Vector3(),foot=new T.Vector3(),sphere=new T.Sphere();
  const tags=[],tagHits=[];
  let hot=null,shell=null;
- const pixel=uniform(.002),aura=new NodeMaterial();
- Object.assign(aura,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
- const point=modelViewMatrix.mul(vec4(positionGeometry,1));
- const width=clamp(point.z.mul(-6,pixel),.001,.026);
- aura.vertexNode=cameraProjectionMatrix.mul(vec4(point.xyz.add(normalViewGeometry.mul(width)),1));
- const facing=max(normalize(varying(normalViewGeometry)).dot(normalize(varying(point.xyz.negate()))),0);
- aura.fragmentNode=vec4(.14,.85,1,facing.pow(3).mul(.74));
+ const aura=new T.ShaderMaterial({
+  uniforms:{pixel:{value:.002}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+  vertexShader:`
+   uniform float pixel;varying vec3 surface;varying vec3 eye;
+   void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    surface=normalize(normalMatrix*normal);eye=-p.xyz;
+    p.xyz+=surface*clamp(-p.z*pixel*6.,.001,.026);
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`
+   varying vec3 surface;varying vec3 eye;
+   void main(){
+    float d=max(dot(normalize(surface),normalize(eye)),0.);
+    gl_FragColor=vec4(.14,.85,1.,.74*pow(d,3.));
+   }`
+ });
  function register(link,tube){
   const g=tube.geometry,points=[],v=g.attributes.position;
   const {radius,radialSegments:n}=g.parameters;
@@ -81,7 +89,7 @@ export function cableFocus(root){
   return candidates.map(c=>c.link);
  }
  return {register,hit,focus,tag(flag,id){flag.userData.lead=id;tags.push(flag)},
-  update(camera,height){if(hot&&height)pixel.value=2/(camera.projectionMatrix.elements[5]*height)},
+  update(camera,height){if(hot&&height)aura.uniforms.pixel.value=2/(camera.projectionMatrix.elements[5]*height)},
   clear(){focus(null);shell=null;paths.clear();tags.length=tagHits.length=0},
   dispose(){aura.dispose()}
  };

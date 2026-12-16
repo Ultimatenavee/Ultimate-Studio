@@ -8,8 +8,8 @@
 
 คลิกเมนูหรือใช้ปุ่ม 1–4 เพื่อเปิด Network Diagram, Bayface, Device Spec หรือ Datacenter Simulator ตามลำดับ หน้าหลักจะโหลดฉาก 3 มิติเมื่อเลือกเครื่องจำลองเท่านั้น
 
-- `?simulator=1` เริ่มที่ [สถานีหมอชิต](station/README.md) บนคอมพิวเตอร์ที่รองรับ WebGPU หรือ WebGL 2 เดินขึ้นรถไฟเพื่อไปศูนย์ข้อมูลปี 2026 หรือเดินไปสุดชานชาลาเพื่อข้ามไปปี 2126
-- `?view=aisle` เข้าศูนย์ข้อมูลโดยตรง ใช้ WebGPURenderer แบบเดียวกับสถานี หากเปิด WebGPU ไม่ได้ ห้องจะใช้ WebGL 2 สำรอง
+- `?simulator=1` เริ่มที่ [สถานีหมอชิต](station/README.md) บนคอมพิวเตอร์ที่รองรับ WebGPU เดินขึ้นรถไฟเพื่อไปศูนย์ข้อมูลปี 2026 หรือเดินไปสุดชานชาลาเพื่อข้ามไปปี 2126
+- `?view=aisle` เข้าศูนย์ข้อมูลโดยตรง
 - ทดสอบหน้าแรกด้วย `node scripts/verify-workspace-home-browser.mjs` ขณะเปิด `npm run local` ใช้ `UTS_CHROMIUM` เพื่อระบุพาธ Chromium และ `UTS_TEST_URL` เพื่อเลือกเซิร์ฟเวอร์ทดสอบ
 
 ## Local Ayothaya campus

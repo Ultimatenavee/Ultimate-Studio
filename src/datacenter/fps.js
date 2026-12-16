@@ -1,4 +1,4 @@
-// Report rendered frames, not an independent requestAnimationFrame loop.
+// Report WebGL renders, not an independent requestAnimationFrame loop.
 // An idle or hidden scene deliberately stops submitting frames.
 const preference='uts-show-fps-v1';
 const active=new Set();

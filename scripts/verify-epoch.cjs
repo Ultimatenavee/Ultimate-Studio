@@ -2,11 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const dir='artifacts/epoch/'+(process.env.UTS_TEST_URL?'published':'studio');
 fs.mkdirSync(dir,{recursive:true});
 (async()=>{
- const fallback=process.argv.includes('--webgl');
- const b=await chromium.launch({
-  ...(process.env.UTS_CHROMIUM?{executablePath:process.env.UTS_CHROMIUM}:{channel:'msedge'}),
-  headless:true,args:fallback?['--disable-webgpu']:[]
- });
+ const b=await chromium.launch({channel:'msedge',headless:true});
  try{
  for(const [name,width,height] of [['pc',1280,780],['phone',393,852],['ipad',1024,768]]){
   if(process.argv[2]&&name!==process.argv[2])continue;
@@ -28,8 +24,6 @@ fs.mkdirSync(dir,{recursive:true});
    assert.equal(await p.evaluate(()=>document.getElementById('fallback').hidden),true);
    unfreeze();await p.evaluate(()=>window.__UTS_WORLD__.assetsReady(3500));
   }
-  const backend=await p.locator('#viewport canvas[data-renderer]').getAttribute('data-renderer');
-  if(name==='pc')assert.equal(backend,fallback?'webgl2':'webgpu');
   await shot('start');
   console.log(name,await p.evaluate(()=>window.__UTS_WORLD__?.currentArea()||document.getElementById('loadStatus')?.textContent));
   assert.equal(await p.evaluate(()=>window.__UTS_WORLD__?.currentArea()),'datacenter');

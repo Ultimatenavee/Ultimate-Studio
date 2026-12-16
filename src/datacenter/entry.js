@@ -93,13 +93,13 @@ function useElevation(reason){
 }
 function watchContext(current){
  const canvas=$('viewport').querySelector('.ayothaya-surface canvas');
- canvas?.addEventListener('renderer-lost',async event=>{
+ canvas?.addEventListener('webglcontextlost',async event=>{
   event.preventDefault();
   if(loading)await loading;
   if(scene!==current||!canvas.isConnected)return;
   scene=null;delete window.__UTS_WORLD__;
   try{current.dispose()}catch(error){console.warn('Context cleanup',error)}
-  useElevation('การเชื่อมต่อระบบกราฟิก หยุดทำงาน');
+  useElevation('การเชื่อมต่อ WebGL 2 หยุดทำงาน');
  },{once:true});
 }
 const stationAvailable=document.documentElement?.dataset?.station==='enabled';
@@ -144,7 +144,7 @@ async function bootScene(){flat?.close();$('fallback').hidden=false;$('fallback'
     });
    }
   }else{scene.stopPresentation();await waitForStartup(scene.visitCampus('museum',false));scene.renderReady();}
-  $('fallback').hidden=true;if(['ayothaya','dc'].includes(launch.get('debug')))window.__UTS_WORLD__=scene;}catch(e){$('fallback').hidden=false;scene?.dispose();scene=null;if(e.code==='GL_UNAVAILABLE'){useElevation('เบราว์เซอร์เปิด WebGPU หรือ WebGL 2 ไม่ได้');return}$('loadStatus').textContent='โหลดฉากไม่สำเร็จ: '+e.message;$('load3d').textContent='ลองโหลด 3D อีกครั้ง';console.warn('Datacenter fallback:',e.message)}finally{$('fallback').classList.remove('is-loading');$('viewport').setAttribute('aria-busy','false');$('openMuseum').disabled=!!flat?.active();$('load3d').disabled=false}}
+  $('fallback').hidden=true;if(['ayothaya','dc'].includes(launch.get('debug')))window.__UTS_WORLD__=scene;}catch(e){$('fallback').hidden=false;scene?.dispose();scene=null;if(e.code==='GL_UNAVAILABLE'){useElevation('เบราว์เซอร์เปิด WebGL 2 ไม่ได้');return}$('loadStatus').textContent='โหลดฉากไม่สำเร็จ: '+e.message;$('load3d').textContent='ลองโหลด 3D อีกครั้ง';console.warn('Datacenter fallback:',e.message)}finally{$('fallback').classList.remove('is-loading');$('viewport').setAttribute('aria-busy','false');$('openMuseum').disabled=!!flat?.active();$('load3d').disabled=false}}
 function qualityChanged(value){$('qualitySelect').value=value;document.body.classList.toggle('performance-mode',value==='performance'||value==='low');}
 const rateDisplay=$('performanceHud')?.tagName==='BUTTON'?fpsDisplay($('performanceHud')):null;
 function showPerformance(p){rateDisplay?.show(p);museumUI?.performance(p);}

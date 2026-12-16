@@ -28,7 +28,7 @@ function depthOnlyShadowNode(light:T.DirectionalLight, lightShadow:T.Directional
   return node
 }
 
-function skyDome(panorama:T.Texture,future:boolean,reversed:boolean) {
+function skyDome(panorama:T.Texture,future:boolean) {
   const sunVec=future?summerSun:sunDir
   const sunNode=uniform(sunVec)
   const transitNode=uniform(future?new T.Vector4(-1,0,0,0):transit.field.value)
@@ -40,7 +40,7 @@ function skyDome(panorama:T.Texture,future:boolean,reversed:boolean) {
   material.vertexNode=Fn(()=>{
     const viewDir=mat3(cameraViewMatrix).mul(positionGeometry)
     const p=cameraProjectionMatrix.mul(vec4(viewDir,1))
-    return vec4(p.xy,reversed?float(0):p.w,p.w)
+    return vec4(p.xy,0,p.w)
   })()
   const eclipseSky=future?null:createEclipseSky(turbulence(),sunNode,transitNode)
   material.fragmentNode=Fn(()=>{
@@ -92,7 +92,7 @@ function reflectionTarget() {
 
 export async function illuminate(scene:T.Scene, renderer:WebGPURenderer, panorama:T.Texture,
                            select:(camera:T.Camera,target:T.RenderTarget|null)=>void,
-                           filter:PMREMGenerator|null,progress:(step:number)=>void,future=false) {
+                           filter:PMREMGenerator,progress:(step:number)=>void,future=false) {
   const dusk=new T.Color(.65,.556,.46), night=new T.Color(.037,.082,.106)
   if(future)dusk.setRGB(.255,.529,.83)
   const fog=scene.fog=new T.FogExp2(dusk,.0076)
@@ -109,28 +109,20 @@ export async function illuminate(scene:T.Scene, renderer:WebGPURenderer, panoram
   const {shadow}=sun
   const backend=renderer.backend as unknown as {device?:{limits:{maxTextureDimension2D:number}}}
   const max=backend.device?.limits.maxTextureDimension2D??8192
-  const w=filter?Math.min(isMobile?4096:8192,max):2048
+  const w=Math.min(isMobile?4096:8192,max)
   shadow.mapSize.set(w,w/2)
   Object.assign(shadow.camera,{left:-46,right:46,bottom:-22,top:24,near:2,far:223})
   if(future)Object.assign(shadow.camera,{left:-54,right:54,bottom:-38,top:38})
   shadow.camera.updateProjectionMatrix()
   shadow.normalBias=.008
-  shadow.bias=filter?-.000013:-.00012
+  shadow.bias=-.000013
   shadow.radius=1.58
   shadow.autoUpdate=false
   shadow.needsUpdate=true
-  if(filter){
-    ;(shadow as unknown as {shadowNode?:unknown}).shadowNode=depthOnlyShadowNode(sun,shadow)
-  }
+  ;(shadow as unknown as {shadowNode?:unknown}).shadowNode=depthOnlyShadowNode(sun,shadow)
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
-  scene.add(sun,sun.target,skyDome(panorama,future,renderer.reversedDepthBuffer))
-  if(!filter){
-    // Capture all casters on the first frame, then cull the fixed station.
-    scene.onAfterRender=()=>{captured=true}
-    progress(2)
-    return sun
-  }
+  scene.add(sun,sun.target,skyDome(panorama,future))
 
   // Pre-filter the sunlit station itself, including emission and baked bounce,
   // for the view-dependent reflections in glass and brushed metal.

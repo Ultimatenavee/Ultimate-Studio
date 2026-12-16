@@ -1,6 +1,3 @@
-import {MeshStandardNodeMaterial} from 'three/webgpu';
-import {abs,cameraPosition,exp,materialColor,materialRoughness,max,min,mod,normalize,positionWorld,
- smoothstep,texture,vec2,vec3} from 'three/tsl';
 import * as T from 'three';
 
 
@@ -92,7 +89,7 @@ export function finishRoom({scene,room,racks,roof,frontWall,stationExit,mat,mats
  const loader=new T.TextureLoader(loadingManager);
  const load=(file,repeatX=1,repeatY=1)=>{
   const tex=loader.load('assets/datacenter/'+file,loaded=>{
-   // The GPU allocates immutable storage for the temporary 2px tile.
+   // WebGL 2 allocates immutable storage for the temporary 2px tile.
    // Drop that allocation before uploading the full-size surface.
    loaded.dispose();
    loaded.needsUpdate=true;
@@ -111,21 +108,35 @@ export function finishRoom({scene,room,racks,roof,frontWall,stationExit,mat,mats
  const rough=load('floor-roughness.jpg',6,7);
  const normal=load('floor-normal.webp',6,7);
  const alloy=load('alloy.webp',1,2);
- const grain=texture(alloy);
- cabinetKit.skin.colorNode=materialColor.rgb.mul(grain.r.mul(.14).add(.91,grain.b.mul(.06)));
+ cabinetKit.skin.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   diffuseColor.rgb*=.91+.14*texelRoughness.r+.06*texelRoughness.b;
+  `);
+ };
  cabinetKit.skin.roughnessMap=alloy;cabinetKit.skin.roughness=.57;
  const sparkle=mat('#8795a3',.66,.52);sparkle.roughnessMap=alloy;
  // Green encodes roughness. Red is a subtle diffuse grain; keep panel seams independent.
- const floorMat=new MeshStandardNodeMaterial({map:floorMap,roughnessMap:rough,roughness:.79,normalMap:normal,normalScale:new T.Vector2(.15,.15),metalness:.14});
+ const floorMat=new T.MeshStandardMaterial({map:floorMap,roughnessMap:rough,roughness:.79,normalMap:normal,normalScale:new T.Vector2(.15,.15),metalness:.14});
  // Approximate the long strips reflected in a satin floor. One floor pass, no reflection camera.
- const stone=texture(concrete,positionWorld.xz.mul(.3125)).rgb;
- floorMat.colorNode=materialColor.rgb.mul(min(stone.mul(2.4),vec3(1.12)).mul(.64).add(.57),texture(rough).r.mul(.24).add(.82));
- const ray=normalize(positionWorld.sub(cameraPosition));
- const hit=positionWorld.xz.add(ray.xz.mul(3.92).div(max(.1,ray.y.negate())));
- const gap=abs(mod(hit.add(vec2(0,2.05)),vec2(3,4.1)).sub(vec2(1.5,2.05)));
- const mask=smoothstep(8.5,10,max(abs(hit.x),abs(hit.y))).oneMinus();
- const band=exp(max(0,gap.x.sub(.89)).mul(2.2).pow(2).negate().sub(gap.y.mul(gap.y,2.4)));
- floorMat.emissiveNode=vec3(.56,.79,1).mul(mask,band,max(0,materialRoughness.oneMinus()),.36);
+ floorMat.onBeforeCompile=shader=>{
+  shader.uniforms.stationMap={value:concrete};
+  shader.vertexShader='varying vec3 dcPos;\n'+shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n dcPos=(modelMatrix*vec4(transformed,1.)).xyz;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+    #include <roughnessmap_fragment>
+    vec3 station=texture2D(stationMap,dcPos.xz*.3125).rgb;
+    diffuseColor.rgb*=.57+.64*min(station*2.4,vec3(1.12));
+    diffuseColor.rgb*=.82+.24*texelRoughness.r;
+   `);
+  shader.fragmentShader='uniform sampler2D stationMap; varying vec3 dcPos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 dcRay=normalize(dcPos-cameraPosition);
+   vec2 dcHit=dcPos.xz+dcRay.xz*3.92/max(.1,-dcRay.y);
+   vec2 dcGap=abs(mod(dcHit+vec2(0.,2.05),vec2(3.,4.1))-vec2(1.5,2.05));
+   float dcMask=1.-smoothstep(8.5,10.,max(abs(dcHit.x),abs(dcHit.y)));
+   float dcBand=exp(-pow(max(dcGap.x-.89,0.)*2.2,2.)-dcGap.y*dcGap.y*2.4);
+   outgoingLight+=vec3(.56,.79,1.)*dcMask*dcBand*max(.0,1.-roughnessFactor)*.36;
+   #include <opaque_fragment>`);
+ };
  const floor=new T.Mesh(new T.PlaneGeometry(room.width,room.depth),floorMat);
  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  box(18,.16,20,0,-.09,0,mat('#364759',.42,.5));
@@ -198,7 +209,7 @@ export function finishRoom({scene,room,racks,roof,frontWall,stationExit,mat,mats
   list.forEach((m,i)=>{m.updateMatrix();batch.setMatrixAt(i,m.matrix);m.removeFromParent()});
   fixtures.add(batch);
  }
- const ventMat=new MeshStandardNodeMaterial({map:colorMap('vents',512,512,vent),metalness:.42,roughnessMap:alloy,roughness:.64});
+ const ventMat=new T.MeshStandardMaterial({map:colorMap('vents',512,512,vent),metalness:.42,roughnessMap:alloy,roughness:.64});
  const guides=new T.Group();scene.add(guides);
  const stripe=new T.MeshBasicMaterial({color:0x62deef,toneMapped:false});
  for(const z of room.coldAisles){

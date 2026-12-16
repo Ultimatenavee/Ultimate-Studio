@@ -14,16 +14,14 @@ export function createTimeFrontTSL(
   ruins:T.Texture,
   erosion:T.Texture,
   age:any,
-  time:any,
-  viewDepth?:(q:any)=>[any,any]
+  time:any
 ){
   return Fn(()=>{
     const a=texture(present,rtUV(st))
     const b=texture(ruins,rtUV(st))
     const q=st.sub(.5)
     const u=q.mul(vec2(1.78,1))
-    const [da,db]=viewDepth?viewDepth(rtUV(st)):[a.a,b.a]
-    const terrain=max(0,min(da,db))
+    const terrain=max(0,min(a.a,b.a))
     const farField=exp(terrain.mul(-.117)).oneMinus()
     const d=length(u)
     const local=texture(erosion,u.mul(.59).add(vec2(time.mul(.04),time.mul(.012)))).r
@@ -42,8 +40,6 @@ export function createTimeFrontTSL(
     c.b.assign(mix(c.b,b.b,glow.mul(.43).mul(f)))
     c.addAssign(vec3(1,.68,.27).mul(glow.mul(.41).add(rim.mul(.51))).mul(float(.22).add(edge.mul(.8))))
     c.addAssign(vec3(.055,.081,.093).mul(sin(age.mul(Math.PI))).mul(local.add(.65)))
-    // The compatibility path delegates display encoding to Three.
-    if(viewDepth)return vec4(max(c,vec3(0)),1)
     const srgb:any=sRGBTransferOETF(max(c,vec3(0)))
     return vec4(srgb,1)
   })()

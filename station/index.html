@@ -112,14 +112,7 @@
     body.help #boarding{bottom:105px}
     body:has(#returnHint.show) #boarding{display:none}
     #reflections{top:80px}
-    #loading.failed{opacity:1;visibility:visible;z-index:30;pointer-events:auto}
-    #recovery{display:none}
-    #loading.failed #recovery{display:flex;grid-column:1/-1;justify-content:center;flex-wrap:wrap;gap:10px}
-    #recovery button{font-size:14px;font-weight:600;padding:9px 14px;border:1px solid #ffffff52;border-radius:7px;color:#fff}
-    #recovery button:hover{background:#ffffff15}
-    #recovery #goHall{background:#ffae64;color:#1f1812;border-color:transparent}
-    #recovery #goHall:hover{background:#ffc691}
-    #recovery button[hidden]{display:none}
+    body:has(#loading.failed) #loading{opacity:1;visibility:visible}
   </style>
 </head>
 <body class="help">
@@ -132,11 +125,6 @@
       <span class="badge">น<b>08</b></span><strong lang="th">หมอชิต</strong><small>17:24</small>
       <div class="line" role="progressbar" aria-labelledby="status" aria-valuenow="0"></div>
       <div id="status" role="status"><span lang="th">กรุงเทพฯ　/　กำลังโหลด…</span></div>
-      <div id="recovery">
-        <button type="button" id="retryStation">ลองอีกครั้ง</button>
-        <button type="button" id="tryWebGL" hidden>ลองใช้ WebGL 2</button>
-        <button type="button" id="goHall">ไปศูนย์ข้อมูล →</button>
-      </div>
       <div id="rotateHint">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="14" height="10" rx="2"/><path d="M19 5a5 5 0 0 1 2 4m-2-4v3h3"/></svg>
 
