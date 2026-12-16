@@ -20,7 +20,7 @@ function stationName(west: boolean) {
     rect(c, '#f0f4ef', 0, 0, 1840, 572)
     const green = '#208238'
     number(c, '08', 466, 149, 173)
-    txt(c, 'หมอชิต', 913, 129, 174)
+    txt(c, 'หมอชิต', 880, 122, 147, ink, 700, undefined, 570)
     txt(c, 'สายสุขุมวิท', 915, 252, 61)
     txt(c, 'จตุจักร', 1326, 119, 44, ink, 400)
     txt(c, 'กรุงเทพฯ', 1325, 179, 40, ink, 400, '"Malgun Gothic",sans-serif')
@@ -42,9 +42,9 @@ function stationName(west: boolean) {
     txt(c, 'หมอชิต', 920, 481, 92)
     for (const right of [false, true]) {
       const next = west === right
-      const x = right ? 1477 : 363
+      const x = right ? 1450 : 390
       number(c, next ? '09' : '07', right ? 1712 : 128, 477, 113)
-      txt(c, next ? 'ห้าแยกลาดพร้าว' : 'สะพานควาย', x, 447, 49)
+      txt(c, next ? 'ห้าแยกลาดพร้าว' : 'สะพานควาย', x, 447, 49, ink, 700, undefined, 380)
       txt(c, next ? 'ไปคูคต' : 'ไปเคหะฯ', x, 521, 52)
     }
     const shade = c.createLinearGradient(0, 0, 0, 572)
@@ -101,12 +101,12 @@ function exitSign() {
     rect(c, '#ffda13', 0, 0, 1280, 357)
     rect(c, ink, 37, 37, 275, 275, 24)
     txt(c, '↓', 174, 152, 249, '#ffda13')
-    txt(c, 'ทางออก', 563, 116, 134)
-    txt(c, 'หมอชิต', 562, 253, 83)
+    txt(c, 'ทางออก', 550, 116, 112, ink, 700, undefined, 405)
+    txt(c, 'หมอชิต', 550, 253, 73)
     rect(c, ink, 786, 38, 5, 277)
-    txt(c, 'สวนจตุจักร', 1028, 124, 61)
-    txt(c, 'ตลาดนัด', 1028, 226, 52)
-    txt(c, 'เปลี่ยนสายรถไฟ', 1028, 291, 38)
+    txt(c, 'สวนจตุจักร', 1034, 102, 58)
+    txt(c, 'ตลาดนัด', 1034, 199, 50)
+    txt(c, 'เปลี่ยนสายรถไฟ', 1034, 277, 38)
   }, .81)
 }
 

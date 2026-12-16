@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {service,arrival,guideDoor,onPlatform} from '../station/src/boarding.ts';
+import {service,arrival,guideDoor,onPlatform,departure,doorsClose,rollOut,blackout,atPlatformEnd} from '../station/src/boarding.ts';
 
 let front=service(0).front;
 for(let frame=1;frame<=Math.ceil((arrival+3)*60);frame++){
@@ -35,3 +35,22 @@ for(const dt of [1/144,1/60,.072]){
  }
  assert(x< -4.99&&Math.abs(z-10)<.45)
 }
+
+for(const z of [-53,-51.5,51.5,53])assert(atPlatformEnd(z));
+for(const z of [-50.65,0,10.26,50.65])assert(!atPlatformEnd(z));
+assert.equal(departure(0).open,1);
+assert.equal(departure(doorsClose).turn,1);
+assert.equal(departure(rollOut).open,0);
+assert.equal(departure(rollOut).distance,0);
+assert.equal(departure(blackout).fade,1);
+let prev=departure(0);
+for(let i=1;i<=Math.ceil(blackout*120);i++){
+ const t=i/120,d=departure(t);
+ assert(d.open<=prev.open && d.front>=prev.front && d.fade>=prev.fade);
+ if(d.open)assert.equal(d.distance,0);
+ if(d.fade)assert(d.speed>0 && d.distance>0 && d.open===0);
+ assert.equal(d.done,t>=blackout);
+ for(let z=-50;z<=50;z+=5)assert(Math.abs((d.front-(z+d.distance))-(stopped.front-z))<1e-8);
+ prev=d;
+}
+console.log('PASS Both platform ends, closing doors, moving train, camera alignment and blackout.');

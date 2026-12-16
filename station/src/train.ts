@@ -27,8 +27,8 @@ function screens() {
     rect(c,'#ce4611',11,10,284,120)
     txt(c,'ด่วน',152,62,75,'white')
     txt(c,'ขบวนพิเศษ',151,112,30,'white')
-    txt(c,'ศูนย์ข้อมูล',550,58,85,'#fff2c9')
-    txt(c,'ปลายทาง',544,114,38,'#ffedcc')
+    txt(c,'ศูนย์ข้อมูล',550,54,72,'#fff2c9',700,undefined,465)
+    txt(c,'ปลายทาง',544,112,33,'#ffedcc')
     for(let j=0;j<800;j+=4)rect(c,'#0403028c',j,0,1,140)
     for(let j=0;j<140;j+=4)rect(c,'#04030277',0,j,800,1)
   },1.65)
@@ -104,6 +104,21 @@ function carriage(g:T.Group,panels:T.Group[],i:number,art:ReturnType<typeof scre
       for(const d of [-1,1]) {
         const panel=s<0?side:group(panels[d===1?0:1],1.426,0,g.position.z,Math.PI/2)
         const px=x+.34*d
+        // The original passing train used an opaque window decal. Cut a
+        // real aperture through the platform-side doors for the ride out.
+        if(s>0){
+          for(const sign of [-1,1]){
+            box(panel,edge,px+sign*.272,1.067,.08,.112,2.034,.045)
+            box(panel,rubber,px+sign*.209,1.36,.08,.025,1.026,.047)
+          }
+          box(panel,rubber,px-.334*d,1.067,.08,.014,2.034,.049)
+          box(panel,edge,px,.45,.08,.432,.8,.045)
+          box(panel,edge,px,1.978,.08,.432,.212,.045)
+          for(const y of [.861,1.859])box(panel,rubber,px,y,.08,.42,.029,.047)
+          box(panel,glass,px,1.36,.08,.4,.976,.014)
+          box(panel,orange,px,.721,.08,.656,.045,.05)
+          continue
+        }
         box(panel,shade,px,1.067,.063,.656,2.034,.029)
         box(panel,edge,px,1.062,.08,.638,1.997,.01)
         slab(panel,rubber,px,1.362,.095,.463,1.058,.039,.019)

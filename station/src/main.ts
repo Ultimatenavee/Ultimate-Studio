@@ -8,7 +8,7 @@ import { ageMaps, breeze } from './patina'
 import { stationUI, StartupError } from './ui'
 import { illuminate } from './illumination'
 import { gatePanels } from './railsGates'
-import { boarding,service } from './boarding'
+import { boarding,departure,doorsClose,rollOut,service } from './boarding'
 import { trainSpeed } from './daylight'
 import { checkTextureSupport, readTexture } from './ktx'
 import { loadSurfaces, scuffMap, setScuffMap } from './surface'
@@ -162,6 +162,12 @@ async function boot() {
   if(width!==innerWidth||height!==innerHeight||dpr!==devicePixelRatio)layout()
   window.addEventListener('resize',layout)
   window.visualViewport?.addEventListener('resize',layout)
+  const prompt=document.getElementById('boarding')!
+  const shade=document.getElementById('rideFade')!
+  const seat=new T.Vector3()
+  const facing=new T.Quaternion()
+  const doorView=new T.Quaternion().setFromEuler(new T.Euler(-.12,-Math.PI/2,0,'YXZ'))
+  let rideTime=0
   let prev=performance.now(),elapsed=0,dustTime=0
   function frame(now:number) {
     const wallTime=Math.max(0,Math.min((now-prev)*.001,.5))
@@ -176,8 +182,9 @@ async function boot() {
     breeze.value=elapsed
     ui.display(elapsed,transit.age.value,transit.future)
     dustTime+=dt*(transit.running?transit.velocity.value/trainSpeed:1)
+    const ride=boarding.transferring?departure(rideTime+=wallTime):null
+    const state=ride??service(transit.railSeconds)
     if(transit.age.value<1){
-      const state=service(transit.railSeconds)
       train(state.front,state.open)
       gates[0].position.z=-1.09*state.open
       gates[1].position.z=1.09*state.open
@@ -190,17 +197,33 @@ async function boot() {
       leaves(elapsed)
       fish(elapsed)
     }
-    boarding.ready=!transit.future&&transit.age.value===0&&service(transit.railSeconds).open===1
-    const message=transit.future?'กด T เพื่อกลับมาขึ้นรถไฟ':boarding.ready?'ประตูเปิดแล้ว · เดินเข้ารถไฟชานชาลา ๑ ไปศูนย์ข้อมูล':transit.running?'รถไฟกำลังเข้าจอด · รอหลังเส้นสีเหลือง':'คลิกเพื่อเริ่มเดินทางไปศูนย์ข้อมูล'
-    const prompt=document.getElementById('boarding')!
-    if(prompt.textContent!==message)prompt.textContent=message
+    const crossing=transit.seconds>=0
+    boarding.ready=!ride&&!crossing&&!transit.future&&transit.age.value===0&&state.open===1
     const speed=walk(dt,elapsed)
-    if(camera.position.x < -4.99 && boarding.ready && !boarding.transferring){
+    if(ride){
+      camera.position.set(T.MathUtils.lerp(seat.x,-6.24,ride.step),
+        T.MathUtils.lerp(seat.y,1.51,ride.step),
+        T.MathUtils.lerp(seat.z,Math.round(seat.z/5)*5,ride.step)+ride.distance)
+      camera.quaternion.copy(facing).slerp(doorView,ride.turn)
+      shade.style.opacity=String(ride.fade)
+      const phase=rideTime<doorsClose?'boarding':rideTime<rollOut?'closing':ride.fade?'fade':'departing'
+      if(document.body.dataset.ride!==phase)document.body.dataset.ride=phase
+      if(ride.done){
+        document.exitPointerLock?.()
+        window.parent.postMessage('mo-chit:boarded',location.origin)
+        return
+      }
+    }else if(camera.position.x< -4.99 && boarding.ready){
       boarding.transferring=true
-      document.exitPointerLock?.()
-      window.parent.postMessage('mo-chit:boarded',location.origin)
-      return
+      seat.copy(camera.position)
+      facing.copy(camera.quaternion)
+      window.parent.postMessage('mo-chit:departing',location.origin)
     }
+    const message=ride ? (rideTime<doorsClose?'ขึ้นรถไฟแล้ว':rideTime<rollOut?'ประตูกำลังปิด':'กำลังออกจากสถานีหมอชิต')
+      : crossing?'':transit.future?'กด T เพื่อกลับมาขึ้นรถไฟ'
+      : boarding.ready?'ประตูเปิดแล้ว · ขึ้นรถไฟไปศูนย์ข้อมูล หรือเดินไปสุดชานชาลาเพื่อข้ามเวลา'
+      : transit.running?'รอรถไฟหลังเส้นสีเหลือง · เดินไปสุดชานชาลาเพื่อข้ามเวลา':'คลิกเพื่อเริ่มเดินทางไปศูนย์ข้อมูล'
+    if(prompt.textContent!==message)prompt.textContent=message
     perf.setFuture(transit.age.value>=.5)
     perf.begin(now)
     film.draw(elapsed,speed)

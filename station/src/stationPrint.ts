@@ -22,8 +22,8 @@ function fareMap() {
     const blue = '#172f54'
     rect(c, white, 0, 0, 800, 1100)
     rect(c, blue, 0, 0, 800, 94)
-    txt(c,'แผนที่รถไฟฟ้ากรุงเทพฯ',238,49,44,white)
-    txt(c,'เส้นทางจำลอง',615,48,26,white)
+    txt(c,'แผนที่รถไฟฟ้ากรุงเทพฯ',251,49,41,white,700,undefined,462)
+    txt(c,'เส้นทางจำลอง',637,48,26,white,700,undefined,264)
     const lines = [
       [orange, 0, 380, 420,380, 492,452, 642,452, 687,407, 687,256],
       ['#f8bf04', 0, 394, 412,394, 484,466, 760,466, 800,426],
@@ -101,18 +101,21 @@ function festival() {
 
 export async function posters() {
   const loader = new ImageLoader().setPath(import.meta.env.BASE_URL + 'station/')
-  const [fuji, ramen] = await Promise.all([loader.loadAsync('train.webp'), loader.loadAsync('ramen.webp')])
+  const [kanchanaburi, ramen] = await Promise.all([loader.loadAsync('kanchanaburi.webp'), loader.loadAsync('ramen.webp')])
   const journey = label(800,1100,c => {
     rect(c,'#f9f4e9',0,0,800,1100)
-    c.drawImage(fuji,0,0,800,544)
-    txt(c,'เดินทางต่อไป',342,102,74,white,600,mincho)
-    txt(c,'ขบวนรถในวันวาน',351,655,62,'#142444',700,mincho)
-    txt(c,'ความทรงจำบนรางรถไฟ',339,754,38,'#112243')
-    rect(c,orange,67,804,665,4)
-    txt(c,'ภาพรถไฟ',200,880,48)
-    txt(c,'หอนิทรรศการ',563,875,26)
-    txt(c,'10:00–18:00   ปิดวันจันทร์   เข้าชมฟรี',396,956,34)
-    txt(c,'นิทรรศการภาพถ่ายรถไฟ',396,1040,26,'#1c5889')
+    c.drawImage(kanchanaburi,0,0,800,534)
+    c.save()
+    c.shadowColor='#092041'
+    c.shadowBlur=14
+    txt(c,'นั่งรถไฟเที่ยวไทย',312,87,64,white)
+    c.restore()
+    txt(c,'เส้นทางสายกาญจน์',400,634,64,'#142444')
+    txt(c,'เลียบลำน้ำแควน้อย ผ่านสะพานถ้ำกระแซ',400,730,36,'#112243',500,undefined,716)
+    rect(c,orange,67,795,665,4)
+    txt(c,'นิทรรศการภาพถ่ายรถไฟไทย',400,870,43)
+    txt(c,'10:00–18:00   ปิดวันจันทร์   เข้าชมฟรี',400,953,34)
+    txt(c,'หอนิทรรศการ สถานีหมอชิต',400,1030,28,'#1c5889')
     paper(c)
   },.14)
   const noodles = label(800,1100,c => {
@@ -129,7 +132,7 @@ export async function posters() {
     rect(c,'#c32815',639,323,98,435)
     vertical(c,'รสจัดจ้าน',687,425,64,white)
     txt(c,'ร้านราเมง',329,924,78,white,700,mincho)
-    txt(c,'เดินจากสถานีหมอชิต ๑ นาที',311,1028,34,white)
+    txt(c,'เดินจากสถานีหมอชิต ๑ นาที',302,1028,34,white,700,undefined,522)
     txt(c,'เปิดทุกวัน',670,1028,30,'#ffc756')
     paper(c)
   },.13)

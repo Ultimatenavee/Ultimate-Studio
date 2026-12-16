@@ -1,6 +1,6 @@
-# 駅構内ポスターの写真
+# ภาพบนโปสเตอร์ในสถานี
 
-次の2点は Wikimedia Commons で公開された [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) の写真です。WebP に縮小変換してポスターに組み込みました。広告とイベントは架空です。
+- `kanchanaburi.webp` ภาพประกอบที่สร้างด้วย AI อ้างอิงบรรยากาศทางรถไฟสายกาญจนบุรี
+- `ramen.webp` [Spicy miso ramen](https://commons.wikimedia.org/wiki/File:Spicy_miso_ramen.jpg) โดย Douglas Perkins เผยแพร่แบบ CC0 ผ่าน Wikimedia Commons
 
-- `train.webp` は Shellparakeet 撮影の [0 fuji.JPG](https://commons.wikimedia.org/wiki/File:0_fuji.JPG) を使用。
-- `ramen.webp` は Douglas Perkins 撮影の [Spicy miso ramen.jpg](https://commons.wikimedia.org/wiki/File:Spicy_miso_ramen.jpg) を使用。
+โฆษณาและนิทรรศการในฉากเป็นเรื่องสมมติ

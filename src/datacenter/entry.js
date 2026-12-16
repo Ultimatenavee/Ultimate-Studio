@@ -102,14 +102,35 @@ function watchContext(current){
   useElevation('การเชื่อมต่อ WebGL 2 หยุดทำงาน');
  },{once:true});
 }
-let arrivedByTrain=false;
+const stationAvailable=document.documentElement?.dataset?.station==='enabled';
+let openingStation=false;
+async function visitStation(){
+ if(openingStation)return;
+ openingStation=true;
+ try{
+  const {openStation}=await import('./mo-chit.js');
+  openStation(async()=>{
+   try{
+    if(!scene)return await enterHall();
+    await scene.returnFromStation();
+    await goToAisle(1);
+    scene.renderReady();
+   }finally{openingStation=false}
+  });
+ }catch(error){
+  openingStation=false;
+  console.warn('สถานีหมอชิต',error);
+  if(!scene)enterHall();
+  else await goToAisle(1);
+ }
+}
 function start(){
  if(loading)return loading;
  if(scene)return Promise.resolve();
  loading=bootScene().finally(()=>{loading=null});
  return loading;
 }
-async function bootScene(){flat?.close();$('fallback').hidden=false;$('fallback').classList.add('is-loading');$('loadCount').textContent='เตรียมระบบและฉาก 3D';$('viewport').setAttribute('aria-busy','true');$('openMuseum').disabled=true;$('load3d').disabled=true;$('loadStatus').textContent='กำลังโหลด AI Datacenter…';try{const {createScene}=await waitForStartup(import('./site.js'),30000,'โหลดโปรแกรม 3D');scene=await createScene($('viewport'),{arrivedByTrain,onReducedGraphics:()=>qualityChanged('performance'),onCabling:()=>designer?.wire(),onDesignExport:()=>designer?.export(),onToolPick:(i,u)=>designer?.pick(i,u),onCablePick:ids=>designer?.cable(ids),onCableHover:lead=>designer?.hoverCable(lead),onToolFrame:project=>designer?.frame(project),editingHardware:()=>designer?.active(),onStartup:message=>{$('loadStatus').textContent=message;},onArea:id=>{if(id!=='datacenter')designer?.close();$('workspaceLabel').textContent=AREA_NAMES[id];campusMenu?.refresh();},onTempleModel:status=>{const label=$('templeModelStatus');label.hidden=!['loading','fallback'].includes(status);label.textContent=status==='loading'?'กำลังโหลดองค์พระรูปทรงใหม่…':'โหลดโมเดลใหม่ไม่สำเร็จ · กำลังใช้แบบสำรอง';},onTemple:near=>{$('templeAction').hidden=!near;},onBlessing:blessingState,onDeviceInspect:inspectRackDevice,onDeviceHover:anchor=>powerHover?.show(anchor),onAssets:state=>{$('loadCount').textContent=`ภาพอุปกรณ์ ${state.loaded} / ${state.total} รายการ`+(state.failed?` · โหลดไม่ได้ ${state.failed} รายการ`:'');},onMuseumReady:()=>museumUI?.applyLighting(),onDrone:droneState,onMuseumDevice:id=>museumUI?.inspect(id),onMuseumAction:action=>museumUI?.action(action),onMuseumZone:id=>museumUI?.zone(id),onMuseumNear:model=>museumUI?.near(model),onTour:value=>museumUI?.tour(value),onPerformance:showPerformance,onQuality:qualityChanged,onRotate:active=>{$('rotateOverview').textContent=active?'Ⅱ หมุน':'▶ หมุน';$('rotateOverview').setAttribute('aria-pressed',String(active));},onDeselect:()=>{editor?.cancel();editor?.select(null);powerNotices?.clear();powerPanelKey='';$('inspector').hidden=true;$('toggleInspector').setAttribute('aria-expanded','false');$('inspectCard').hidden=true;$('rackLayout').textContent='จัดวางหน้าตรง';closeRackCamera();},onPowerDeviceAnchors:anchors=>powerNotices?.position(anchors),onSelect:onRackSelect,onRackFront:i=>{showFrontRack(i);openRackLibrary()},onPowerAnchor:({visible})=>{ $('rackPowerBadge').hidden=!visible;if(!visible)setPowerOpen(false);},onDeviceDragStart:origin=>editor?.beginDirectMove(origin),onDeviceDragMove:hit=>editor?.previewDirectMove(hit),onDeviceDragEnd:hit=>editor?.endDirectMove(hit),onDeviceDragCancel:()=>editor?.cancelDirectMove(),onLanding:hit=>editor?.landing(hit),onCancelPlace:()=>editor?.cancel(),onWalk:walkState,onHint:t=>$('navHint').textContent=t,onPosition:(x,z,yaw)=>{if(['museum','datacenter'].includes(scene?.currentArea?.()))museumUI?.position(x,z,yaw);campusMenu?.position(x,z,yaw)},motion:$('motion').checked});watchContext(scene);$('loadStatus').textContent='กำลังเตรียมภาพอุปกรณ์และพื้นผิว…';await scene.assetsReady(1800);setLayer();scene.quality($('qualitySelect').value);const launch=new URLSearchParams(location.search);
+async function bootScene(){flat?.close();$('fallback').hidden=false;$('fallback').classList.add('is-loading');$('loadCount').textContent='เตรียมระบบและฉาก 3D';$('viewport').setAttribute('aria-busy','true');$('openMuseum').disabled=true;$('load3d').disabled=true;$('loadStatus').textContent='กำลังโหลด AI Datacenter…';try{const {createScene}=await waitForStartup(import('./site.js'),30000,'โหลดโปรแกรม 3D');scene=await createScene($('viewport'),{onStation:stationAvailable?visitStation:null,onReducedGraphics:()=>qualityChanged('performance'),onCabling:()=>designer?.wire(),onDesignExport:()=>designer?.export(),onToolPick:(i,u)=>designer?.pick(i,u),onCablePick:ids=>designer?.cable(ids),onCableHover:lead=>designer?.hoverCable(lead),onToolFrame:project=>designer?.frame(project),editingHardware:()=>designer?.active(),onStartup:message=>{$('loadStatus').textContent=message;},onArea:id=>{if(id!=='datacenter')designer?.close();$('workspaceLabel').textContent=AREA_NAMES[id];campusMenu?.refresh();},onTempleModel:status=>{const label=$('templeModelStatus');label.hidden=!['loading','fallback'].includes(status);label.textContent=status==='loading'?'กำลังโหลดองค์พระรูปทรงใหม่…':'โหลดโมเดลใหม่ไม่สำเร็จ · กำลังใช้แบบสำรอง';},onTemple:near=>{$('templeAction').hidden=!near;},onBlessing:blessingState,onDeviceInspect:inspectRackDevice,onDeviceHover:anchor=>powerHover?.show(anchor),onAssets:state=>{$('loadCount').textContent=`ภาพอุปกรณ์ ${state.loaded} / ${state.total} รายการ`+(state.failed?` · โหลดไม่ได้ ${state.failed} รายการ`:'');},onMuseumReady:()=>museumUI?.applyLighting(),onDrone:droneState,onMuseumDevice:id=>museumUI?.inspect(id),onMuseumAction:action=>museumUI?.action(action),onMuseumZone:id=>museumUI?.zone(id),onMuseumNear:model=>museumUI?.near(model),onTour:value=>museumUI?.tour(value),onPerformance:showPerformance,onQuality:qualityChanged,onRotate:active=>{$('rotateOverview').textContent=active?'Ⅱ หมุน':'▶ หมุน';$('rotateOverview').setAttribute('aria-pressed',String(active));},onDeselect:()=>{editor?.cancel();editor?.select(null);powerNotices?.clear();powerPanelKey='';$('inspector').hidden=true;$('toggleInspector').setAttribute('aria-expanded','false');$('inspectCard').hidden=true;$('rackLayout').textContent='จัดวางหน้าตรง';closeRackCamera();},onPowerDeviceAnchors:anchors=>powerNotices?.position(anchors),onSelect:onRackSelect,onRackFront:i=>{showFrontRack(i);openRackLibrary()},onPowerAnchor:({visible})=>{ $('rackPowerBadge').hidden=!visible;if(!visible)setPowerOpen(false);},onDeviceDragStart:origin=>editor?.beginDirectMove(origin),onDeviceDragMove:hit=>editor?.previewDirectMove(hit),onDeviceDragEnd:hit=>editor?.endDirectMove(hit),onDeviceDragCancel:()=>editor?.cancelDirectMove(),onLanding:hit=>editor?.landing(hit),onCancelPlace:()=>editor?.cancel(),onWalk:walkState,onHint:t=>$('navHint').textContent=t,onPosition:(x,z,yaw)=>{if(['museum','datacenter'].includes(scene?.currentArea?.()))museumUI?.position(x,z,yaw);campusMenu?.position(x,z,yaw)},motion:$('motion').checked});watchContext(scene);$('loadStatus').textContent='กำลังเตรียมภาพอุปกรณ์และพื้นผิว…';await scene.assetsReady(1800);setLayer();scene.quality($('qualitySelect').value);const launch=new URLSearchParams(location.search);
   if(launch.get('room')!=='museum'){
    scene.stopPresentation();await waitForStartup(scene.visitCampus('datacenter',false));
    if(launch.get('view')==='aisle'||(!launch.has('view')&&!launch.has('room')&&!launch.has('workspace')))await goToAisle(1);
@@ -238,8 +259,7 @@ $('closeWelcome').onclick=()=>{$('welcomeHint').hidden=true;};
 museumUI=setupMuseumUI({getScene:()=>scene,getEditor:()=>editor,onMode:active=>{if(active){$('deviceLibrary').hidden=true;$('inspector').hidden=true;} }});
 campusMenu=setupCampusMenu({getScene:()=>scene,racks,destinations:DESTINATIONS,onNavigate:id=>{$('workspaceLabel').textContent=AREA_NAMES[id]||AREA_NAMES.datacenter;},onOpen:()=>{$('welcomeHint').hidden=true;setWalkMenu(false);for(const id of ['deviceLibrary','inspector','helpPanel','walkGuide','museumDirectory','museumLightroom'])if($(id))$(id).hidden=true;$('toggleLibrary').setAttribute('aria-expanded','false');$('toggleInspector').setAttribute('aria-expanded','false');}});
 for(const id of ['toggleLibrary','toggleInspector'])$(id).addEventListener('click',()=>campusMenu?.close());
-function enterHall(boarded=false){
- arrivedByTrain=boarded;
+function enterHall(){
  updateMap();showRack(editor.startRack||0,false);setLayer();start();
  return loading;
 }
@@ -248,6 +268,5 @@ if(document.documentElement?.dataset?.startAt!=='station'){
  enterHall();
  if(!params.has('layout')&&!params.has('debug')&&!params.has('workspace'))editor.projects?.open();
 }else{
- import('./mo-chit.js').then(({openStation})=>openStation(enterHall))
-  .catch(error=>{console.warn('สถานีหมอชิต',error);enterHall()});
+ void visitStation();
 }

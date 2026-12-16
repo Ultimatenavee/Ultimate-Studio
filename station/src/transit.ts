@@ -1,6 +1,7 @@
 import { MathUtils, Vector4 } from 'three'
 import { renderGroup, uniform } from 'three/tsl'
-import { nose, trainSpeed } from './daylight'
+import { atPlatformEnd, boarding } from './boarding'
+import { trainSpeed } from './daylight'
 
 // One crossing per playthrough. The clock for the train can stop while the
 // camera, player's footfalls, and objects caught in the tide keep moving.
@@ -11,7 +12,7 @@ export const duration=14.65
 
 export const transit={
   running:false,
-  triggered:true,
+  triggered:false,
   railSeconds:0,
   seconds:-1,
   impactZ:0,
@@ -34,12 +35,16 @@ export const transit={
     this.manual=false
     this.age.value=0
     this.railSeconds=0
-    this.triggered=true
+    this.triggered=false
     this.seconds=-1
     this.running=true
   },
   advance(dt:number,z:number) {
-    if(!this.triggered && this.running && nose.value>=z+6 && this.railSeconds>0) {
+    // Rearm only after returning to the middle, so T can take the player
+    // back to the present without immediately starting a second eclipse.
+    if(!this.future && !this.age.value && this.seconds<0 && Math.abs(z)<46)this.triggered=false
+    if(!this.triggered && this.running && !boarding.transferring && atPlatformEnd(z)) {
+      this.manual=false
       this.seconds=0
       this.impactZ=z
       this.triggered=true

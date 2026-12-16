@@ -103,7 +103,12 @@
     body,.sign strong,#status,#guide,#date,#boarding,#returnHint,#reflections,button{font-family:MoChit,sans-serif;letter-spacing:normal}
     .sign strong{letter-spacing:0}
     #boarding{z-index:1;display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111412cf;color:white;padding:8px 17px;border-radius:7px;font-size:15px;white-space:nowrap;pointer-events:none}
-    body.ready #boarding{display:block}
+    body.ready #boarding:not(:empty){display:block;max-width:92vw;white-space:normal;text-align:center}
+    #stationFps{display:none;position:fixed;top:18px;left:20px;background:#111b1fea;border:1px solid #ffffff40;color:#ffffff;font:600 14px/20px monospace;pointer-events:none;border-radius:7px;padding:7px 12px}
+    body.ready:not(.perf) #stationFps{display:block}
+    body[data-ride] #guide,body[data-ride] #reflections{display:none}
+    #rideFade{position:fixed;inset:0;pointer-events:none;z-index:20;opacity:0;background:black}
+
     body.help #boarding{bottom:105px}
     body:has(#returnHint.show) #boarding{display:none}
     #reflections{top:80px}
@@ -112,6 +117,8 @@
 </head>
 <body class="help">
   <div id="boarding" role="status"></div>
+  <div id="rideFade"></div>
+  <output id="stationFps" aria-live="off">… FPS</output>
   <canvas tabindex="0"></canvas>
   <div id="loading">
     <div class="sign">

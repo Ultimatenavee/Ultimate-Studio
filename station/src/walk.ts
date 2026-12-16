@@ -87,10 +87,12 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     velocity.set(0,0)
   }
   function restart(){
+    if(boarding.transferring)return
     pos.set(start.x,start.z)
     aim=yaw=start.yaw
     tilt=pitch=start.pitch
     height=1.564
+    camera.position.set(start.x,height,start.z)
     roll=cycle=weight=crouch=0
     crouchToggle=false
     btnCrouch?.setAttribute('aria-pressed','false')
@@ -168,6 +170,7 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     if(locked()||dragging)move(e.movementX,e.movementY)
   })
   function cross(){
+    if(boarding.transferring)return
     ui.acknowledgeTravel()
     begin()
     transit.travel()
@@ -202,6 +205,10 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
   window.addEventListener('keyup',e=>keys.delete(e.code))
   const down=(code:string)=>Number(keys.has(code))
   return (dt:number,t:number)=>{
+    if(boarding.transferring){
+      audio.position(camera.position.x,camera.position.z,camera.rotation.y)
+      return 0
+    }
     const time=transit.seconds
     if(time<0){
       manual=false
@@ -211,10 +218,9 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     const strafe=clamp(down('KeyD')-down('KeyA')+stickX,-1,1)
     const forward=clamp(down('KeyW')-down('KeyS')+stickY,-1,1)
     const stickMag=Math.hypot(stickX,stickY)
-    // Only a stationary viewer glances up automatically. Any look or walking
-    // input takes over immediately, from the angle already on screen.
+    // At either end, glance toward the sun even if W is still held.
+    // Mouse or arrow-key look takes over from the current angle.
     if(!transit.manual && time>.4 && time<4.5) {
-      if(strafe||forward)manual=true
       if(!manual){
         if(turnFrom===undefined){turnFrom=aim;tiltFrom=tilt}
         const u=T.MathUtils.smootherstep(time,.67,4.18)

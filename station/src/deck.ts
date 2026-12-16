@@ -155,14 +155,17 @@ function stairwell(root:T.Group) {
     c.fillStyle='#fbbd00'
     c.fillRect(0,0,1024,256)
     c.fillStyle='#181815'
-    c.font='bold 145px MoChit,"Yu Gothic",sans-serif'
-    c.fillText('↓  ทางออก',35,155)
-    c.font='bold 45px MoChit,Arial'
-    c.fillText('ออก',280,215)
-    c.font='bold 62px MoChit,"Yu Gothic",sans-serif'
-    c.fillText('สวนจตุจักร',545,122)
-    c.font='bold 36px MoChit,Arial'
-    c.fillText('ตลาดนัดจตุจักร',559,190)
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.font='bold 144px Arial'
+    c.fillText('↓',86,122,120)
+    c.font='bold 104px MoChit'
+    c.fillText('ทางออก',337,128,350)
+    c.fillRect(543,34,5,188)
+    c.font='bold 60px MoChit'
+    c.fillText('สวนจตุจักร',785,86,420)
+    c.font='600 44px MoChit'
+    c.fillText('ตลาดนัดจตุจักร',785,172,420)
   },.38)
   box(root,black,0,2.68,-11.79,2.1,.55,.16)
   box(root,exit,0,2.68,-11.701,2.05,.515,.012)

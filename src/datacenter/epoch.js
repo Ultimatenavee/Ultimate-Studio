@@ -63,11 +63,11 @@ const fragment=`
   return c+vec3(.055,.081,.093)*sin(age*3.141593)*(local+.65);
  }
  vec3 eclipse(float t){
-  vec2 plane=vec2(aspect,1.),center=vec2(.5,.549);
+  vec2 plane=vec2(aspect,1.),center=vec2(.5+min(.15,.18/aspect),.653);
   vec2 offset=(uv0-center)*plane;
   float grow=smoothstep(.155,.339,t)*(1.-smoothstep(.478,.602,t));
   float night=smoothstep(.062,.236,t)*(1.-smoothstep(.533,.681,t));
-  float radius=.0001+min(.144,.147*aspect)*grow;
+  float radius=.0001+min(.078,.09*aspect)*grow;
   float tilt=.08+.19*sin(t*4.);
   vec2 p=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*offset/radius;
   float d=max(.001,length(p));
@@ -160,8 +160,9 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   // Keep the player's position, aim, orbit, and rack selection untouched.
   // Only the tilt uses live 3D. Reuse the peak view throughout the eclipse.
   const pose=camera.clone(),eye=camera.clone();
-  const yaw=new T.Euler().setFromQuaternion(pose.quaternion,'YXZ').y;
-  const zenith=new T.Quaternion().setFromEuler(new T.Euler(1.185,yaw,-.035,'YXZ'));
+  // Use the station's auto-look pose (walk.ts) so the horizon remains visible.
+  const horizon=new T.Quaternion().setFromEuler(new T.Euler(.117,-.396,0,'YXZ'));
+  const stationFov=pose.aspect<1?Math.min(84,68+(1-pose.aspect)*28):Math.max(52,68-(pose.aspect-1)*9);
   const dims=renderer.getDrawingBufferSize(new T.Vector2());
   const scale=Math.min(1,(lite?930:1660)/Math.max(dims.x,dims.y));
   const w=Math.max(1,Math.round(dims.x*scale)),h=Math.max(1,Math.round(dims.y*scale));
@@ -182,7 +183,7 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   const sky=year===2026?city.sky.clone():null;
   if(sky){sky.frustumCulled=false;scene.add(sky)}
   return new Promise((done,reject)=>{
-   run={a,b,plane,stage,done,reject,camera:new T.Camera(),start:performance.now(),pose,eye,zenith,
+   run={a,b,plane,stage,done,reject,camera:new T.Camera(),start:performance.now(),pose,eye,horizon,stationFov,
     next,live:camera,before:year,ceilingMaterial,fade,sky,clearPasses,gallery:hall,roofUp:hall?.roof.visible,applied:false,lastLook:-1};
    onCrossing(run.start);
    invalidate();
@@ -206,8 +207,8 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   if(look===r.lastLook)return;
   if(r.lastLook<0){renderer.setRenderTarget(b);renderer.clear()}
   r.lastLook=look;
-  eye.quaternion.copy(pose.quaternion).slerp(r.zenith,look);
-  eye.fov=T.MathUtils.lerp(pose.fov,78,look);eye.updateProjectionMatrix();
+  eye.quaternion.copy(pose.quaternion).slerp(r.horizon,look);
+  eye.fov=T.MathUtils.lerp(pose.fov,r.stationFov,look);eye.updateProjectionMatrix();
   if(sky){
    const aperture=T.MathUtils.smoothstep(look,.14,.76);
    sky.visible=aperture>0;

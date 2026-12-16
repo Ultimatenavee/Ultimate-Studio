@@ -30,3 +30,24 @@ export function onPlatform(x:number,z:number,open:boolean){
 }
 
 export const boarding={ready:false,transferring:false}
+
+// One clock drives the doors, carriage, passenger and fade. Keep the camera
+// inside the same doorway as the car accelerates down the track.
+export const doorsClose=1.5
+export const rollOut=3.15
+export const blackout=7.8
+function ease(value:number){
+  const u=Math.max(0,Math.min(1,value))
+  return u*u*(3-2*u)
+}
+export function departure(time:number){
+  const moving=Math.max(0,time-rollOut)
+  const distance=1.05*moving*moving
+  return {
+    open:1-ease((time-doorsClose)/1.3), speed:2.1*moving,
+    distance,front:stop+distance,step:ease(time/1.05),turn:ease(time/1.45),
+    fade:ease((time-6)/(blackout-6)),done:time>=blackout
+  }
+}
+
+export function atPlatformEnd(z:number){return Math.abs(z)>=51.5}

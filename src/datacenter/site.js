@@ -5,6 +5,7 @@ import {createWalkTools} from './walk-tools.js';
 import {roomMap} from './room-map.js';
 
 export async function createScene(host,opts){
+ const stationExit=opts.onStation?{x:-5.3,z:10,width:2.6}:null;
  const indoorHost=document.createElement('div');
  indoorHost.className='ayothaya-surface';host.append(indoorHost);
  let area='datacenter',sitting=false,busy=false,interior,walkTools;
@@ -21,6 +22,14 @@ export async function createScene(host,opts){
  const tools=document.createElement('div');
  tools.className='dc-tools';
  tools.innerHTML='<button type="button" id="epochToggle" title="ข้ามเวลาระหว่างปี 2026 และ 2126 · T" aria-pressed="false">◉ 2126 · T</button><button type="button" id="cablingOpen" aria-expanded="false">⌁ เดินสาย</button><button type="button" id="designExport" title="ส่งผังตู้ไป Bayface">Bayface ↗</button><button type="button" id="visitPond" hidden title="เดินไปที่ขอบบ่อปลา">บ่อปลา</button><button type="button" id="dcAudio"></button>';
+ const stationButton=document.createElement('button');
+ if(stationExit){
+  stationButton.id='stationDoor';stationButton.type='button';
+  stationButton.textContent='ประตูไปหมอชิต';
+  stationButton.title='ไปหน้าประตู แล้วเดินผ่านเพื่อกลับชานชาลา';
+  stationButton.onclick=()=>{setSit(false);interior.viewStationDoor();interior.focusWalkInput()};
+  tools.insertBefore(stationButton,tools.querySelector('#dcAudio'));
+ }
  host.append(tools);
  tools.querySelector('#cablingOpen').onclick=()=>opts.onCabling?.();
  tools.querySelector('#designExport').onclick=()=>opts.onDesignExport?.();
@@ -34,6 +43,7 @@ export async function createScene(host,opts){
  pond.onclick=()=>{setSit(false);interior.viewPond();bankLabel()};
  function syncTools(){
   for(const id of ['#cablingOpen','#designExport'])tools.querySelector(id).hidden=area!=='datacenter';
+  stationButton.hidden=area!=='datacenter';
   pond.hidden=interior.year()!==2126;bankLabel();walkTools?.refresh();
  }
  async function changeYear(year,instant=false){
@@ -70,7 +80,12 @@ export async function createScene(host,opts){
   if(!interior||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;
   if(e.code==='KeyT'){e.preventDefault();epoch.click();}
  },{capture:true,signal:postureInput.signal});
- function portal(x,z){return area==='museum'?z>10.85&&Math.abs(x+39)<1.45:z>9.35&&Math.abs(x)<1.45;}
+ function atStation(x,z){
+  return stationExit&&area==='datacenter'&&z>stationExit.z-.58&&Math.abs(x-stationExit.x)<stationExit.width/2-.18;
+ }
+ function portal(x,z){
+  return area==='museum'?z>10.85&&Math.abs(x+39)<1.45:atStation(x,z)||(z>9.35&&Math.abs(x)<1.45);
+ }
  function announce(){
   host.dataset.area=area;syncTools();
   opts.onArea?.(area,{});
@@ -92,10 +107,13 @@ export async function createScene(host,opts){
    return true;
   }finally{busy=false;}
  }
- try{interior=await createInterior(indoorHost,{...opts,indoorOnly:true,eyeHeight:1.5,stopAtPortal:portal,onStride:sound.stride,onSeason:sound.season,onCrossing:sound.crossing,
+ try{interior=await createInterior(indoorHost,{...opts,stationExit,indoorOnly:true,eyeHeight:1.5,stopAtPortal:portal,onStride:sound.stride,onSeason:sound.season,onCrossing:sound.crossing,
   onPosition(x,z,yaw){
    bankLabel();
    opts.onPosition?.(x,z,yaw);walkTools?.position(x,z,yaw);
+   if(!busy&&atStation(x,z)){
+    setSit(false);opts.onStation();return;
+   }
    if(!busy&&portal(x,z))travel(area==='museum'?'datacenter':'museum',true);
   },
   onWalk(value){bankLabel();if(!value)setSit(false);sitButton.hidden=!value;opts.onWalk?.(value);walkTools?.refresh();}
@@ -105,6 +123,10 @@ export async function createScene(host,opts){
  }
  const ensureHall=()=>{if(area!=='datacenter')switchRoom('datacenter');};
  const api=new Proxy({
+  async returnFromStation(){
+   if(interior.year()!==2026)await changeYear(2026,true);
+   setSit(false);
+  },
   currentArea:()=>area,soundStats:sound.stats,mapView:()=>roomMap(area,interior.mapObstacles?.(),interior.year()===2126),
   visitCampus:(id,walking=false)=>travel(id==='museum'?'museum':'datacenter',walking),
   visitZone:(id,walking=true)=>travel(id==='datacenter'?'datacenter':'museum',walking,id),
@@ -133,6 +155,7 @@ export async function createScene(host,opts){
  },{get(target,key){return key in target?target[key]:interior[key];}});
  walkTools=createWalkTools({host,getScene:()=>api});
  interior.setActive(true);announce();
- if(opts.arrivedByTrain||new URLSearchParams(location.search).get('year')==='2126')await changeYear(2126,true);
+ document.body.dataset.year=String(interior.year());
+ if(new URLSearchParams(location.search).get('year')==='2126')await changeYear(2126,true);
  return api;
 }

@@ -5,6 +5,7 @@
  const mobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
  const root = document.documentElement;
  if (mobile || direct || params.get('simulator') === '1') {
+  if (!mobile && !params.has('workspace')) root.dataset.station = 'enabled';
   if (!mobile && !direct) root.dataset.startAt = 'station';
   const src = document.currentScript.dataset.src;
   document.addEventListener('DOMContentLoaded', () => {

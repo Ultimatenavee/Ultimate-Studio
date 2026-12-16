@@ -9,6 +9,12 @@ const GRAPH_H = 26
 const REFRESH_MS = 200
 
 export function perfMonitor(renderer: WebGPURenderer, initialVisible: boolean) {
+  const compact = document.getElementById('stationFps')!
+  let sampleStart = 0, sampleFrames = 0
+  document.addEventListener('visibilitychange',()=>{
+    sampleStart=sampleFrames=0
+    lastFrameNow=0
+  })
   const root = document.getElementById('perf')!
   const fpsEl = document.getElementById('perfFps')!
   const modeEl = document.getElementById('perfMode')!
@@ -145,7 +151,7 @@ export function perfMonitor(renderer: WebGPURenderer, initialVisible: boolean) {
       if (!visible) return
       if (lastFrameNow > 0) {
         const interval = now - lastFrameNow
-        if (interval > 0 && interval < 500) {
+        if (interval > 0) {
           sumFrameMs += interval
           frames++
           history[head] = interval
@@ -160,6 +166,13 @@ export function perfMonitor(renderer: WebGPURenderer, initialVisible: boolean) {
       renderer.info.reset()
     },
     end(now: number) {
+      if(!sampleStart) sampleStart=now
+      else sampleFrames++
+      if(now-sampleStart>=700){
+        const fps=sampleFrames*1000/(now-sampleStart)
+        compact.textContent=(fps<10?fps.toFixed(1):Math.round(fps))+' FPS'
+        sampleStart=now;sampleFrames=0
+      }
       if (!visible) return
       sumCpuMs += performance.now() - frameStart
       lastCalls = renderer.info.render.drawCalls

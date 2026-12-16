@@ -84,3 +84,12 @@
  .home-content a { transition:none }
  .home-content a:is(:hover,:focus-visible) { transform:none }
 }
+
+#moChit::backdrop { background:transparent }
+/* Keep the frame counter clear of the walking controls and mini-map. */
+html[data-station="enabled"] .walking #performanceHud {
+ top:12px; left:14px; right:auto; bottom:auto;
+}
+@media (min-width:1121px) and (max-width:1320px) {
+ html[data-station="enabled"] .walking .dc-tools button { font-size:12px; padding-inline:9px }
+}

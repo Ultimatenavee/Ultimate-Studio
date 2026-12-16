@@ -17,12 +17,13 @@ export function rect(c: Page, color: string, x: number, y: number, w: number, h:
 }
 
 export function txt(c: Page, words: string, x: number, y: number, size: number, color = ink,
-    weight = 700, family = 'Arial, "BIZ UDGothic", Meiryo, sans-serif') {
+    weight = 700, family = 'Arial, "BIZ UDGothic", Meiryo, sans-serif', maxWidth?: number) {
   c.fillStyle = color
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.font = weight + ' ' + size + 'px MoChit, ' + family
-  c.fillText(words, x, y)
+  if(maxWidth===undefined)c.fillText(words,x,y)
+  else c.fillText(words,x,y,maxWidth)
 }
 
 export function group(parent: Object3D, x: number, y: number, z: number, ry = 0) {

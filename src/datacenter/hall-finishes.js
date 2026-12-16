@@ -81,7 +81,7 @@ function vent(c,w,h){
  for(let x=14;x<w;x+=80){c.fillStyle='#728794';c.fillRect(x,14,5,h-28);}
  for(const x of [8,w-8])for(const y of [8,h-8]){c.fillStyle='#384451';c.beginPath();c.arc(x,y,4,0,Math.PI*2);c.fill();}
 }
-export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,canvasTexture,loadingManager,invalidate,mobile,cabinetKit,textures}){
+export function finishRoom({scene,room,racks,roof,frontWall,stationExit,mat,mats,geos,box,canvasTexture,loadingManager,invalidate,mobile,cabinetKit,textures}){
  const colorMap=(name,w,h,draw)=>{
   const tex=canvasTexture('hall-'+name,w,h,draw);tex.anisotropy=4;return tex;
  };
@@ -156,14 +156,20 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
  for(const [len,z] of [[12,-4],[6,7]])box(.12,4.2,len,9,2.1,z,glass);
  box(.12,4.2,2,9,2.1,3,glass,bankGate);box(18,4.2,.12,0,2.1,-10,glass);
  for(const sign of [-1,1]){
-  box(7.4,4.2,.12,5.3*sign,2.1,10,glass,frontWall);
-  box(7.4,4.2,.03,5.3*sign,2.1,10.09,liner,frontWall);
+  const exit=sign<0&&stationExit;
+  const span=exit?(7.4-exit.width)/2:7.4;
+  const centres=exit?[-1,1].map(side=>exit.x+side*(exit.width+span)/2):[5.3*sign];
+  for(const x of centres){
+   box(span,4.2,.12,x,2.1,10,glass,frontWall);
+   box(span,4.2,.03,x,2.1,10.09,liner,frontWall);
+  }
+  if(exit)box(exit.width,.9,.14,exit.x,3.75,10,metal,frontWall);
   for(const y of [.13,3.99]){
    if(sign===1&&y<1){
     for(const [len,z] of [[12,-4],[6,7]])box(.16,.26,len,9,y,z,metal,scene,true);
     box(.16,.26,2,9,y,3,metal,bankGate);
    }else box(.16,.26,20,9*sign,y,0,metal,scene,true);
-   box(7.4,.26,.16,5.3*sign,y,10,metal,frontWall);
+   for(const x of centres)box(span,.26,.16,x,y,10,metal,frontWall);
   }
   for(let i=0;i<10;i++){
    const z=i*2-9;
