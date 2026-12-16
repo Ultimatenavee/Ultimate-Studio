@@ -7,7 +7,7 @@ const thai={
   canvas:'สถานีหมอชิต คลิกเพื่อเริ่ม ใช้เมาส์มองรอบตัว กด WASD เพื่อเดิน เมื่อประตูเปิดให้เดินเข้ารถไฟทางซ้ายเพื่อไปศูนย์ข้อมูล',
   nowTitle:'สถานีหมอชิต เวลา 17:24 น. · กรุงเทพมหานคร',futureTitle:'สถานีหมอชิต ฤดูร้อน ปี 2126 · กรุงเทพมหานคร',
   now:'ปัจจุบัน',future:'อีก 100 ปีข้างหน้า',station:'หมอชิต',forward:'ข้ามไปปี 2126',back:'กลับปี 2026',
-  webgpu:'เปิด WebGPU ไม่ได้ โปรดใช้เบราว์เซอร์ที่รองรับและเปิดการเร่งกราฟิก หรือเลือกไปศูนย์ข้อมูลทันที',
+  graphics:'เปิด WebGPU และ WebGL 2 ไม่ได้ กรุณาเปิดการเร่งกราฟิกในเบราว์เซอร์แล้วลองอีกครั้ง',
   hdr:'ฉากนี้ต้องใช้การ์ดจอที่รองรับภาพแบบ HDR',
   lost:'การเชื่อมต่อกับการ์ดจอขาดหาย กรุณาโหลดหน้าใหม่',
   compression:'การ์ดจอต้องรองรับการบีบอัดพื้นผิว',
@@ -15,7 +15,7 @@ const thai={
 }
 
 export class StartupError extends Error {
-  constructor(readonly reason:'webgpu'|'hdr'|'compression'|'lost',readonly detail='',cause?:unknown){
+  constructor(readonly reason:'graphics'|'hdr'|'compression'|'lost',readonly detail='',cause?:unknown){
     super(reason+' '+detail,{cause})
   }
 }
@@ -38,7 +38,20 @@ export function stationUI(startInFuture:boolean){
   const returnHint=document.getElementById('returnHint')!
   const loading=document.getElementById('loading')!
   const line=loading.querySelector<HTMLElement>('.line')!
+  const retry=document.querySelector<HTMLButtonElement>('#retryStation')!
+  const tryWebGL=document.querySelector<HTMLButtonElement>('#tryWebGL')!
+  retry.onclick=()=>location.reload()
+  tryWebGL.onclick=()=>{
+    const url=new URL(location.href)
+    url.searchParams.set('renderer','webgl2')
+    location.replace(url)
+  }
+  document.getElementById('goHall')!.onclick=()=>{
+    if(parent===window)location.assign('../?view=aisle')
+    else parent.postMessage('mo-chit:boarded',location.origin)
+  }
   const text=thai
+  let compatible=false
   let age=startInFuture?1:0, future=startInFuture, finish=0
   let crossed=startInFuture
   let failure:StartupError | 'load' | undefined
@@ -58,7 +71,7 @@ export function stationUI(startInFuture:boolean){
   setSSR(waterSSR.value)
 
   function updateTime(){
-    reflections.hidden=age===0
+    reflections.hidden=compatible||age===0
     if(age===1)crossed=true
     mobileCross.hidden=!crossed
     year.textContent=String(2026+Math.round(age*100))
@@ -88,6 +101,12 @@ export function stationUI(startInFuture:boolean){
   window.addEventListener('languagechange',localize)
 
   return {
+    compatibility(){
+      compatible=true
+      reflections.hidden=true
+      document.getElementById('status')!.textContent='กำลังโหลดสถานีด้วย WebGL 2…'
+      document.getElementById('perfMode')!.textContent='WebGL 2'
+    },
     ready(){
       cross.disabled=false
       touchUI.setAttribute('aria-hidden',String(!isMobile))
@@ -144,7 +163,11 @@ export function stationUI(startInFuture:boolean){
     fail(error:unknown){
       if(failure instanceof StartupError&&failure.reason==='lost')return
       failure=error instanceof StartupError?error:'load'
+      document.body.classList.remove('ready')
+      if(document.pointerLockElement)document.exitPointerLock()
+      tryWebGL.hidden=document.querySelector('canvas')?.dataset.renderer!=='webgpu'
       loading.classList.add('failed')
+      retry.focus({preventScroll:true})
       localize()
     }
   }

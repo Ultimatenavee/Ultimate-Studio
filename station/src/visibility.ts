@@ -147,7 +147,7 @@ export async function sectionStation(root:T.Group) {
         0,0,1,0, 0,0,0,1)
       clip.premultiply(crop)
     }
-    frustum.setFromProjectionMatrix(clip,T.WebGPUCoordinateSystem,camera.reversedDepth)
+    frustum.setFromProjectionMatrix(clip,camera.coordinateSystem,camera.reversedDepth)
     const scale=camera.projectionMatrix.elements[5]*Math.max(1,(target?.height??1080)/1080)
     const showStuds=reflectionFloor.value<-500
     for(const tile of paving){

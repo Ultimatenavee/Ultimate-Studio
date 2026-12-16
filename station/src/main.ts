@@ -1,3 +1,4 @@
+import { compatibleFilm, readCompatibleTexture } from './compatibility'
 import * as T from 'three'
 import { PMREMGenerator, WebGPURenderer } from 'three/webgpu'
 import { buildModel, futureModel } from './model'
@@ -36,19 +37,31 @@ async function boot() {
   const canvas=document.querySelector('canvas')!
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(61,innerWidth/innerHeight,.045,420)
-  camera.coordinateSystem=T.WebGPUCoordinateSystem
-  ;(camera as unknown as {_reversedDepth:boolean})._reversedDepth=true
   let renderer:WebGPURenderer
+  const forceWebGL=params.get('renderer')==='webgl2'||!('gpu' in navigator)
   try {
-    renderer=new WebGPURenderer({canvas,powerPreference:'high-performance',reversedDepthBuffer:true,trackTimestamp:true})
+    renderer=new WebGPURenderer({canvas,powerPreference:'high-performance',forceWebGL,
+      reversedDepthBuffer:!forceWebGL,trackTimestamp:!forceWebGL})
     await renderer.init()
   } catch(error) {
-    throw new StartupError('webgpu', '', error)
+    // A failed WebGPU configuration can leave the canvas bound to that
+    // context, preventing Three's built-in WebGL fallback from using it.
+    if(!forceWebGL){
+      const url=new URL(location.href)
+      url.searchParams.set('renderer','webgl2')
+      location.replace(url)
+      return
+    }
+    throw new StartupError('graphics', '', error)
   }
-  if(!(renderer.backend as {isWebGPUBackend?:boolean}).isWebGPUBackend)throw new StartupError('webgpu')
-  // Post-processing film/crossing passes perform display sRGB encoding and
-  // sRGB-space grain themselves, so write directly to the swapchain.
-  renderer.outputColorSpace=T.LinearSRGBColorSpace
+  const gpu=!!(renderer.backend as {isWebGPUBackend?:boolean}).isWebGPUBackend
+  canvas.dataset.renderer=gpu?'webgpu':'webgl2'
+  if(gpu){
+    camera.coordinateSystem=T.WebGPUCoordinateSystem
+    ;(camera as unknown as {_reversedDepth:boolean})._reversedDepth=true
+    // The WebGPU film handles its own display encoding.
+    renderer.outputColorSpace=T.LinearSRGBColorSpace
+  }else ui.compatibility()
   // A lost WebGPU device can leave pending startup work unanswered.
   let lost=false
   const onLost=()=>{
@@ -56,10 +69,10 @@ async function boot() {
     ui.fail(new StartupError('lost'))
   }
   renderer.onDeviceLost=onLost
-  checkTextureSupport(renderer)
+  if(gpu)checkTextureSupport(renderer)
   const maxTexDim=(renderer.backend as unknown as {device?:{limits?:{maxTextureDimension2D?:number}}}).device?.limits?.maxTextureDimension2D??4096
-  setMaxAtlasSize(isMobile?Math.min(4096,maxTexDim):maxTexDim)
-  const compressionReady=prewarmCompression(renderer)
+  setMaxAtlasSize(isMobile?Math.min(4096,maxTexDim):maxTexDim,gpu?1:.5)
+  const compressionReady=gpu?prewarmCompression(renderer):Promise.resolve()
   ui.progress(2)
   let loaded=0
   function loadedAsset<A extends T.Texture>(asset:A){
@@ -67,7 +80,7 @@ async function boot() {
     ui.progress(2+2*loaded)
     return asset
   }
-  const texture=(name:string)=>readTexture(name).then(loadedAsset)
+  const texture=(name:string)=>(gpu?readTexture(name):readCompatibleTexture(name)).then(loadedAsset)
   const [sky,summer,probes,afterlight,weather]=await Promise.all([
     texture('sunrise'),texture('summer'),loadProbes().then(loadedAsset),loadProbes(true).then(loadedAsset),
     ageMaps(loadSurfaces(texture))
@@ -111,22 +124,23 @@ async function boot() {
   later.add(ruins)
   ui.progress(58)
   await yieldPage()
-  const filter=new PMREMGenerator(renderer)
+  const filter=gpu?new PMREMGenerator(renderer):null
   const sun=await illuminate(scene,renderer,sky,await sectionStation(model),filter,i=>ui.progress(62+4*i))
   ui.progress(72)
   await yieldPage()
   const futureSun=await illuminate(later,renderer,summer,await sectionStation(ruins),filter,i=>ui.progress(76+4*i),true)
-  filter.dispose()
+  filter?.dispose()
   ui.progress(86)
   await yieldPage()
   const train=await passingTrain(scene,probes)
   await releaseCompression()
-  const particles=dust(scene,sun)
-  const pollen=dust(later,futureSun)
+  const particles=gpu?dust(scene,sun):()=>{}
+  const pollen=gpu?dust(later,futureSun):()=>{}
   const lift=suspendedDebris(scene)
   ui.progress(88)
   await yieldPage()
-  const film=optics(renderer,camera,{scene,sun},{scene:later,sun:futureSun},weather)
+  const film=gpu?optics(renderer,camera,{scene,sun},{scene:later,sun:futureSun},weather)
+    :compatibleFilm(renderer,camera,scene,later,summer,weather)
   const perf=perfMonitor(renderer,showPerf)
   ui.bindPerf(()=>perf.toggle())
   ui.syncPerf(showPerf)
@@ -152,12 +166,11 @@ async function boot() {
   walk(0,0)
   ui.progress(90)
   await film.prepare(i=>ui.progress(91+2*i))
-  releaseUploadedCpuMemory(
+  if(gpu)releaseUploadedCpuMemory(
     renderer,
     [scene,later],
     [sky,summer,probes,afterlight,weather.erosion,weather.bank,weather.waves]
   )
-  renderer.onDeviceLost=()=>ui.fail(new StartupError('lost'))
   if(lost)return
   if(width!==innerWidth||height!==innerHeight||dpr!==devicePixelRatio)layout()
   window.addEventListener('resize',layout)
@@ -173,6 +186,7 @@ async function boot() {
     const wallTime=Math.max(0,Math.min((now-prev)*.001,.5))
     const dt=Math.min(wallTime,.072)
     prev=now
+    if(lost)return
     if(document.hidden) {
       requestAnimationFrame(frame)
       return

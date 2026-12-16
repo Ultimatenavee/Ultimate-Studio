@@ -66,7 +66,7 @@ export async function createScene(host,opts){
  const renderer=new T.WebGPURenderer({antialias:true,powerPreference:'high-performance'});
  try{await renderer.init()}
  catch(cause){
-  try{renderer.dispose()}catch{} // The backend may only be partially initialized.
+  try{await renderer.dispose()}catch{} // The backend may only be partially initialized.
   throw Object.assign(new Error('3D renderer unavailable',{cause}),{code:'GL_UNAVAILABLE'});
  }
  const reduced=!renderer.backend.isWebGPUBackend;

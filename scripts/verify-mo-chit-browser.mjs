@@ -1,9 +1,11 @@
-// Run on a desktop browser with WebGPU. The local server must be running.
+// Run with the local server. Pass --webgl for the station compatibility path.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 
-const browser=await chromium.launch({executablePath:process.env.UTS_CHROMIUM,headless:!process.env.UTS_HEADED});
+const fallback=process.argv.includes('--webgl');
+const expected=fallback?'webgl2':'webgpu';
+const browser=await chromium.launch({args:fallback?['--disable-webgpu']:[],executablePath:process.env.UTS_CHROMIUM,headless:!process.env.UTS_HEADED});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];
@@ -16,6 +18,7 @@ try{
  const platform=page.frameLocator('#moChit iframe');
  await platform.locator('body.ready, #loading.failed').waitFor({timeout:240000});
  assert.equal(await platform.locator('#loading.failed').count(),0,await platform.locator('#status').innerText());
+ assert.equal(await platform.locator('canvas').getAttribute('data-renderer'),expected);
  assert.equal(await platform.locator('.sign strong').textContent(),'หมอชิต');
  await page.waitForTimeout(900);
  await shot('platform');
@@ -33,7 +36,7 @@ try{
  await page.locator('#moChit').waitFor({state:'detached',timeout:180000});
  assert.equal(await page.locator('body').getAttribute('data-year'),'2026');
  assert(await page.locator('#visitPond').isHidden());
- assert.equal(await page.locator('#viewport canvas[data-renderer]').getAttribute('data-renderer'),'webgpu');
+ assert.equal(await page.locator('#viewport canvas[data-renderer]').getAttribute('data-renderer'),expected);
  await shot('hall');
  await page.locator('#stationDoor').click();
  await shot('door');
@@ -52,5 +55,5 @@ try{
  await platform.locator('#year').filter({hasText:'2126'}).waitFor({state:'attached',timeout:120000});
  await shot('future');
  assert.deepEqual(errors,[]);
- console.log('PASS WebGPU departure to 2026, station return and platform-end crossing to 2126');
+ console.log('PASS '+expected+' departure to 2026, station return and platform-end crossing to 2126');
 }finally{await browser.close()}

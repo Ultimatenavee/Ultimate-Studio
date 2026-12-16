@@ -109,7 +109,7 @@ export function perfMonitor(renderer: WebGPURenderer, initialVisible: boolean) {
 
     fpsEl.textContent = fps > 0 ? `${Math.round(fps)} FPS` : '-- FPS'
     const refTag = inFuture ? (waterSSR.value ? ' · SSR' : ' · Planar') : ''
-    modeEl.textContent = `WebGPU · TRAA${refTag}`
+    modeEl.textContent = renderer.domElement.dataset.renderer==='webgl2'?'WebGL 2':`WebGPU · TRAA${refTag}`
     frameEl.textContent = avgFrame > 0 ? `${avgFrame.toFixed(1)} ms` : '—'
     gpuEl.textContent = gpuMs !== null ? `${gpuMs.toFixed(2)} ms` : '—'
     cpuEl.textContent = `${avgCpu.toFixed(2)} ms`
