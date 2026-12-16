@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 210">
+ <defs>
+  <linearGradient id="face"><stop stop-color="#b592ff"/><stop offset="1" stop-color="#8159ea"/></linearGradient>
+  <linearGradient id="top" x2="1" y2=".6"><stop stop-color="#fff"/><stop offset="1" stop-color="#dacaff"/></linearGradient>
+  <g id="device" stroke="#6041b4" stroke-width="1.5" stroke-linejoin="round">
+   <path d="M52 79 158 124 225 95v25l-67 29-106-45Z" fill="#6444bd"/>
+   <path d="M52 79 158 124v25L52 104Z" fill="url(#face)"/>
+   <path d="M52 79 119 50 225 95 158 124Z" fill="url(#top)"/>
+   <path d="m84 79 39-17m-31 20 39-17m-31 20 39-17m-31 20 39-17" stroke="#b89af3" stroke-width="3"/>
+   <g transform="translate(58 88) skewY(23)">
+    <rect width="61" height="13" rx="1" fill="#392978"/><path d="M3 6h55" stroke="#a782ef" stroke-width="8" stroke-dasharray="5 2"/>
+    <path d="M70 5h21" stroke="#82ffff" stroke-width="4" stroke-dasharray="4 4"/>
+   </g>
+   <path d="M168 125v12m5-14v12m5-14v12m5-14v12m5-14v12" stroke="#af90ff"/>
+  </g>
+ </defs>
+ <path d="M47 118 158 168 233 135 122 85Z" fill="#7451bc" opacity=".16"/>
+ <use href="#device" y="9"/><use href="#device" y="-21"/>
+ <g stroke-linecap="round">
+  <path d="m213 146 28 32" stroke="#432891" stroke-width="17"/>
+  <path d="m212 142 28 32" stroke="#8962ed" stroke-width="10"/>
+  <circle cx="190" cy="119" r="36" fill="#dce7ff" fill-opacity=".87" stroke="#452e9b" stroke-width="10"/>
+  <circle cx="188" cy="116" r="36" fill="none" stroke="#916afa" stroke-width="7"/>
+  <path d="M166 116q2-18 20-21" stroke="white" stroke-width="5" fill="none"/>
+  <path d="m177 119 9 9 16-19" stroke="#6039c5" stroke-width="5" fill="none" stroke-linejoin="round"/>
+ </g>
+</svg>

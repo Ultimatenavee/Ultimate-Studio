@@ -185,16 +185,16 @@ export function waterGarden(parent,maps,gallery,lite){
  solid(22,.08,48,9.32*side,-.39,0,base);
  const steel=new T.MeshStandardMaterial({map:maps.oxide,roughness:.86,metalness:.21});
  const deckFinish=new T.MeshStandardMaterial({color:0x879b93,map:maps.worn,roughness:.7,metalness:.19});
- solid(2.04,.19,12,deck-x,-.015,0,deckFinish);
- solid(.16,.07,12,deck-x+side*.91,.099,0,trim);
- solid(1.48,.1,2,deck-x-side*.38,.047,0,deckFinish);
+ solid(2.04,.19,12,deck-x,.055,0,deckFinish);
+ solid(.16,.07,12,deck-x+side*.91,.169,0,trim);
+ solid(1.48,.1,2,deck-x-side*.38,.103,0,deckFinish);
  function repeat(geo,mat,rows){
   const mesh=new T.InstancedMesh(geo,mat,rows.length);
   rows.forEach((row,i)=>mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(...row)));
   mesh.receiveShadow=true;pond.add(mesh);return mesh;
  }
  const range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
- repeat(new T.BoxGeometry(1.8,.012,.023),steel,range(40,i=>[deck-x,.086,i*.3-5.85]));
+ repeat(new T.BoxGeometry(1.8,.012,.023),steel,range(40,i=>[deck-x,.156,i*.3-5.85]));
  // Rusted conduits and partly submerged sleepers among the fish.
  repeat(new T.BoxGeometry(.07,.15,46),steel,[-.97,.97].map(v=>[v,-.22,0]));
  repeat(new T.BoxGeometry(2.55,.095,.22),steel,range(58,i=>[0,-.30,i*.79-22.5]));

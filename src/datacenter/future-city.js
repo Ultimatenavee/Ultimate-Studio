@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {stationPerimeter} from './station-landscape.js';
 import {waveTexture} from './tokyo-primitives.js';
 import {banks,waterGarden} from './tokyo-life.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -218,6 +219,8 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
  let state=2126;
  const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
  function add(key,x,y,z,angle=0,s=1,sy=s,sz=s){
+  // Keep the opposite platform clear of the tree trunks on the far bank.
+  if(!gallery&&x>15.3&&x<22.8&&['sapling','tree','garden'].includes(key))x+=7.6;
   // Keep the portal and the clear strip of the maintenance deck unobstructed.
   const out=(x-bank.wall)*bank.side;
   if((key==='tree'||key==='track')&&out>0&&out<5.33&&Math.abs(z-bank.z)<5.5)return;
@@ -327,6 +330,7 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
   add('bough',wall+side*2.67,3.65,centre+j*3.15,rand()*6,.69+rand()*.53);
   add('curtain',wall+side*2.65,3.55,centre+j*3.15,0,.79,.84,1.97);
  }
+ const disposePerimeter=gallery?null:stationPerimeter(root,maps,add);
  const materials={},wind={value:0};
  function populate(o,extra=false){
   if(!o.isMesh)return;
@@ -388,6 +392,7 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
  return {root,sky,pond,canopy,growth,step(x,z){steps[toe++%steps.length].set(x,z,pond.clock.value)},splash:pond.splash,weather:gallery?null:weathering(maps,skin,ventMat,frameMetals),update(t){
   pond.tick(t*.001);wind.value=t*.00135;dust.position.set(Math.cos(t*.00073)*.19,.16*Math.sin(t*.00079),Math.sin(t*.00058)*.23);
  },dispose(){
+  disposePerimeter?.();
   root.removeFromParent();
   const geometries=new Set(),materials=new Set();
   root.traverse(o=>{

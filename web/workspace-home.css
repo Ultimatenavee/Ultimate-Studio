@@ -1,0 +1,86 @@
+.workspace-home body > :is(header,main) { display:none }
+.workspace-home body {
+ margin:0; overflow:auto; height:auto; color:#132841;
+ background:radial-gradient(ellipse at 50% 0%, #e5efff,transparent 64%), #f6f9fd;
+}
+#workspaceHome {
+ min-height:100dvh; display:flex; flex-direction:column;
+ font:400 16px/1.6 Arial,"Noto Sans Thai",sans-serif;
+}
+.home-bar,.home-brand,#workspaceHome button,.home-hint,#workspaceHome form {
+ display:flex; align-items:center; gap:10px;
+}
+.home-bar {
+ background:#fff; border-bottom:1px solid #e0e7ef; justify-content:space-between;
+ padding:14px 4%; min-height:76px;
+}
+.home-brand { font-size:19px; font-weight:700; letter-spacing:-.6px }
+.home-brand img { width:48px; height:48px; object-fit:contain }
+.home-brand b { color:#325984; font-weight:500 }
+#workspaceHome svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linejoin:round; stroke-linecap:round }
+#workspaceHome button {
+ color:#304966; border:1px solid #d6e1ed; background:#fff; font-size:14px; font-weight:500;
+ padding:8px 15px; border-radius:10px; min-height:40px; cursor:pointer; box-shadow:0 2px 3px #1d456006;
+}
+#workspaceHome button:hover { background:#eef6ff }
+.home-content { width:min(92%,1260px); margin:auto; padding:50px 0 8vh }
+.home-content h1 {
+ text-align:center; letter-spacing:-1px; font-size:clamp(32px,3vw,44px); font-weight:700; line-height:1.35;
+ margin:0 0 clamp(30px,5vh,56px);
+}
+.home-content nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(14px,1.5vw,24px) }
+.home-content a {
+ --accent:#165ec6; --tint:#deedff; --pad:clamp(16px,1.6vw,26px);
+ display:flex; flex-direction:column; padding:0 var(--pad); color:inherit; text-decoration:none;
+ border-radius:20px; overflow:hidden; background:white; border:1px solid #dce5f0;
+ box-shadow:0 3px 6px #334f7406,0 12px 32px -12px #203d671a;
+ transition:transform .2s,box-shadow .2s,border-color .2s;
+}
+.home-content a:nth-child(2) { --accent:#007967; --tint:#dbf5ed }
+.home-content a:nth-child(3) { --accent:#6946bd; --tint:#eee6ff }
+.home-content a:nth-child(4) { --accent:#af5015; --tint:#ffead4 }
+.home-content a:is(:hover,:focus-visible) {
+ transform:translateY(-5px); border-color:var(--accent); box-shadow:0 14px 32px #28436c1c;
+}
+.home-art {
+ position:relative; display:grid; place-items:center; margin:0 calc(-1 * var(--pad)); aspect-ratio:1.43;
+ background:radial-gradient(circle,#294d6e20 .8px,transparent 1px) 0 0/16px 16px,
+ linear-gradient(135deg,#ffffff75,transparent),var(--tint);
+}
+.home-art img { width:100%; height:100%; position:absolute; inset:0; object-fit:contain }
+.home-art kbd {
+ position:absolute; top:14px; left:14px; width:26px; height:26px; text-align:center;
+ background:#ffffffed; border-radius:7px; color:var(--accent); font:600 14px/26px Arial,sans-serif;
+ box-shadow:0 1px 3px #0c24441a;
+}
+.home-content strong { display:block; margin:var(--pad) 0 9px; font:bold clamp(17px,1.57vw,23px)/1.25 Arial,sans-serif; letter-spacing:-.65px }
+.home-content strong + span { color:#53657b; font-size:clamp(14px,1.08vw,16px); margin:0 0 22px; text-wrap:pretty }
+.home-content a b {
+ display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding:17px 0;
+ border-top:1px solid #e8edf3; color:var(--accent); font-size:15px; font-weight:600;
+}
+.home-content a b::after { content:''; width:21px; height:21px; background:currentColor;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12h16m-7-7 7 7-7 7' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.home-hint { justify-content:center; margin:36px 0 0; color:#61728a; font-size:14px }
+#workspaceHome dialog { border:0; border-radius:20px; color:inherit; width:min(92%,530px); padding:26px 32px; background:white }
+#workspaceHome dialog::backdrop { background:#15294666 }
+#workspaceHome form { justify-content:space-between }
+#workspaceHome form button { font:24px/1 Arial; padding:6px 12px }
+#workspaceHome h2 { margin:0; font-size:24px }
+#workspaceHome h3 { margin:18px 0 3px; font-size:17px }
+#workspaceHome dialog p { margin:0; font-size:15px; color:#53657b }
+@media(max-width:1020px) {
+ .home-content { max-width:700px }
+ .home-content nav { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .home-art { aspect-ratio:2.1 }
+}
+@media(max-height:730px) {
+ .home-content { padding:26px 0 }
+ .home-content h1,.home-hint { margin-block:12px 24px }
+ .home-hint { margin-block:24px 12px }
+}
+@media(prefers-reduced-motion:reduce) {
+ .home-content a { transition:none }
+ .home-content a:is(:hover,:focus-visible) { transform:none }
+}

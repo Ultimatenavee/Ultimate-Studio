@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 210">
+ <defs>
+  <linearGradient id="side" x2=".2" y2="1"><stop stop-color="#ffbf7b"/><stop offset="1" stop-color="#f08332"/></linearGradient>
+  <linearGradient id="face" x2=".3" y2="1"><stop stop-color="#633b34"/><stop offset="1" stop-color="#342b38"/></linearGradient>
+  <g id="blade">
+   <rect width="29" height="8" rx="1" fill="#a57159"/>
+   <path d="M2 4h17" stroke="#39272c" stroke-width="5" stroke-dasharray="2 1"/>
+   <path d="M22 4h5" stroke="#ffdb7f" stroke-width="3"/>
+  </g>
+  <g id="rack">
+   <g stroke="#a35022" stroke-linejoin="round" stroke-width="1.2">
+    <path d="M0 0 38-16 78 1 40 17Z" fill="#fff7ea"/>
+    <path d="M40 17 78 1v89l-38 16z" fill="url(#side)"/>
+    <path d="M0 0 40 17v89L0 89Z" fill="#ffcd93"/>
+    <path d="M46 20 72 9v76L46 96Z" fill="none" stroke="#ed8532"/>
+    <path d="M53 25v22m5-24v22m5-24v22" stroke-width="2"/>
+   </g>
+   <g transform="skewY(23)">
+    <rect x="3" y="4" width="34" height="81" rx="1.5" fill="url(#face)"/>
+    <path d="M7 10h17" stroke="#ffd899" stroke-width="3"/>
+    <use href="#blade" x="5" y="16"/><use href="#blade" x="5" y="26"/>
+    <use href="#blade" x="5" y="36"/><use href="#blade" x="5" y="46"/>
+    <use href="#blade" x="5" y="56"/><use href="#blade" x="5" y="66"/>
+    <path d="M7 79h26" stroke="#fe943a" stroke-width="2"/>
+   </g>
+  </g>
+ </defs>
+ <path d="M34 144 152 194 267 146 148 95Z" fill="#db772a" opacity=".18"/>
+ <path d="M37 132 151 180 262 133v7l-111 47-114-48Z" fill="#ffc493" stroke="#c57a4a"/>
+ <path d="M37 132 148 85 262 133 151 180Z" stroke="#c57a4a" fill="#fffaf0"/>
+ <path d="M71 118 184 166M110 102 224 149M72 147 182 100M113 164 222 117" stroke="#ebbf86"/>
+ <use href="#rack" x="107" y="33"/><use href="#rack" x="68" y="50"/>
+ <use href="#rack" x="176" y="62"/><use href="#rack" x="137" y="79"/>
+</svg>

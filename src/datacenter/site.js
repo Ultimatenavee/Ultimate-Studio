@@ -133,6 +133,6 @@ export async function createScene(host,opts){
  },{get(target,key){return key in target?target[key]:interior[key];}});
  walkTools=createWalkTools({host,getScene:()=>api});
  interior.setActive(true);announce();
- if(new URLSearchParams(location.search).get('year')==='2126')await changeYear(2126,true);
+ if(opts.arrivedByTrain||new URLSearchParams(location.search).get('year')==='2126')await changeYear(2126,true);
  return api;
 }

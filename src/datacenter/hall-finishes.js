@@ -88,7 +88,13 @@ export function finishRoom({scene,room,racks,roof,frontWall,mat,mats,geos,box,ca
  const floorMap=colorMap('floor',mobile?1536:2304,mobile?1706:2560,(c,w,h)=>floorPlan(c,w,h,room,racks));
  const loader=new T.TextureLoader(loadingManager);
  const load=(file,repeatX=1,repeatY=1)=>{
-  const tex=loader.load('assets/datacenter/'+file,invalidate);
+  const tex=loader.load('assets/datacenter/'+file,loaded=>{
+   // WebGL 2 allocates immutable storage for the temporary 2px tile.
+   // Drop that allocation before uploading the full-size surface.
+   loaded.dispose();
+   loaded.needsUpdate=true;
+   invalidate();
+  });
   // Keep a neutral roughness / flat normal until the asynchronous image is available.
   if(!tex.image){
    const tile=document.createElement('canvas');tile.width=tile.height=2;

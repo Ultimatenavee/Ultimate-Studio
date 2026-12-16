@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 210">
+ <defs>
+  <linearGradient id="face"><stop stop-color="#378aff"/><stop offset="1" stop-color="#0a58db"/></linearGradient>
+  <linearGradient id="top" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d4e6ff"/></linearGradient>
+  <g id="switch" stroke="#1d64cd" stroke-linejoin="round" stroke-width="1.4">
+   <path d="M-42 11 0 31 42 11 0-9Z" fill="#3469ae" opacity=".14" stroke="none"/>
+   <path d="M-40-9 0 10 40-9V9L0 28-40 9Z" fill="#194fb8"/>
+   <path d="M-40-9 0 10V28L-40 9Z" fill="url(#face)"/>
+   <path d="M-40-9 0-28 40-9 0 10Z" fill="url(#top)"/>
+   <path d="m-35-2 21 10v6L-35 4Z" fill="#103681" stroke="none"/>
+   <path d="M-30 0v7m5-5v7m5-5v7" stroke="#72baff"/>
+   <path d="m-10 9 5 2.4" stroke="#5ff9ff" stroke-width="3"/>
+   <path d="M8 13v6m4-8v6m4-8v6m4-8v6" stroke="#679ffc"/>
+   <path d="m-14-16 28 14m-8 0h8l-1-4m1-10-28 14m8 0h-8l1-4" stroke="#3184f6" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+ </defs>
+ <g stroke-linejoin="round" fill="none">
+  <path d="M74 140 150 100 226 140 150 178Z" stroke="#6699e9" stroke-dasharray="5 4" stroke-width="1.8"/>
+  <path d="M74 140V97l76-38 76 38v43M150 59v41m-76 40 76-40 76 40" stroke="#2475ec" stroke-width="4"/>
+  <path d="M74 140V97l76-38 76 38v43M150 59v41m-76 40 76-40 76 40" stroke="#98dcff" stroke-width="1.5"/>
+ </g>
+ <g fill="white" stroke="#277bec" stroke-width="2.5"><circle cx="74" cy="97" r="5"/><circle cx="226" cy="97" r="5"/><circle cx="150" cy="100" r="6"/></g>
+ <use href="#switch" x="150" y="57"/><use href="#switch" x="74" y="143"/><use href="#switch" x="226" y="143"/>
+</svg>

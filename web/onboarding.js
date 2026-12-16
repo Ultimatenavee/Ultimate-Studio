@@ -11,6 +11,7 @@
  function render(){const s=spaces[view],t=s.steps[step];dialog.innerHTML='<span class="eyebrow">'+s.name+' · ขั้นตอน '+(step+1)+' / 3</span><h2 id="onboardingTitle">เริ่มใช้งาน '+s.name+'</h2><div class="tutorial-progress" aria-hidden="true">'+s.steps.map((_,i)=>'<i class="'+(i<=step?'active':'')+'"></i>').join('')+'</div><div class="tutorial-stage" aria-live="polite"><strong>'+t[0]+'</strong><p>'+t[1]+'</p></div><div class="onboarding-actions"><button data-close>ข้าม Tutorial</button><div>'+(step?'<button data-back>ย้อนกลับ</button> ':'')+'<button class="primary" data-next>'+(step===2?'เริ่มใช้งาน':'ถัดไป →')+'</button></div></div>';}
  dialog.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.start){dialog.close();tutorial(b.dataset.start);}else if(b.hasAttribute('data-skip')){window.NOAH_SPECS.show('topology');close();}else if(b.hasAttribute('data-close'))close();else if(b.hasAttribute('data-back')){step--;render();}else if(b.hasAttribute('data-next')){if(step===2)close();else{step++;render();}}});
  dialog.addEventListener('cancel',remember);$('workspaceHelp').onclick=welcome;
- welcome();
+ const params=new URLSearchParams(location.search);
+ if(params.get('from')!=='home'||!['topology','bayface','specs'].includes(params.get('view')))welcome();
  window.ULTIMATE_ONBOARDING={welcome,tutorial};
 })();

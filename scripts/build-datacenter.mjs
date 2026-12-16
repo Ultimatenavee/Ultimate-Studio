@@ -11,9 +11,10 @@ const summary=Object.fromEntries(X4.records.map(({part,key,type})=>{
 }));
 await fs.writeFile('web/x4-panel-data.js','globalThis.UTS_X4_PANELS='+JSON.stringify(summary,null,1)+';\n');
 await fs.rm('web/dc-chunks',{recursive:true,force:true});
-await build({entryPoints:{'datacenter-entry':'src/datacenter/entry.js','device-viewer-entry':'src/datacenter/studio-viewer.js'},outdir:'web',bundle:true,splitting:true,format:'esm',platform:'browser',target:'es2022',minify:true,chunkNames:'dc-chunks/[name]-[hash]',legalComments:'eof'});
+// Resolve shared station geometry against the hall's Three version, even if station/node_modules exists.
+await build({alias:{three:'three'},entryPoints:{'datacenter-entry':'src/datacenter/entry.js','device-viewer-entry':'src/datacenter/studio-viewer.js'},outdir:'web',bundle:true,splitting:true,format:'esm',platform:'browser',target:'es2022',minify:true,chunkNames:'dc-chunks/[name]-[hash]',legalComments:'eof'});
 // One self-contained boot module avoids a stalled dynamic-import dependency waterfall.
-await build({entryPoints:['src/datacenter/entry.js'],outfile:'web/datacenter-entry.js',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true,legalComments:'eof'});
+await build({alias:{three:'three'},entryPoints:['src/datacenter/entry.js'],outfile:'web/datacenter-entry.js',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true,legalComments:'eof'});
 await build({entryPoints:['src/datacenter/studio-viewer.js'],outfile:'web/device-viewer-entry.js',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true,legalComments:'eof'});
 await build({entryPoints:['assets-source/ayothaya/light-catalog-ui.js'],outfile:'web/lantern-catalog.js',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true,legalComments:'eof'});
 await fs.copyFile('node_modules/three/LICENSE','web/THREE-LICENSE.txt');

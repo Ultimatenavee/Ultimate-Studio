@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 210">
+ <defs>
+  <linearGradient id="panel"><stop stop-color="white"/><stop offset="1" stop-color="#a3ede2"/></linearGradient>
+  <linearGradient id="side" x2=".2" y2="1"><stop stop-color="#85d7c6"/><stop offset="1" stop-color="#17a394"/></linearGradient>
+  <g id="unit">
+   <rect width="76" height="12" rx="1" fill="url(#panel)"/>
+   <path d="M5 6h43" stroke="#124f54" stroke-width="6" stroke-dasharray="4 1.5"/>
+   <path d="M55 6h6" stroke="#00b688" stroke-width="4"/><path d="M66 6h5" stroke="#288277" stroke-width="4"/>
+  </g>
+  <g id="blank" fill="none" stroke="#90c8c6" stroke-dasharray="4 3"><rect width="75" height="12" rx="1"/></g>
+ </defs>
+ <path d="m49 157 97 39 97-39-97-39z" fill="#208e7d" opacity=".14"/>
+ <g stroke="#1a706f" stroke-width="1.5" stroke-linejoin="round">
+  <path d="m86 40 42-18 97 39-42 18z" fill="#f6fffe"/>
+  <path d="m183 79 42-18v106l-42 18z" fill="url(#side)"/>
+  <path d="m86 40 97 39v106l-97-39z" fill="#edfffa"/>
+  <path d="m196 82 21-9v81l-21 9z" stroke="#7cdbce" fill="none"/>
+  <path d="M202 92v31m5-33v31m5-33v31" stroke-width="2.5" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(96 50) skewY(22)">
+  <rect width="77" height="94" rx="2" fill="#175759"/>
+  <path d="M-5 1v94m87-94v94" stroke="#319989" stroke-width="3" stroke-dasharray="2 4"/>
+  <use href="#unit" y="2"/><use href="#unit" y="17"/><use href="#blank" y="33"/>
+  <rect y="48" width="76" height="28" fill="#1fc5ad"/><path d="M6 56h64M6 67h64" stroke="#084c55" stroke-width="6" stroke-dasharray="5 2"/>
+  <use href="#unit" y="80"/>
+ </g>
+ <path d="M77 37 65 32v106l12 5M65 84l9 4M65 58l6 3M65 111l6 3" stroke="#229588" stroke-width="2" fill="none"/>
+</svg>
