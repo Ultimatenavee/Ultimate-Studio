@@ -1,3 +1,5 @@
+import {MeshBasicNodeMaterial} from 'three/webgpu';
+import {color,mix,normalize,positionGeometry,smoothstep} from 'three/tsl';
 import {TEMPLE_VISIT} from './temple-visit.js';
 import {campusGroundGeometry} from './campus-terrain.js';
 import {createSakuraTrees} from './sakura.js';
@@ -43,7 +45,9 @@ export function buildCampusExterior(){
  const sakura=createSakuraTrees(treePositions),garden=buildJapaneseGarden(),surrounds=buildGardenSurrounds(),temple=buildJapaneseTemple();root.add(sakura.root,garden.root,surrounds.root,temple.root);
  const signTexture=paint(512,1024,c=>{c.fillStyle='#263b45';c.fillRect(0,0,512,1024);c.textAlign='center';c.fillStyle='#e7ebdf';c.font='600 42px sans-serif';c.fillText('ULTIMATE',256,240);c.font='500 24px sans-serif';['CONNECT','POWER','SCALE','TOMORROW'].forEach((v,i)=>c.fillText(v,256,460+i*88));});const sign=mesh(new T.PlaneGeometry(2.1,4.2),material(new T.MeshBasicMaterial({map:signTexture,side:T.DoubleSide})),'campus-ultimate-monument');sign.position.set(-42,2.1,26.5);box('monument-body',metal,2.2,4.3,.2,-42,2.1,26.4);
  // Color-gradient sky is native 3D and remains visible through glazing while walking.
- const sky=mesh(new T.SphereGeometry(130,24,12),material(new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{top:{value:new T.Color('#233f58')},horizon:{value:new T.Color('#a7afa3')}},vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;uniform vec3 top;uniform vec3 horizon;void main(){float a=smoothstep(-.08,.7,normalize(p).y);gl_FragColor=vec4(mix(horizon,top,a),1.);}',fog:false})),'campus-dusk-sky');sky.position.set(-17,0,0);sky.renderOrder=-100;
+ const skyMaterial=new MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false,fog:false});
+ skyMaterial.colorNode=mix(color(0xa7afa3),color(0x233f58),smoothstep(-.08,.7,normalize(positionGeometry).y));
+ const sky=mesh(new T.SphereGeometry(130,24,12),material(skyMaterial),'campus-dusk-sky');sky.position.set(-17,0,0);sky.renderOrder=-100;
  for(const [name,batch]of batches){const instanced=new T.InstancedMesh(batch.g,batch.m,batch.rows.length);instanced.name='campus-'+name;batch.rows.forEach((m,i)=>instanced.setMatrixAt(i,m));instanced.instanceMatrix.needsUpdate=true;instanced.receiveShadow=!['ground','waterline','bollard-lens','tree-uplight'].includes(name);instanced.castShadow=name==='tree-trunks'||name==='tree-branches';instanced.computeBoundingSphere();root.add(instanced);}
  function preset(v){quality=v;sakura.quality(v);garden.quality(v);surrounds.quality(v);temple.quality?.(v);}
  preset('balanced');

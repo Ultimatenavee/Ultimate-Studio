@@ -13,7 +13,7 @@ export function rackFallback({host,racks,editor,select,selected,exportRack}){
     <button data-near aria-label="ซูมเข้า">＋</button><button data-far aria-label="ซูมออก">−</button>
    </div></div>
    <div class="flat-head"><div><small>DATACENTER / 2D</small>
-  <h2>มุมมองตู้ Rack</h2></div><button type="button" data-detail>รายละเอียด 2D</button><button type="button" data-retry>ลองเปิด WebGL อีกครั้ง</button></div>
+  <h2>มุมมองตู้ Rack</h2></div><button type="button" data-detail>รายละเอียด 2D</button><button type="button" data-retry>ลองเปิด 3D อีกครั้ง</button></div>
   <p role="status" data-reason></p>
   <div class="flat-actions">
    <select aria-label="เลือกตู้ Rack"></select>
@@ -86,7 +86,7 @@ export function rackFallback({host,racks,editor,select,selected,exportRack}){
    find('[data-retry]').onclick=retry;
    host.append(root);changeView(false);refresh();
    const museum=document.getElementById('openMuseum');
-   museum.disabled=true;museum.title='ห้อง Device Library 3D ต้องใช้ WebGL 2 · เลือก Device Library เพื่อดูรายการอุปกรณ์';
+   museum.disabled=true;museum.title='ห้อง Device Library 3D ต้องใช้ WebGPU หรือ WebGL 2 · เลือก Device Library เพื่อดูรายการอุปกรณ์';
    const id=++launch;
    try{
     const {createRoom}=await import('./software-room.js');

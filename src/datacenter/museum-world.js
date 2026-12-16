@@ -1,3 +1,5 @@
+import {MeshStandardNodeMaterial} from 'three/webgpu';
+import {abs,cameraPosition,fract,materialColor,max,min,mod,normalize,output,positionWorld,smoothstep,texture,vec2,vec3,vec4} from 'three/tsl';
 import {futureCity} from './future-city.js';
 import {batchStaticMeshes} from './static-mesh-batches.js';
 import {signLayout} from './sign-layout.js';
@@ -25,7 +27,7 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  function ring(r,t,x,y,z,mat=warm,parent=root){const m=new T.Mesh(geo('ring'+r+t,()=>new T.TorusGeometry(r,t,hybrid?4:6,hybrid?32:96)),mat);m.position.set(x,y,z);m.rotation.x=Math.PI/2;parent.add(m);return m;}
  function canvasTexture(w,h,paint){const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);return t;}
  const floorTexture=canvasTexture(512,512,(c,w,h)=>{c.fillStyle=MUSEUM_FLOOR_PALETTE.base;c.fillRect(0,0,w,h);let seed=17;for(let i=0;i<20000;i++){seed=(seed*1664525+1013904223)>>>0;const x=seed%w;seed=(seed*1664525+1013904223)>>>0;const y=seed%h;c.fillStyle=i%2?'#c1d4dd18':'#1e2d3b14';c.fillRect(x,y,1,1);}c.strokeStyle=MUSEUM_FLOOR_PALETTE.grout;c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);c.strokeStyle=MUSEUM_FLOOR_PALETTE.highlight;c.lineWidth=1;c.strokeRect(4,4,w-8,h-8);});floorTexture.wrapS=floorTexture.wrapT=T.RepeatWrapping;floorTexture.repeat.set(34/2.4,24/2.4);floorTexture.anisotropy=4;
- const floorMaterial=hybrid?new T.MeshStandardMaterial({map:floorTexture,roughness:.32,metalness:.24,color:0xcbdce4}):new T.MeshStandardMaterial({map:floorTexture,bumpMap:floorTexture,bumpScale:.003,roughness:.64,metalness:.07});materials.set('floor',floorMaterial);box(34,.16,24,-26,-.09,0,stone,root,.04);const floor=new T.Mesh(geo('floor',()=>new T.PlaneGeometry(34,24)),floorMaterial);floor.rotation.x=-Math.PI/2;floor.position.set(-26,.001,0);floor.name='museum-gallery-floor';floor.userData.finish='slate-terrazzo';floor.receiveShadow=true;root.add(floor);
+ const floorMaterial=hybrid?new MeshStandardNodeMaterial({map:floorTexture,roughness:.32,metalness:.24,color:0xcbdce4}):new T.MeshStandardMaterial({map:floorTexture,bumpMap:floorTexture,bumpScale:.003,roughness:.64,metalness:.07});materials.set('floor',floorMaterial);box(34,.16,24,-26,-.09,0,stone,root,.04);const floor=new T.Mesh(geo('floor',()=>new T.PlaneGeometry(34,24)),floorMaterial);floor.rotation.x=-Math.PI/2;floor.position.set(-26,.001,0);floor.name='museum-gallery-floor';floor.userData.finish='slate-terrazzo';floor.receiveShadow=true;root.add(floor);
  const woodTexture=canvasTexture(256,512,(c,w,h)=>{c.fillStyle='#96765b';c.fillRect(0,0,w,h);for(let x=0;x<w;x+=2){c.fillStyle=x%6?'#5b38251c':'#d8af7b35';c.fillRect(x,0,1,h);}for(let y=0;y<h;y+=11){c.strokeStyle='#4d2b1920';c.beginPath();c.moveTo(0,y);c.bezierCurveTo(80,y+6,170,y-6,256,y+2);c.stroke();}});const wood=hybrid?new T.MeshStandardMaterial({map:woodTexture,color:0xb0afa6,roughness:.44,metalness:.045}):new T.MeshStandardMaterial({map:woodTexture,bumpMap:woodTexture,bumpScale:.0008,roughness:.55,metalness:.03});materials.set('walnut',wood);
  const galleryColors={core:'#20394c',switch:'#294b45',access:'#494159',tools:'#45495b',lounge:'#354d50'};
  const floorAreas=exhibitionAreas(displays);for(const area of floorAreas){const {minX,maxX,minZ,maxZ}=area,w=maxX-minX,d=maxZ-minZ,x=(minX+maxX)/2,z=(minZ+maxZ)/2;const inlay=box(w,.006,d,x,.008,z,material(area.color,.01,.9),root,.02);inlay.name='floor-area:'+area.id;if(hybrid){const tint=new T.MeshBasicMaterial({color:area.color,transparent:true,opacity:.1,depthWrite:false});materials.set('zone-tint:'+area.id,tint);inlay.material=tint;}inlay.castShadow=false;inlay.userData.floorArea=area;for(const zz of [minZ,maxZ]){const line=box(w,.004,.035,x,.014,zz,brass,root,0);line.name='floor-border:'+area.id;line.userData.floorArea=area;}for(const xx of [minX,maxX]){const line=box(.035,.004,d,xx,.014,z,brass,root,0);line.name='floor-border:'+area.id;line.userData.floorArea=area;}}
@@ -57,32 +59,22 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
   if(hallNormal){
    floorMaterial.normalMap=hallNormal;floorMaterial.normalScale.set(.24,.24);
   }
-  floorMaterial.onBeforeCompile=shader=>{
-   if(concrete){
-    shader.uniforms.stationMap={value:concrete};
-    shader.fragmentShader='uniform sampler2D stationMap;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
-     #include <map_fragment>
-     vec3 stone=texture2D(stationMap,stonePos.xz*.295).rgb;
-     vec2 seam=abs(fract(stonePos.xz/vec2(.6,1.2))-.5);
-     diffuseColor.rgb*=.53+min(vec3(.72),stone*1.45);
-     diffuseColor.rgb*=1.-.24*smoothstep(.494,.5,max(seam.x,seam.y));
-    `);
-   }
-   shader.vertexShader='varying vec3 stonePos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\nstonePos=(modelMatrix*vec4(position,1.)).xyz;');
-   shader.fragmentShader='varying vec3 stonePos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-    vec3 viewRay=normalize(stonePos-cameraPosition);
-    float path=max(.07,-viewRay.y);
-    vec2 ceiling=stonePos.xz+viewRay.xz*(5.38/path);
-    vec2 delta=abs(mod(ceiling-vec2(1.,1.5)+1.5,3.)-1.5);
-    float strip=(1.-smoothstep(.68,1.43,delta.x))*(1.-smoothstep(.10,.66,delta.y));
-    float wall=1.-smoothstep(-42.95,-35.6,stonePos.x);
-    float bay=abs(mod(stonePos.z+stonePos.x*.47+.25,2.)-1.);
-    float sun=smoothstep(.045,.23,bay)*wall;
-    outgoingLight*=.83+.84*sun;
-    outgoingLight+=vec3(.14,.19,.22)*wall*wall+vec3(.25,.21,.15)*strip*min(1.,path*2.);
-    #include <opaque_fragment>`);
-  };
+  const q=positionWorld.xz;
+  if(concrete){
+   const stone=texture(concrete,q.mul(.295)).rgb;
+   const seam=abs(fract(q.div(vec2(.6,1.2))).sub(.5));
+   floorMaterial.colorNode=materialColor.rgb.mul(min(vec3(.72),stone.mul(1.45)).add(.53),
+    smoothstep(.494,.5,max(seam.x,seam.y)).mul(-.24).add(1));
+  }
+  const ray=normalize(positionWorld.sub(cameraPosition)),path=max(.07,ray.y.negate());
+  const ceiling=q.add(ray.xz.mul(5.38).div(path));
+  const delta=abs(mod(ceiling.add(vec2(.5,0)),vec2(3)).sub(1.5));
+  const strip=smoothstep(.68,1.43,delta.x).oneMinus().mul(smoothstep(.1,.66,delta.y).oneMinus());
+  const wall=smoothstep(-42.95,-35.6,q.x).oneMinus();
+  const bay=abs(mod(q.y.add(q.x.mul(.47),.25),2).sub(1));
+  const sun=smoothstep(.045,.23,bay).mul(wall);
+  floorMaterial.outputNode=vec4(output.rgb.mul(sun.mul(.84).add(.83)).add(
+   vec3(.14,.19,.22).mul(wall,wall),vec3(.25,.21,.15).mul(strip,min(1,path.mul(2)))),1);
   for(const [z,depth] of [[-8.5,7],[0,6],[8.5,7]]){
    for(let i=0;i<depth*6;i++)box(.074,3.56,.034,-36.195,1.8,z-depth/2+(i+.5)/6,black,root,0);
    box(.09,.038,depth,-36.19,3.58,z,warm);

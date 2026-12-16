@@ -33,6 +33,7 @@ try{
  await page.locator('#moChit').waitFor({state:'detached',timeout:180000});
  assert.equal(await page.locator('body').getAttribute('data-year'),'2026');
  assert(await page.locator('#visitPond').isHidden());
+ assert.equal(await page.locator('#viewport canvas[data-renderer]').getAttribute('data-renderer'),'webgpu');
  await shot('hall');
  await page.locator('#stationDoor').click();
  await shot('door');

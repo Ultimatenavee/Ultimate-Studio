@@ -18,7 +18,8 @@ npm run build:pages
 npm run local
 ```
 
-- เวอร์ชัน Three.js ของสถานีและห้องอุปกรณ์แยกกันเพราะสถานีใช้ WebGPU และ TSL ตามต้นฉบับ ส่วนห้องเดิมใช้ WebGL
+- สถานีและห้อง Datacenter ใช้ Three.js 0.187.0, WebGPURenderer และ TSL เหมือนกัน แต่ละฉากมี canvas และอายุการใช้งานของทรัพยากรแยกกัน เมื่อกลับไปชานชาลา ห้องจะพักการวาดเพื่อรักษางานที่ยังไม่ได้บันทึก
+- สถานีต้องใช้ WebGPU ส่วน Datacenter ใช้ WebGL 2 ผ่าน WebGPURenderer เป็นทางสำรองได้เมื่อเบราว์เซอร์ไม่มี WebGPU ตรวจด้วย `document.querySelector('#viewport canvas[data-renderer]')?.dataset.renderer`
 - Vite สร้าง `web/mo-chit/index.html` และ `web/mo-chit/assets/` ให้เก็บไฟล์ที่อ้างถึงพร้อมซอร์สเมื่อปรับสถานี การบิลด์ Pages ใช้ไฟล์เหล่านี้โดยตรง
 - พื้นผิว KTX2 ข้อมูลแสง เสียง และรูปใน `web/mo-chit/` มาจาก `public/` ของต้นฉบับและใช้ร่วมกับผลบิลด์ อย่าลบทั้งโฟลเดอร์ก่อนบิลด์
 - `node scripts/verify-mo-chit.mjs` ตรวจการเบรก การเปิดประตู และตำแหน่งขึ้นรถทั้ง 21 จุด การทดสอบนี้รวมอยู่ใน `npm test`
