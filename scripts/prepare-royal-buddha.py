@@ -1,12 +1,18 @@
 """Run in a separate Blender background process. Never edits the uploaded GLB."""
-import bpy,json,math
+import bpy,json,math,sys
 from pathlib import Path
 from mathutils import Vector
 root=Path(__file__).resolve().parents[1];out=root/'web/assets/sirin/royal-temple';out.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=r'C:/Users/benz5/Desktop/Model 3D/Kamakura Buddha.glb')
+args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+if len(args)!=1:
+ raise SystemExit('Usage: blender -b -P scripts/prepare-royal-buddha.py -- <input.glb>')
+source=Path(args[0]).expanduser().resolve()
+if not source.is_file():
+ raise SystemExit('Input GLB not found')
+bpy.ops.import_scene.gltf(filepath=str(source))
 meshes=[o for o in bpy.context.scene.objects if o.type=='MESH']
-info=[{'source':'Kamakura Buddha.glb','source_bytes':89782832}]
+info=[{'source':source.name,'source_bytes':source.stat().st_size}]
 for o in meshes:
  bpy.context.view_layer.objects.active=o;o.select_set(True)
  info.append({'name':o.name,'bounds':list(o.dimensions),'polygons':len(o.data.polygons)})

@@ -24,10 +24,10 @@ const project={format:'noah-topology',version:3,name:'NOAH — โครงข�
   device('cisco-asr-1001-x','PE-01',60,225),device('huawei-s5735-l8t4x-qa-v2','ACCESS-01',520,70),
   device('alcatel-os6450-10','CPE-01',1000,250),device('fortinet-fortigate-100f','FW-01',520,460)
 ],links:[
-  {role:'main',id:'uplink',a:{device:'PE-01',port:'te0'},b:{device:'ACCESS-01',port:'x1'},speed:10000,cable:'sm',cid:'CID-1001',vlans:'1850, 4022'},
-  {role:'main',id:'access',a:{device:'ACCESS-01',port:'ge1'},b:{device:'CPE-01',port:'r1'},speed:1000,cable:'copper',cid:'CID-1002',vlans:'1850'},
+  {role:'main',id:'uplink',a:{device:'PE-01',port:'te0'},b:{device:'ACCESS-01',port:'x1'},speed:10000,cable:'sm',cid:'CID-DEMO-01',vlans:'1850, 4022'},
+  {role:'main',id:'access',a:{device:'ACCESS-01',port:'ge1'},b:{device:'CPE-01',port:'r1'},speed:1000,cable:'copper',cid:'CID-DEMO-02',vlans:'1850'},
   {id:'backup',role:'backup',shape:'orthogonal',a:{device:'PE-01',port:'ge0'},b:{device:'ACCESS-01',port:'x3'},speed:1000,cable:'sm',cid:'CID-BACKUP',vlans:'1850'},
-  {id:'security',a:{device:'ACCESS-01',port:'x2'},b:{device:'FW-01',port:'x1'},speed:10000,cable:'sm',cid:'CID-1003',vlans:'200'}
+  {id:'security',a:{device:'ACCESS-01',port:'x2'},b:{device:'FW-01',port:'x1'},speed:10000,cable:'sm',cid:'CID-DEMO-03',vlans:'200'}
 ],groups:[{id:'branch-group',name:'Branch A',deviceIds:['ACCESS-01','FW-01'],labelIds:[],color:'#38bdf8'}],labels:[
   {id:'branch',x:530,y:15,text:'สาขา กรุงเทพฯ',fontSize:24,color:'#154c8a',bold:true},
   {id:'region',kind:'region',background:'transparent',align:'left',width:300,height:190,x:480,y:430,text:'Security',fontSize:16,color:'#304864',bold:true},
@@ -116,7 +116,7 @@ assetsProject.groups=[{id:'mixed',name:'Site',deviceIds:[],labelIds:['asset-0','
 const assetsBefore=JSON.stringify(assetsProject),resolved=[];
 const assetScene=await E.scene(assetsProject,catalog,async source=>{resolved.push(source);return resolveImage(source);},{}),assetSVG=E.svgFromScene(assetScene);
 assert.equal(JSON.stringify(assetsProject),assetsBefore,'file export leaves the editor project unchanged');
-assert(!resolved.some(source=>/symphony/i.test(source)),'no branded artwork is loaded for export');
+assert(!resolved.some(source=>/symphony|demo-network\.svg|demo-cloud\.svg/i.test(source)),'no editor logo or cloud image is loaded for export');
 assert.deepEqual(JSON.parse(JSON.stringify(assetScene.project.labels.map(l=>l.shape))),['cloud','customerBuilding']);
 assert.deepEqual(JSON.parse(JSON.stringify(assetScene.project.groups.map(g=>g.labelIds))),[['asset-1','asset-2']],'removed logos leave no dangling or empty groups');
 assert.equal((assetSVG.match(/href="data:image/g)||[]).length,1,'only the neutral customer building is embedded');assert(!/symphony/i.test(assetSVG));assert(assetSVG.includes('linearGradient'),'branded cloud becomes a native neutral cloud');
@@ -125,9 +125,9 @@ assert.equal(((await assetZip.file('ppt/slides/slide2.xml').async('string')).mat
 console.log('PASS Branded Elements omitted/replaced in export snapshots; neutral artwork, geometry, group membership and original editor project preserved');
 
 const neutralBytes=await E.makePPTX(s,context.PptxGenJS).write({outputType:'arraybuffer'}),neutral=await JSZip.loadAsync(neutralBytes);
-for(let i=1;i<=3;i++){const xml=await neutral.file('ppt/slides/slide'+i+'.xml').async('string');assert(!/Symphony|SYMC|Orange footer|F05623/i.test(xml));assert(xml.includes('Document footer'));assert(!xml.includes('AMR'));}
+for(let i=1;i<=3;i++){const xml=await neutral.file('ppt/slides/slide'+i+'.xml').async('string');assert(!/Symphony|SYMC|Orange footer|\bF\d{5}\b/i.test(xml));assert(xml.includes('Document footer'));assert(!xml.includes('AMR'));}
 for(const [name,file]of Object.entries(neutral.files))if(name.endsWith('.xml')||name.endsWith('.rels')){const xml=await file.async('string');assert(!/symphony|customer-template|Orange footer/i.test(xml),'all slide/notes/properties/relationships are neutral');}
-const brandedLogo=await fs.readFile('web/assets/elements/symphony-logo.png');for(const [name,file]of Object.entries(neutral.files))if(name.startsWith('ppt/media/')&&!file.dir)assert(!(await file.async('nodebuffer')).equals(brandedLogo),'no hidden logo payload');
+const editorLogo=await fs.readFile('web/assets/elements/demo-network.svg');for(const [name,file]of Object.entries(neutral.files))if(name.startsWith('ppt/media/')&&!file.dir)assert(!(await file.async('nodebuffer')).equals(editorLogo),'no hidden editor logo payload');
 assert(!Object.keys(neutral.files).some(n=>n.startsWith('generated/')));await fs.writeFile(path.join(output,'neutral-template.pptx'),Buffer.from(neutralBytes));
 console.log('PASS Neutral three-slide PowerPoint: no company logo, orange brand band, source deck, hidden logo, or branded metadata');
 const layeredProject=JSON.parse(JSON.stringify(project));layeredProject.devices[0].zIndex=100;layeredProject.labels[0].zIndex=1;layeredProject.devices[0].width=380;layeredProject.devices[0].height=135;const layeredScene=await E.scene(layeredProject,catalog,resolveImage,{});const orderedSVG=E.svgFromScene(layeredScene);assert(orderedSVG.indexOf('สาขา กรุงเทพฯ')<orderedSVG.indexOf('<image'),'SVG must honor label below equipment');const layeredZip=await JSZip.loadAsync(await E.makePPTX(layeredScene,context.PptxGenJS).write({outputType:'arraybuffer'}));const layeredXML=await layeredZip.file('ppt/slides/slide2.xml').async('string');assert(layeredXML.indexOf('name="PE-01"')>layeredXML.indexOf('name="Text label branch"'),'PowerPoint must honor equipment above label');console.log('PASS Free device sizes and cross-object layers survive SVG and native PowerPoint exports');
