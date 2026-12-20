@@ -111,7 +111,7 @@ const convert=data=>context.NOAH_IMPORT.convert(data,app.getCatalog()).project;
 check('Supplied JSON imports four nodes, two links and all presentation data',()=>{
  const p=app.sanitizeProject(convert(fixture));assert.equal(p.devices.length,4);assert.equal(p.links.length,2);assert.equal(p.labels.length,4);
  fixture.nodes.forEach((n,i)=>{const d=p.devices[i];assert.equal(d.id,n.id);assert.equal(d.hostname,n.title);assert.equal(d.x,n.position.x);assert.equal(d.y,n.position.y);assert.equal(d.width,n.size.width);assert.equal(d.height,n.size.height);assert(d.notes.includes(n.header));assert(d.notes.includes(n.badge));});
- assert.equal(p.devices[2].managementIP,'172.16.63.166');assert.deepEqual(plain(p.viewBox),fixture.viewBox);
+ assert.equal(p.devices[2].managementIP,'192.0.2.10');assert.deepEqual(plain(p.viewBox),fixture.viewBox);
  app.replaceProject(p);assert(get('nodes').innerHTML.includes('cloud.svg'));assert(get('links').innerHTML.includes('fill="#ffffff"'));
  assert.deepEqual(plain(app.sanitizeProject(JSON.parse(JSON.stringify(p)))),plain(p));
  const models=new Map(app.getCatalog().map(m=>[m.id,m])),G=context.NOAH_GEOMETRY,g=G.linkLayout(p.links[0],p,models);
@@ -132,7 +132,7 @@ check('Invalid structures reject without changing the current project',()=>{
  for(const mutate of mutations){const data=plain(fixture);mutate(data);assert.throws(()=>convert(data));}assert.deepEqual(plain(app.getProject()),before);
 });
 const p=app.sanitizeProject(convert(fixture)),scene=await context.NOAH_EXPORT.scene(p,app.getCatalog(),async()=> 'data:image/png;base64,AA==');
-const svg=context.NOAH_EXPORT.svgFromScene(scene);assert(svg.includes('fill="#ffffff"'));assert(svg.includes('172.16.63.166'));assert(scene.bounds.width>=1280);assert(svg.includes('M385,380 L812,380'));
+const svg=context.NOAH_EXPORT.svgFromScene(scene);assert(svg.includes('fill="#ffffff"'));assert(svg.includes('192.0.2.10'));assert(scene.bounds.width>=1280);assert(svg.includes('M385,380 L812,380'));
 console.log('PASS SVG export preserves arrows, colors, viewBox coverage and metadata');
 check('ACM and native project import remain compatible',()=>{const data=context.NOAH_IMPORT.parse(fs.readFileSync(path.join(root,'scripts/fixtures/acm-hops.txt'),'utf8')).data;const r=context.NOAH_IMPORT.convert(data,app.getCatalog());assert(r.project.devices.length>0);app.sanitizeProject(r.project);assert.equal(context.NOAH_IMPORT.convert(p,app.getCatalog()).source,'NOAH Project');});
 console.log('Verified absolute JSON import, round-trip, geometry, export and legacy formats.');
