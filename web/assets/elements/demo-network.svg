@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 200" role="img" aria-label="Demo Network">
+  <rect x="3" y="3" width="494" height="194" rx="28" fill="#123049" stroke="#67e8f9" stroke-width="6"/>
+  <path d="M62 100h38m0 0 35-38m-35 38 35 38" fill="none" stroke="#67e8f9" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#e0faff"><circle cx="58" cy="100" r="11"/><circle cx="137" cy="60" r="11"/><circle cx="137" cy="140" r="11"/></g>
+  <text x="172" y="117" font-family="sans-serif" font-weight="700" font-size="40" fill="#fff">Demo Network</text>
+</svg>

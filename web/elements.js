@@ -1,8 +1,8 @@
 'use strict';
 (() => {
   // Functional diagram geometry shared by canvas and exports; no equipment ports.
-  const assets={symphonyLogo:'assets/elements/symphony-logo.png',symphonyCloud:'assets/elements/symphony-cloud.png',customerBuilding:'assets/elements/customer-site-v62.png'};
-  const names={symphonyLogo:'Symphony Logo',symphonyCloud:'Symphony Cloud',customerBuilding:'Customer Site',cloud:'Cloud / Internet',rect:'สี่เหลี่ยม',roundRect:'สี่เหลี่ยมมน',ellipse:'วงกลม / วงรี',diamond:'ข้าวหลามตัด',hexagon:'หกเหลี่ยม',rightArrow:'ลูกศร',can:'ฐานข้อมูล'};
+  const assets={symphonyLogo:'assets/elements/demo-network.svg',symphonyCloud:'assets/elements/demo-cloud.svg',customerBuilding:'assets/elements/customer-site-v62.png'};
+  const names={symphonyLogo:'Demo Network',symphonyCloud:'Demo Cloud',customerBuilding:'Customer Site',cloud:'Cloud / Internet',rect:'สี่เหลี่ยม',roundRect:'สี่เหลี่ยมมน',ellipse:'วงกลม / วงรี',diamond:'ข้าวหลามตัด',hexagon:'หกเหลี่ยม',rightArrow:'ลูกศร',can:'ฐานข้อมูล'};
   const paths={cloud:'M22 82 C5 82 3 56 18 50 C12 31 33 19 46 31 C50 6 82 12 84 36 C103 35 105 64 91 71 C94 82 84 88 73 84 L22 84 Z',diamond:'M50 3 L97 50 L50 97 L3 50 Z',hexagon:'M25 3 L75 3 L97 50 L75 97 L25 97 L3 50 Z',rightArrow:'M3 28 L60 28 L60 3 L97 50 L60 97 L60 72 L3 72 Z',can:'M3 18 C3 0 97 0 97 18 L97 82 C97 100 3 100 3 82 Z'};
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
   function valid(l){return Object.hasOwn(names,l.shape)&&/^#[\da-f]{6}$/i.test(l.stroke)&&Number.isFinite(l.strokeWidth)&&l.strokeWidth>=0&&l.strokeWidth<=12;}
@@ -28,7 +28,7 @@
   }
   function svg(l){return `<svg xmlns="http://www.w3.org/2000/svg" width="${l.width}" height="${l.height}" viewBox="0 0 ${l.width} ${l.height}" overflow="visible" aria-hidden="true"><g opacity="${l.opacity??1}">${content(l)}</g></svg>`;}
   function fields(l,inspector=false){const a=(key,id)=>inspector?`data-inspector-label="${key}"`:`id="${id}"`;return `<div class="form-grid"><label class="field">รูปทรง<select ${a('shape','elementShape')}>${Object.entries(names).map(([key,name])=>`<option value="${key}" ${key===l.shape?'selected':''}>${name}</option>`).join('')}</select></label><label class="field">สีเส้นขอบ<input type="color" ${a('stroke','elementStroke')} value="${l.stroke}"></label><label class="field">ความหนาเส้น<input type="number" min="0" max="12" step="0.5" ${a('strokeWidth','elementStrokeWidth')} value="${l.strokeWidth}"></label></div>`;}
-  const E=window.NOAH_ELEMENTS={assets,assetDimensions:{symphonyLogo:[1987,791],symphonyCloud:[382,245],customerBuilding:[1374,1145]},names,valid,geometry,content,svg,fields,handles,pending:'cloud',pendingStyle:'filled',place(x,y){
+  const E=window.NOAH_ELEMENTS={assets,assetDimensions:{symphonyLogo:[500,200],symphonyCloud:[382,245],customerBuilding:[1374,1145]},names,valid,geometry,content,svg,fields,handles,pending:'cloud',pendingStyle:'filled',place(x,y){
     const A=window.NOAH_APP,shape=E.pending,light=document.documentElement.dataset.theme==='light';
     const id=A.saveLabel({kind:'shape',shape,x,y,width:shape==='ellipse'?160:220,height:shape==='symphonyLogo'?88:shape==='customerBuilding'?160:shape==='ellipse'?160:140,text:shape==='cloud'?'Internet':shape==='can'?'Database':'',fontSize:18,color:light?'#203953':'#eaf2ff',bold:false,align:'center',background:E.pendingStyle==='outline'?'transparent':light?'#d8efff':'#123957',backgroundOpacity:.92,stroke:E.pendingStyle==='outline'?(light?'#203953':'#eaf2ff'):'#38bdf8',strokeWidth:E.pendingStyle==='outline'?3:2});
     A.setTool('select');window.NOAH_EDITOR.setSelection([],[id]);return id;
