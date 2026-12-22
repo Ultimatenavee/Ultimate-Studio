@@ -9,7 +9,8 @@
 - ประเภท: `internet` / `cloud`, `pe`, `sw` / `switch`, `cpe` / `router`, `ap`, `firewall` ใช้ไอคอนกลางสำหรับแผนภาพ
 - Edge: `id`, `source`, `target`, `sourceSide`, `targetSide` (left/right/top/bottom), `lineStyle` (solid/dashed/dotted), `arrowStyle` (none/forward/backward/both), `color` (#RRGGBB)
 - เส้นจากรูปแบบนี้เป็นข้อมูลของแผนภาพ ไม่มีข้อมูลพอร์ต ความเร็ว หรือชนิดสายจริง; ไม่ใช้แทนการยืนยันสเปกฮาร์ดแวร์
-- ID ใช้ตัวอักษรอังกฤษ ตัวเลข _ หรือ - ไม่เกิน 64 ตัว และต้องไม่ซ้ำ; รองรับ 200 nodes และ 400 edges; ขนาดอุปกรณ์ 32–10000; title ไม่เกิน 80 ตัว; ข้อมูลเสริมรวมไม่เกิน 1000 ตัวต่อ node
+- ID ของ node และ edge ใช้ตัวอักษรอังกฤษ ตัวเลข `_` หรือ `-` ได้ 1–1,024 ตัว และต้องไม่ซ้ำกัน ใช้ ID เต็มของ node ใน `source` และ `target` โปรแกรมเก็บ ID เต็มเมื่อบันทึกและเปิด Project
+- รองรับ 200 nodes และ 400 edges ขนาดอุปกรณ์ 32–10000 ตัวอักษรใน title ไม่เกิน 80 ตัว ข้อมูลเสริมรวมไม่เกิน 1000 ตัวต่อ node
 - สี `#ffffff` แสดงเป็นเส้นสีขาวตามไฟล์ ควรใช้พื้นหลัง Dark เมื่อต้องการเห็นเส้นชัดเจน
 
 Project JSON และ Shared Templates เก็บ viewBox และรูปแบบเส้นไว้ การส่งออก SVG / ภาพ / PDF ใช้ลูกศรชุดเดียวกับ Canvas; PowerPoint กำหนดหัวลูกศรของเส้นด้วย

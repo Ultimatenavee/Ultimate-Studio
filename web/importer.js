@@ -117,13 +117,15 @@
     if(project.devices.length>200||project.links.length>400)throw new Error('Topology เกินขนาดที่รองรับ');
     return {project:upgrade(project,catalog,warnings),warnings:[...new Set(warnings)],source:'ACM HOP JSON'};
   }
+  // Link IDs often combine both endpoint names and a route suffix.
+  const topologyIdLimit=1024;
   function absolute(data,catalog){
     const fail=message=>{throw new Error(message);};
     if(data.layout!=='absolute'||!Array.isArray(data.nodes)||!Array.isArray(data.edges))fail('Absolute JSON ต้องมี layout: absolute, nodes และ edges');
     if(data.nodes.length>200||data.edges.length>400)fail('Topology รองรับไม่เกิน 200 nodes และ 400 edges');
     const number=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
     const string=(v,max=1000)=>typeof v==='string'&&v.length<=max?v:fail('ข้อความใน Absolute JSON ไม่ถูกต้อง');
-    const idValue=v=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v)?v:fail('ID ต้องเป็นตัวอักษร ตัวเลข _ หรือ - ไม่เกิน 64 ตัว');
+    const idValue=v=>typeof v==='string'&&v.length<=topologyIdLimit&&/^[\w-]+$/.test(v)?v:fail('ID ต้องเป็นตัวอักษรอังกฤษ ตัวเลข _ หรือ - ยาว 1 ถึง '+topologyIdLimit+' ตัว');
     if(!number(data.viewBox?.width,1,100000)||!number(data.viewBox?.height,1,100000))fail('viewBox ต้องมี width และ height เป็นจำนวนบวก');
     const now=new Date().toISOString(),project={format:'noah-topology',version:3,id:id('project'),name:'Imported absolute topology',metadata:{createdAt:now,updatedAt:now},viewBox:{width:data.viewBox.width,height:data.viewBox.height},devices:[],links:[],labels:[],groups:[]},nodes=new Map(),edgeIds=new Set();
     const types={internet:'internet',cloud:'internet',pe:'pe',sw:'switch',switch:'switch',cpe:'router',router:'router',ap:'ap',firewall:'firewall'};
@@ -151,5 +153,5 @@
     }
     return {project,warnings:project.links.length?['เส้นจาก nodes/edges เป็นเส้นของแผนภาพ ไม่ได้ระบุพอร์ต ความเร็ว หรือชนิดสายจริง']:[],source:'Absolute nodes/edges JSON'};
   }
-  window.NOAH_IMPORT={parse,convert,resolvePort,upgrade};
+  window.NOAH_IMPORT={parse,convert,resolvePort,upgrade,topologyIdLimit};
 })();

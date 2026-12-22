@@ -139,6 +139,30 @@ console.log('Verified absolute JSON import, round-trip, geometry, export and leg
 
 const {validateProject}=await import('../server/template-validation.mjs');
 const {default:serverModels}=await import('../server/models.mjs');
+check('Long node and edge IDs remain distinct in projects and shared templates',()=>{
+ const data=plain(fixture);
+ const prefix='node_'+'a'.repeat(1018);
+ const rename=new Map(data.nodes.map((node,i)=>[node.id,prefix+i]));
+ for(const node of data.nodes)node.id=rename.get(node.id);
+ for(const [i,edge] of data.edges.entries()){
+  edge.source=rename.get(edge.source);
+  edge.target=rename.get(edge.target);
+  edge.id='e'.repeat(1023)+i;
+ }
+ const imported=app.sanitizeProject(convert(data));
+ const saved=validateProject(plain(imported),serverModels);
+ const reopened=app.sanitizeProject(convert(plain(saved)));
+ assert.deepEqual(plain(reopened.devices.map(d=>d.id)),data.nodes.map(n=>n.id));
+ assert.deepEqual(plain(reopened.links.map(l=>[l.id,l.a.device,l.b.device])),data.edges.map(e=>[e.id,e.source,e.target]));
+ for(const [raw,project] of [['nodes','devices'],['edges','links']]){
+  const tooLong=plain(data),invalid=plain(imported);
+  tooLong[raw][0].id+='x';
+  invalid[project][0].id+='x';
+  assert.throws(()=>convert(tooLong),/1024/);
+  assert.throws(()=>app.sanitizeProject(invalid));
+  assert.throws(()=>validateProject(invalid,serverModels));
+ }
+});
 check('Shared templates retain the imported geometry and style fields',()=>{
  const saved=validateProject(p,serverModels);assert.deepEqual(plain(saved.viewBox),plain(p.viewBox));assert.deepEqual(plain(saved.links),plain(p.links));assert.deepEqual(plain(app.sanitizeProject(saved).links),plain(p.links));
  const invalid=plain(p);invalid.links[0].arrowStyle='invalid';assert.throws(()=>validateProject(invalid,serverModels));
@@ -147,4 +171,15 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/editor.js'),'utf8'),context)
 vm.runInContext(fs.readFileSync(path.join(root,'web/project-tools.js'),'utf8'),context);
 check('Existing JSON dialog previews and imports nodes/edges with undo',()=>{
  const before=plain(app.getProject());get('importJSON').value=JSON.stringify(fixture);get('previewJSONBtn').onclick();assert.equal(get('importError').textContent,'');assert(get('importSummary').innerHTML.includes('4 อุปกรณ์'));get('importForm').onsubmit({preventDefault(){}});assert.equal(app.getProject().links.length,2);app.undo();assert.deepEqual(plain(app.getProject()),before);
+});
+check('JSON dialog accepts a 76-character edge ID verbatim',()=>{
+ const data=plain(fixture);
+ const edgeId='e_'+'x'.repeat(69)+'_main';
+ data.edges[0].id=edgeId;
+ get('importJSON').value=JSON.stringify(data);
+ get('previewJSONBtn').onclick();
+ assert.equal(get('importError').textContent,'');
+ get('importForm').onsubmit({preventDefault(){}});
+ assert.equal(app.getProject().links[0].id,edgeId);
+ app.undo();
 });

@@ -1,7 +1,8 @@
 import resources from './port-resources.mjs';
 import '../web/bayface-accessories.js';
 import '../web/bayface-model.js';
-const identifier=v=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v);
+const topologyIdLimit=1024;
+const identifier=(v,max=64)=>typeof v==='string'&&v.length<=max&&/^[\w-]+$/.test(v);
 const string=(v,max,optional=false)=>optional&&v===undefined||typeof v==='string'&&v.length<=max;
 const coordinate=v=>Number.isFinite(v)&&Math.abs(v)<=100000;
 const color=v=>typeof v==='string'&&/^#[\da-f]{6}$/i.test(v);
@@ -13,10 +14,10 @@ export function validateProject(input,models){
   if(input.viewBox!==undefined&&(!input.viewBox||!['width','height'].every(k=>Number.isFinite(input.viewBox[k])&&input.viewBox[k]>0&&input.viewBox[k]<=100000)))fail();
   const ids=new Set(),devices=new Map(),usedPorts=new Set(),opticDefs={ct:{speed:1000,cable:'copper'},lx:{speed:1000,cable:'sm'},sx:{speed:1000,cable:'mm'},lr:{speed:10000,cable:'sm'},sr:{speed:10000,cable:'mm'},lr4:{speed:40000,cable:'sm'},sr4:{speed:40000,cable:'mm'},lr100:{speed:100000,cable:'sm'},sr100:{speed:100000,cable:'mm'}};
   const opticAllowed=(p,id)=>{const o=opticDefs[id];return !!o&&(id!=='ct'||p.copperSfp)&&p.speeds.includes(o.speed)&&({'SFP':[1000],'SFP+':[1000,10000],'QSFP+':[40000],'QSFP28':[40000,100000]}[p.connector]||[]).includes(o.speed)&&(!p.allowedOptics||p.allowedOptics.includes(id));};
-  const unique=id=>{if(!identifier(id)||ids.has(id))fail();ids.add(id);};
+  const unique=(id,max)=>{if(!identifier(id,max)||ids.has(id))fail();ids.add(id);};
   const port=ep=>{const d=devices.get(ep?.device),m=models[d?.modelId];if(!d||!string(ep?.port,64)||!ep.port.trim())fail();if(d.diagramOnly||m.topologyOnly||d.importedPorts?.includes(ep.port))return {id:ep.port,group:m.topologyOnly&&/^huawei-(?:ne8000|ne40e)/.test(d.modelId)?(ep.port.match(/^(?:GigabitEthernet|GE|25GE|40GE|50GE|100GE|50\|100GE)\s*(\d+\/\d+\/\d+)$/i)?.[1]||ep.port):ep.port,unverified:true};const p=m.ports.find(p=>p.id===ep.port&&p.kind==='network');if(!p)fail();return p;};
   for(const d of input.devices){
-    if(!string(d.externalName,80,true))fail();unique(d.id);const m=models[d.modelId];if(!m||!coordinate(d.x)||!coordinate(d.y)||!string(d.hostname,80)||!['serial','asset','managementIP'].every(k=>string(d[k],100,true))||!string(d.site,100,true)||!string(d.role,80,true)||!string(d.notes,5000,true)||!string(d.sourceModel,100,true)||!string(d.sourceBrand,80,true)||d.diagramOnly!==undefined&&typeof d.diagramOnly!=='boolean'||!Array.isArray(d.supplies)||d.supplies.length!==m.powerSlots)fail();
+    if(!string(d.externalName,80,true))fail();unique(d.id,topologyIdLimit);const m=models[d.modelId];if(!m||!coordinate(d.x)||!coordinate(d.y)||!string(d.hostname,80)||!['serial','asset','managementIP'].every(k=>string(d[k],100,true))||!string(d.site,100,true)||!string(d.role,80,true)||!string(d.notes,5000,true)||!string(d.sourceModel,100,true)||!string(d.sourceBrand,80,true)||d.diagramOnly!==undefined&&typeof d.diagramOnly!=='boolean'||!Array.isArray(d.supplies)||d.supplies.length!==m.powerSlots)fail();
     if(d.supplies.some(s=>typeof s.present!=='boolean'||typeof s.connected!=='boolean'||!(m.powerModes||['AC']).includes(s.mode)||!string(s.source,100)))fail();
     if(!m.allowsMixedPower&&new Set(d.supplies.filter(s=>s.present).map(s=>s.mode)).size>1)fail();
     for(const [key,value]of Object.entries(d.transceivers||{})){const p=m.ports.find(p=>p.id===key),o=opticDefs[value];if(!p||!o||!opticAllowed(p,value))fail();}
@@ -27,7 +28,7 @@ export function validateProject(input,models){
     for(const key of ['sourceSide','targetSide'])if(l[key]!==undefined&&!['left','right','top','bottom'].includes(l[key]))fail();
     if(l.lineStyle!==undefined&&!['solid','dashed','dotted'].includes(l.lineStyle))fail();
     if(l.arrowStyle!==undefined&&!['none','forward','backward','both'].includes(l.arrowStyle))fail();
-    unique(l.id);if(l.displayText!==undefined&&!string(l.displayText,1000))fail();if(l.designOnly!==undefined&&typeof l.designOnly!=='boolean')fail();const ap=port(l.a),bp=port(l.b);
+    unique(l.id,topologyIdLimit);if(l.displayText!==undefined&&!string(l.displayText,1000))fail();if(l.designOnly!==undefined&&typeof l.designOnly!=='boolean')fail();const ap=port(l.a),bp=port(l.b);
     if(l.a.device===l.b.device||!['copper','sm','mm'].includes(l.cable)||!Number.isInteger(l.speed)||l.speed<10||l.speed>400000||!string(l.fiberRoute,100,true)||!string(l.cid,100,true)||!string(l.vlans,200,true)||!string(l.label,150,true)||!['main','backup','standard'].includes(l.role)||!['curved','straight','orthogonal'].includes(l.shape)||!Number.isInteger(l.mtu)||l.mtu<576||l.mtu>65535||!['trunk','access'].includes(l.vlanMode)||l.color&&!color(l.color))fail();
     for(const [p,ep]of [[ap,l.a],[bp,l.b]]){
       const m=models[devices.get(ep.device).modelId],keys=resources.keys(m,ep.port,l.cable).map(k=>ep.device+':'+k);if(keys.some(k=>usedPorts.has(k))||(p.conflictPorts||[]).some(id=>usedPorts.has(ep.device+':'+id)))fail();keys.forEach(k=>usedPorts.add(k));

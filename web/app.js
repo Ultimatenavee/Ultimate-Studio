@@ -180,7 +180,8 @@ const filename=()=>state.name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,80)||'NO
 function saveProject(){const project=window.NOAH_EXPORT.projectSnapshot(window.NOAH_AUDIENCE.publicProject(state,catalog));download(JSON.stringify(project,null,2),(project.name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,80)||'Topology')+'.noah.json','application/json');window.NOAH_EDITOR?.markSaved();toast('บันทึก Project เป็นไฟล์ JSON แล้ว');}
 function sanitizeProject(input){
   input=window.NOAH_IMPORT.upgrade(input,catalog);
-  const fail=m=>{throw new Error(m);},str=(v,max)=>typeof v==='string'&&v.length<=max?v:fail('ข้อมูลข้อความในไฟล์ไม่ถูกต้อง'),position=v=>Number.isFinite(v)&&Math.abs(v)<=100000,idok=v=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v),hex=v=>/^#[\da-f]{6}$/i.test(v);
+  const {topologyIdLimit}=window.NOAH_IMPORT;
+  const fail=m=>{throw new Error(m);},str=(v,max)=>typeof v==='string'&&v.length<=max?v:fail('ข้อมูลข้อความในไฟล์ไม่ถูกต้อง'),position=v=>Number.isFinite(v)&&Math.abs(v)<=100000,idok=(v,max=64)=>typeof v==='string'&&v.length<=max&&/^[\w-]+$/.test(v),hex=v=>/^#[\da-f]{6}$/i.test(v);
   if(input?.format!=='noah-topology'||![1,2,3].includes(input.version))fail('ไฟล์นี้ไม่ใช่ Ultimate Topology studio Project ที่รองรับ');
   if(!Array.isArray(input.devices)||!Array.isArray(input.links)||input.devices.length>200||input.links.length>400)fail('Project ต้องมีไม่เกิน 200 เครื่อง และ 400 สาย');
   const ids=new Set(),links=new Set(),project=blankProject(str(input.name,Infinity));
@@ -189,7 +190,7 @@ function sanitizeProject(input){
   if(input.viewBox!==undefined){if(!input.viewBox||!['width','height'].every(k=>Number.isFinite(input.viewBox[k])&&input.viewBox[k]>0&&input.viewBox[k]<=100000))fail('viewBox ไม่ถูกต้อง');project.viewBox={width:input.viewBox.width,height:input.viewBox.height};}
   const extras=(item,out)=>{for(const k of ['width','height','zIndex'])if(item[k]!==undefined){if(!Number.isFinite(item[k])||Math.abs(item[k])>100000||k!=='zIndex'&&(item[k]<32||item[k]>10000))fail('ขนาด / Layer ไม่ถูกต้อง');out[k]=item[k];}};
   for(const item of input.devices){
-    if(!idok(item.id)||ids.has(item.id))fail('Device ID ซ้ำหรือไม่ถูกต้อง');ids.add(item.id);
+    if(!idok(item.id,topologyIdLimit)||ids.has(item.id))fail('Device ID ซ้ำหรือไม่ถูกต้อง');ids.add(item.id);
     const m=models.get(item.modelId);if(!m)fail('ไฟล์มีรุ่นอุปกรณ์ที่ไม่อยู่ใน Catalog');
     if(!position(item.x)||!position(item.y))fail('ตำแหน่งอุปกรณ์ไม่ถูกต้อง');
     let supplies=item.supplies;
@@ -202,8 +203,8 @@ function sanitizeProject(input){
     project.devices.push(d);
   }
   for(const l of input.links){
-    if(!idok(l.id)||links.has(l.id))fail('Link ID ซ้ำหรือไม่ถูกต้อง');links.add(l.id);
-    const link=linkDefaults({id:l.id,a:{device:str(l.a?.device,64),port:str(l.a?.port,64)},b:{device:str(l.b?.device,64),port:str(l.b?.port,64)},cable:str(l.cable,20),speed:l.speed,cid:str(l.cid||'',100),vlans:str(l.vlans||'',200),...(l.fiberRoute!==undefined?{fiberRoute:str(l.fiberRoute,100)}:{}),label:str(l.label||'',150),...(l.displayText!==undefined?{displayText:str(l.displayText,1000)}:{}),role:l.role??'standard',shape:l.shape??'curved',color:str(l.color||'',7),enabled:l.enabled!==false,showLabel:l.showLabel!==false,vlanMode:l.vlanMode??'trunk',mtu:l.mtu??9216,...(l.designOnly===true?{designOnly:true}:{}),...(l.routeOffset?{routeOffset:clone(l.routeOffset)}:{}),...(l.labelOffset?{labelOffset:clone(l.labelOffset)}:{}),...(l.waypoints?{waypoints:clone(l.waypoints)}:{})});
+    if(!idok(l.id,topologyIdLimit)||links.has(l.id))fail('Link ID ซ้ำหรือไม่ถูกต้อง');links.add(l.id);
+    const link=linkDefaults({id:l.id,a:{device:str(l.a?.device,topologyIdLimit),port:str(l.a?.port,64)},b:{device:str(l.b?.device,topologyIdLimit),port:str(l.b?.port,64)},cable:str(l.cable,20),speed:l.speed,cid:str(l.cid||'',100),vlans:str(l.vlans||'',200),...(l.fiberRoute!==undefined?{fiberRoute:str(l.fiberRoute,100)}:{}),label:str(l.label||'',150),...(l.displayText!==undefined?{displayText:str(l.displayText,1000)}:{}),role:l.role??'standard',shape:l.shape??'curved',color:str(l.color||'',7),enabled:l.enabled!==false,showLabel:l.showLabel!==false,vlanMode:l.vlanMode??'trunk',mtu:l.mtu??9216,...(l.designOnly===true?{designOnly:true}:{}),...(l.routeOffset?{routeOffset:clone(l.routeOffset)}:{}),...(l.labelOffset?{labelOffset:clone(l.labelOffset)}:{}),...(l.waypoints?{waypoints:clone(l.waypoints)}:{})});
     for(const key of ['sourceSide','targetSide','lineStyle','arrowStyle'])if(l[key]!==undefined)link[key]=l[key];
     validateLink(link,project);project.links.push(link);
   }
