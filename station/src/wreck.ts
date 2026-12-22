@@ -318,7 +318,7 @@ function cab(g: Group, dice: Dice) {
   const badge = label(640, 118, ctx => {
     ctx.fillStyle = '#242320'
     ctx.fillRect(0, 0, 640, 118)
-    txt(ctx, 'クハ E233 - 27', 320, 58, 78, '#c3b692')
+    txt(ctx, 'หมอชิต ๐๘', 320, 58, 78, '#c3b692')
     for (let i = 0; i < 1772; i++) {
       ctx.fillStyle = i % 2 ? '#271d1b98' : '#73402279'
       ctx.fillRect(dice() * 640, dice() * 118, dice() ** 4 * 18, dice() * 9)
