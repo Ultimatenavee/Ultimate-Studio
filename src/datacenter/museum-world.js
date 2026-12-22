@@ -10,6 +10,7 @@ import {buildingAt,CAMPUS_EXITS} from './campus-layout.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {createDeviceModel} from './device-model.js';
+import {instanceField} from './instance-field.js';
 import {rackDisplayModel,rackRotation} from './device-orientation.js';
 import {MUSEUM,GALLERIES,MUSEUM_PLANTERS,MUSEUM_FLOOR_PALETTE,exhibitionAreas,exhibitionLayout,museumObstacles,safeExhibitPose} from './museum-layout.js';
 export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingManager=undefined,station,concrete,hallNormal,mobile,indoorOnly=false}){
@@ -169,9 +170,63 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  // Device geometry is rigid: update world matrices only when its presentation
  // pose changes, then reuse them for drawing/picking while it is stationary.
  function cacheAssetWorld(group){group.traverse(o=>o.matrixWorldAutoUpdate=true);group.updateWorldMatrix(true,true);group.traverse(o=>o.matrixWorldAutoUpdate=false);}
- function loadModel(d){if(assets.has(d.id)||disposed)return;const resource=createDeviceModel(d.optical?d.model:rackDisplayModel(d.model),{detail:!hybrid&&quality!=='low'&&quality!=='performance',preserveFaceColors:false,invalidate,textureCache:placeholderImages,loadingManager});resource.group.userData.detailed=!hybrid&&quality!=='low'&&quality!=='performance';resource.group.userData.museumModel=true;if(resource.group.userData.detailed&&resource.refine)refinementQueue.push(resource);assets.set(d.id,resource);const pitch=d.shelfPitch||0,offset=(d.optical?.004:.035)+resource.dimensions.height*(d.exhibitScale||1)/2;resource.group.position.set(0,d.podiumY+Math.cos(pitch)*offset,Math.sin(pitch)*offset);if(d.optical){resource.group.scale.setScalar(d.exhibitScale||3.1);resource.group.rotation.x=pitch;}else resource.group.rotation.y=rackRotation(d.model);resource.group.traverse(m=>{if(m.isMesh){m.userData.museumPage=d.page;m.userData.museumZone=pageZone(d);}});d.restY=resource.group.position.y;d.restZ=resource.group.position.z;d.restTurn=resource.group.rotation.y;resource.group.position.y+=Math.cos(pitch)*d.motion.lift;resource.group.position.z+=Math.sin(pitch)*d.motion.lift;resource.group.rotation.y+=d.motion.turn;resource.group.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false;});d.group.add(resource.group);cacheAssetWorld(resource.group);if(d.preview)d.preview.visible=false;resource.group.traverse(m=>{if(m.isMesh){m.userData.museumDeviceId=d.id;pickables.push(m);}});}
- function syncHallModels(){if(!hybrid)return;for(const [id,asset] of assets){const d=displayMap.get(id);if(d.page===(activePages[pageZone(d)]||0))continue;const removed=new Set();asset.group.traverse(o=>removed.add(o));for(let i=pickables.length-1;i>=0;i--)if(removed.has(pickables[i]))pickables.splice(i,1);asset.group.removeFromParent();asset.dispose();assets.delete(id);}for(const d of displays)if(d.page===(activePages[pageZone(d)]||0))loadModel(d);}
+ function loadModel(d){if(assets.has(d.id)||disposed)return;const resource=createDeviceModel(d.optical?d.model:rackDisplayModel(d.model),{detail:!hybrid&&quality!=='low'&&quality!=='performance',preserveFaceColors:false,invalidate,textureCache:placeholderImages,loadingManager});resource.group.userData.detailed=!hybrid&&quality!=='low'&&quality!=='performance';resource.group.userData.museumModel=true;if(resource.group.userData.detailed&&resource.refine)refinementQueue.push(resource);assets.set(d.id,resource);const pitch=d.shelfPitch||0,offset=(d.optical?.004:.035)+resource.dimensions.height*(d.exhibitScale||1)/2;resource.group.position.set(0,d.podiumY+Math.cos(pitch)*offset,Math.sin(pitch)*offset);if(d.optical){resource.group.scale.setScalar(d.exhibitScale||3.1);resource.group.rotation.x=pitch;}else resource.group.rotation.y=rackRotation(d.model);resource.group.traverse(m=>{if(m.isMesh){m.userData.museumPage=d.page;m.userData.museumZone=pageZone(d);}});d.restY=resource.group.position.y;d.restZ=resource.group.position.z;d.restTurn=resource.group.rotation.y;resource.group.position.y+=Math.cos(pitch)*d.motion.lift;resource.group.position.z+=Math.sin(pitch)*d.motion.lift;resource.group.rotation.y+=d.motion.turn;resource.group.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false;});d.group.add(resource.group);cacheAssetWorld(resource.group);if(hall){d.awake=d.motion.lift!==0||d.motion.turn!==0;stock(d,resource.group);}if(d.preview)d.preview.visible=false;resource.group.traverse(m=>{if(m.isMesh){m.userData.museumDeviceId=d.id;pickables.push(m);}});}
+ function syncHallModels(){if(!hybrid)return;for(const [id,asset] of assets){const d=displayMap.get(id);if(d.page===(activePages[pageZone(d)]||0))continue;const removed=new Set();asset.group.traverse(o=>removed.add(o));for(let i=pickables.length-1;i>=0;i--)if(removed.has(pickables[i]))pickables.splice(i,1);asset.group.removeFromParent();hall?.drop('exhibit:'+id);asset.dispose();assets.delete(id);}for(const d of displays)if(d.page===(activePages[pageZone(d)]||0))loadModel(d);}
  function lighting(mode='gallery',strength=1){lightMode=['gallery','studio','soft'].includes(mode)?mode:'gallery';lightStrength=T.MathUtils.clamp(Number(strength)||1,.25,1.5);galleryKey.intensity=1.5*lightStrength*(lightMode==='studio'?.95:lightMode==='soft'?.7:1);lights.forEach((l,i)=>{if(i)l.intensity=(l.userData.baseIntensity||2.4)*lightStrength*(lightMode==='studio'?.9:lightMode==='soft'?.65:1);});invalidate();}
+ // The laboratory shares the hall's instance field: architecture by 8 m bay,
+ // each podium with its page, and every resting device until it is picked up.
+ const hall=hybrid?instanceField(root,'Library instances'):null,bays=new Map(),bayFrustum=new T.Frustum(),bayView=new T.Matrix4(),hallView={eye:new T.Vector3()};
+ function bay(matrix){
+  const e=matrix.elements;if(Math.hypot(e[0],e[1],e[2])>8||Math.hypot(e[8],e[9],e[10])>8)return '';
+  return Math.floor(e[12]/8)+','+Math.floor(e[14]/8);
+ }
+ function bayTest(kind){
+  if(!kind)return null;
+  if(!bays.has(kind)){const [x,z]=kind.split(',').map(Number);bays.set(kind,{sphere:new T.Sphere(new T.Vector3((x+.5)*8,2.7,(z+.5)*8),10.5),seen:true});}
+  const cell=bays.get(kind);return ()=>cell.seen;
+ }
+ // Devices keep their own meshes for picking and for the hover animation. At
+ // rest the field draws them; lifted, they draw themselves.
+ const ahead=new T.Vector3();
+ function stock(d,part){
+  const zone=bayTest(Math.floor(d.x/8)+','+Math.floor(d.z/8));
+  hall.absorb(part,{id:'exhibit:'+d.id,cast:()=>false,
+   classify(matrix,mesh){
+    if(!mesh.name.startsWith('physical-face-'))return 'D';
+    ahead.setFromMatrixColumn(matrix,2);return Math.abs(ahead.x)>Math.abs(ahead.z)?(ahead.x>0?'+x':'-x'):ahead.z>0?'+z':'-z';
+   },
+   test:kind=>view=>!d.awake&&zone()&&(kind==='D'||(kind[1]==='x'?view.eye.x-d.x:view.eye.z-d.z)*(kind[0]==='+'?1:-1)>-.35),
+   keep(mesh){mesh.userData.stocked=true;return true;}});
+  part.traverse(o=>{if(o.userData.stocked)o.visible=!!d.awake;});
+ }
+ function rest(d,asset){
+  const moving=d.motion.lift!==0||d.motion.turn!==0;if(d.awake===moving)return;
+  d.awake=moving;asset.group.traverse(o=>{if(o.isMesh&&o.userData.stocked)o.visible=moving;});
+ }
+ function survey(camera,everything=false){
+  if(!hall)return;
+  bayFrustum.setFromProjectionMatrix(bayView.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  for(const cell of bays.values())cell.seen=everything||bayFrustum.intersectsSphere(cell.sphere);
+  hallView.eye.copy(camera.position);hall.update(hallView);
+ }
+ if(hall){
+  const loose=o=>dynamic.includes(o)||o===doorA||o===doorB||o===hall.root||contacts.includes(o)||!!o.userData.museumAction||!!o.userData.museumDeviceId||o.name.startsWith('floor-area');
+  hall.absorb(roof,{id:'roof',classify:bay,test:bayTest,cast:()=>false,skip:loose});
+  hall.absorb(root,{id:'room',classify:bay,test:bayTest,cast:()=>false,skip:o=>o===roof||loose(o)});
+  for(const d of displays)if(d.group.userData.dynamic)hall.absorb(d.group,{id:'podium:'+d.id,classify:bay,test:bayTest,cast:()=>false,skip:loose});
+ }
+ // Panes and contact shadows are see-through, and each set shares one finish.
+ function sheet(list,name){
+  if(list.length<2)return list[0];
+  const batch=new T.InstancedMesh(geo(name,()=>list[0].geometry.type==='PlaneGeometry'?new T.PlaneGeometry():new T.BoxGeometry()),list[0].material,list.length),pose=new T.Matrix4(),size=new T.Vector3();
+  root.updateMatrixWorld(true);
+  list.forEach((m,i)=>{const p=m.geometry.parameters;batch.setMatrixAt(i,pose.copy(m.matrixWorld).scale(size.set(p.width,p.height,p.depth||1)));m.removeFromParent();});
+  batch.name=name;batch.receiveShadow=list[0].receiveShadow;batch.raycast=()=>{};root.add(batch);return batch;
+ }
+ if(hybrid){
+  const panes=root.children.filter(o=>o.material===glass&&o!==westWall&&o.name!=='Library sealed east wall');
+  sheet(panes,'Library glazing');contacts.splice(0,contacts.length,sheet(contacts,'Library contact shadows'));
+ }
  // Static architecture instancing, excluding labelled/dynamic exhibition groups.
  root.updateMatrixWorld(true);const batches=new Map();root.traverse(m=>{if(!m.isMesh||m.userData.museumAction||m.userData.museumDeviceId||contacts.includes(m)||m.material.transparent)return;let p=m;while(p){if(p.userData.dynamic||dynamic.includes(p)||p===roof||p===doorA||p===doorB)return;p=p.parent;}const key=m.geometry.uuid+m.material.uuid;const row=batches.get(key)||[];row.push(m);batches.set(key,row);});for(const rows of batches.values()){if(rows.length<4)continue;const batch=new T.InstancedMesh(rows[0].geometry,rows[0].material,rows.length);for(let i=0;i<rows.length;i++){batch.setMatrixAt(i,rows[i].matrixWorld);rows[i].removeFromParent();}batch.receiveShadow=batch.castShadow=true;batch.computeBoundingSphere();root.add(batch);}
  const isStatic=o=>{for(let p=o;p&&p!==root;p=p.parent)if(p.userData.dynamic||dynamic.includes(p)||p===roof||p===doorA||p===doorB)return false;return true;};
@@ -197,20 +252,24 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  let aimRevision=0,aimCache=null,aimCasts=0;
  let lastLoad=-Infinity,lastRefine=-Infinity;const forwardVector=new T.Vector3();
  function update(camera,t,motion=true,walking=false,aimPoint=null,aimView=camera,hovering=!!aimPoint){if(disposed)return;updateCount++;roofUp=walking;roof.visible=walking&&(!garden||year===2026);
-  const animateGarden=garden&&year===2126&&walking&&motion&&t>=nextGarden-.65;
+  const animateGarden=garden&&year===2126&&walking&&motion;
   if(garden)garden.canopy.visible=walking;
-  if(animateGarden){const period=1000/60;nextGarden=t-nextGarden>period?t+period:nextGarden+period;garden.update(t)}
+  if(animateGarden)garden.update(t);
   const dt=lastTime===null?0:Math.max(0,Math.min(.05,(t-lastTime)/1000));lastTime=t;elapsed=t;const near=Math.hypot(camera.position.x+9,camera.position.z)<3.5,target=!indoorOnly&&near?1:0;const previousDoor=doorOpen,previousFocus=focusedId;let changed=false;doorOpen=T.MathUtils.damp(doorOpen,target,8,dt);doorA.position.z=-.82-doorOpen*1.6;doorB.position.z=.82+doorOpen*1.6;
   const forward=camera.getWorldDirection(forwardVector),facing=d=>((d.x-camera.position.x)*forward.x+(d.z-camera.position.z)*forward.z)>-.05;const inside=buildingAt(camera.position.x,camera.position.z)==='museum',candidate=walking&&inside?nearest(camera.position,2.5,forward):null,current=displayMap.get(focusedId);const currentDistance=current?Math.hypot(current.x-camera.position.x,current.z-camera.position.z):Infinity;const pointedCandidate=aimPoint&&(!walking||inside)?aim(aimView,aimPoint,walking?3+aimView.position.distanceTo(camera.position):Infinity):null;const pointed=pointedCandidate&&(!walking||Math.hypot(pointedCandidate.x-camera.position.x,pointedCandidate.z-camera.position.z)<=3)?pointedCandidate:null;const chosen=pointed||(walking&&inside&&current&&current.page===(activePages[pageZone(current)]||0)&&facing(current)&&currentDistance<2.9&&(!candidate||Math.hypot(candidate.x-camera.position.x,candidate.z-camera.position.z)>currentDistance-.4)?current:candidate);focusedId=chosen?.id||'';if(chosen)loadModel(chosen);
   const globeMoving=!hybrid&&motion&&camera.position.distanceToSquared(globe.position)<225;if(globeMoving)globe.rotation.y=t*.0001;
   // Slow housekeeping is separate from native-refresh transforms; at most one model/task per slice.
   if(!hybrid&&t-lastLoad>180){lastLoad=t;const threshold=quality==='low'?6:quality==='performance'?9:quality==='ultra'?25:quality==='high'?19:13;let next=null,best=threshold*threshold;for(const d of displays){if(d.page!==(activePages[pageZone(d)]||0)||assets.has(d.id))continue;const dist=(d.x-camera.position.x)**2+(d.z-camera.position.z)**2;if(dist<best){next=d;best=dist;}}if(next){loadModel(next);changed=true;}}
   if(!hybrid&&t-lastRefine>180&&refinementQueue.length){lastRefine=t;const resource=refinementQueue.shift();if(resource.group.parent&&resource.refine()!==true)refinementQueue.push(resource);}
-  for(const d of displays){d.group.visible=d.page===(activePages[pageZone(d)]||0);const distance=Math.hypot(d.x-camera.position.x,d.z-camera.position.z);if(d.preview&&!assets.has(d.id))d.preview.visible=true;const asset=assets.get(d.id);const oldLift=d.motion.lift,oldTurn=d.motion.turn;advanceExhibitMotion(d.motion,hybrid?hovering&&d.id===pointed?.id:walking&&d.id===focusedId,dt,motion);if(d.motion.lift!==oldLift||d.motion.turn!==oldTurn)changed=true;d.focusRing.visible=d.id===focusedId&&d.model.geometry?.kind!=='cable';if(asset&&(d.motion.lift!==oldLift||d.motion.turn!==oldTurn)){asset.group.position.y=d.restY+Math.cos(d.shelfPitch||0)*d.motion.lift;asset.group.position.z=d.restZ+Math.sin(d.shelfPitch||0)*d.motion.lift;asset.group.rotation.y=d.restTurn+d.motion.turn;asset.group.updateMatrix();cacheAssetWorld(asset.group);}if(hybrid&&asset&&!d.optical){
+  for(const d of displays){d.group.visible=d.page===(activePages[pageZone(d)]||0);const distance=Math.hypot(d.x-camera.position.x,d.z-camera.position.z);if(d.preview&&!assets.has(d.id))d.preview.visible=true;const asset=assets.get(d.id);const oldLift=d.motion.lift,oldTurn=d.motion.turn;advanceExhibitMotion(d.motion,hybrid?hovering&&d.id===pointed?.id:walking&&d.id===focusedId,dt,motion);if(d.motion.lift!==oldLift||d.motion.turn!==oldTurn)changed=true;d.focusRing.visible=d.id===focusedId&&d.model.geometry?.kind!=='cable';if(asset&&(d.motion.lift!==oldLift||d.motion.turn!==oldTurn)){asset.group.position.y=d.restY+Math.cos(d.shelfPitch||0)*d.motion.lift;asset.group.position.z=d.restZ+Math.sin(d.shelfPitch||0)*d.motion.lift;asset.group.rotation.y=d.restTurn+d.motion.turn;asset.group.updateMatrix();cacheAssetWorld(asset.group);if(hall)rest(d,asset);}if(hybrid&&asset&&!d.optical){
     const close=walking&&d.group.visible&&(d.id===focusedId||distance<((mobile||quality==='performance'||quality==='low')?1.92:2.85));
     if(asset.close!==close){
      asset.close=close;asset.setClose(close);
-     if(close)cacheAssetWorld(asset.group);
+     if(close){
+      cacheAssetWorld(asset.group);
+      const hardware=asset.group.getObjectByName('visual-hardware');
+      if(hardware&&!asset.stocked){asset.stocked=true;stock(d,hardware);}
+     }
      changed=true;
     }
    }
@@ -218,7 +277,7 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
   return gardenDoor.update(camera,t)||animateGarden||changed||previousFocus!==focusedId||Math.abs(previousDoor-doorOpen)>.0001||globeMoving;
 
  }
- function qualityPreset(value){quality=value;galleryKey.castShadow=!hybrid&&(value==='high'||value==='ultra');galleryKey.shadow.mapSize.set(value==='ultra'?4096:2048,value==='ultra'?4096:2048);lights.forEach((light,i)=>{if(i)light.visible=!hybrid&&value!=='low'&&value!=='performance'});glass.opacity=hybrid?.155:value==='low'?.1:.17;contacts.forEach(m=>m.visible=value!=='low');const detailed=!hybrid&&value!=='low'&&value!=='performance';for(const [id,asset]of assets){if(asset.group.userData.detailed===detailed)continue;asset.group.removeFromParent();const removed=new Set();asset.group.traverse(o=>removed.add(o));for(let i=pickables.length-1;i>=0;i--)if(removed.has(pickables[i]))pickables.splice(i,1);asset.dispose();assets.delete(id);const d=displayMap.get(id);if(d?.preview)d.preview.visible=true;}for(let i=refinementQueue.length-1;i>=0;i--)if(!refinementQueue[i].group.parent)refinementQueue.splice(i,1);}
+ function qualityPreset(value){quality=value;galleryKey.castShadow=!hybrid&&(value==='high'||value==='ultra');galleryKey.shadow.mapSize.set(value==='ultra'?4096:2048,value==='ultra'?4096:2048);lights.forEach((light,i)=>{if(i)light.visible=!hybrid&&value!=='low'&&value!=='performance'});glass.opacity=hybrid?.155:value==='low'?.1:.17;contacts.forEach(m=>m.visible=value!=='low');const detailed=!hybrid&&value!=='low'&&value!=='performance';for(const [id,asset]of assets){if(asset.group.userData.detailed===detailed)continue;asset.group.removeFromParent();const removed=new Set();asset.group.traverse(o=>removed.add(o));for(let i=pickables.length-1;i>=0;i--)if(removed.has(pickables[i]))pickables.splice(i,1);hall?.drop('exhibit:'+id);asset.dispose();assets.delete(id);const d=displayMap.get(id);if(d?.preview)d.preview.visible=true;}for(let i=refinementQueue.length-1;i>=0;i--)if(!refinementQueue[i].group.parent)refinementQueue.splice(i,1);}
  // Ray targets are lightweight, fixed exhibit envelopes. Coil gaps are targetable,
  // and lifting a specimen never makes its hover target move away from the pointer.
  const aimRay=new T.Raycaster();
@@ -232,5 +291,5 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  }
  function nearest(position,max=2.5,forward=null){let best=max*max,result;for(const d of displays){if(d.page!==(activePages[pageZone(d)]||0)||forward&&((d.x-position.x)*forward.x+(d.z-position.z)*forward.z<=-.05))continue;const distance=(d.x-position.x)**2+(d.z-position.z)**2;if(distance<best){best=distance;result=d;}}return result;}
 
- return {root,roof,setYear,prepare,splash:ray=>garden?.splash(ray),step:(x,z)=>garden?.step(x,z),lighting,lightingState:()=>({mode:lightMode,strength:lightStrength,focusedId}),get pickables(){return pickables.filter(m=>m.userData.museumPage===undefined||m.userData.museumPage===(activePages[m.userData.museumZone]||0))},page:(zone,page)=>{aimRevision++;const key=zone==='fiber'?'optics':zone;activePages[key]=Math.max(0,Math.trunc(page));for(const d of displays.filter(d=>pageZone(d)===key))d.group.visible=d.page===activePages[key];syncHallModels();invalidate();},activate:id=>{aimRevision++;const d=displays.find(d=>d.id===id);if(d){activePages[pageZone(d)]=d.page;for(const row of displays.filter(r=>pageZone(r)===pageZone(d)))row.group.visible=row.page===d.page;syncHallModels();}},obstacles:boxes,displays,quality:qualityPreset,update,aim,nearest,find:id=>displayMap.get(id),pose:id=>{const d=displays.find(d=>d.id===id);return d?safeExhibitPose(d):null},loadModel,stats:()=>({presentation:'models',year,garden:garden?.root.visible||false,fish:garden?.pond.fish||0,detail:[...assets.values()].filter(a=>a.close).length,imageExhibits:0,catalogItems:models.length+optics.length,exhibits:displays.length,loaded:assets.size,refinementPending:refinementQueue.length,updates:updateCount,aimCasts,staticBatches:staticBatchStats,drawCallsEstimate:batches.size+staticBatchStats.after}),dispose(){if(disposed)return;disposed=true;garden?.dispose();root.removeFromParent();assets.forEach(r=>r.dispose());for(const l of lights)l.shadow?.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());placeholderImages.forEach(t=>t.dispose());}};
+ return {root,roof,survey,setYear,prepare,splash:ray=>garden?.splash(ray),step:(x,z)=>garden?.step(x,z),lighting,lightingState:()=>({mode:lightMode,strength:lightStrength,focusedId}),get pickables(){return pickables.filter(m=>m.userData.museumPage===undefined||m.userData.museumPage===(activePages[m.userData.museumZone]||0))},page:(zone,page)=>{aimRevision++;const key=zone==='fiber'?'optics':zone;activePages[key]=Math.max(0,Math.trunc(page));for(const d of displays.filter(d=>pageZone(d)===key))d.group.visible=d.page===activePages[key];syncHallModels();invalidate();},activate:id=>{aimRevision++;const d=displays.find(d=>d.id===id);if(d){activePages[pageZone(d)]=d.page;for(const row of displays.filter(r=>pageZone(r)===pageZone(d)))row.group.visible=row.page===d.page;syncHallModels();}},obstacles:boxes,displays,quality:qualityPreset,update,aim,nearest,find:id=>displayMap.get(id),pose:id=>{const d=displays.find(d=>d.id===id);return d?safeExhibitPose(d):null},loadModel,stats:()=>({presentation:'models',year,garden:garden?.root.visible||false,fish:garden?.pond.fish||0,detail:[...assets.values()].filter(a=>a.close).length,imageExhibits:0,catalogItems:models.length+optics.length,exhibits:displays.length,loaded:assets.size,refinementPending:refinementQueue.length,updates:updateCount,aimCasts,staticBatches:staticBatchStats,drawCallsEstimate:batches.size+staticBatchStats.after}),dispose(){if(disposed)return;disposed=true;garden?.dispose();hall?.dispose();root.removeFromParent();assets.forEach(r=>r.dispose());for(const l of lights)l.shadow?.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());placeholderImages.forEach(t=>t.dispose());}};
 }

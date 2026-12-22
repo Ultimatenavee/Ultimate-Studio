@@ -138,7 +138,7 @@ export function finishRoom({scene,room,racks,roof,frontWall,stationExit,mat,mats
    #include <opaque_fragment>`);
  };
  const floor=new T.Mesh(new T.PlaneGeometry(room.width,room.depth),floorMat);
- floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;floor.userData.dynamic=true;scene.add(floor);
  box(18,.16,20,0,-.09,0,mat('#364759',.42,.5));
  const metal=mat('#54667a',.65,.38),seal=mat('#1a2632',.28,.58),rim=mat('#b9ccdb',.63,.32);
  const glass=mats.glassWall=new T.MeshPhysicalMaterial({color:0x92c4d8,roughness:.18,metalness:.12,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
@@ -193,7 +193,7 @@ export function finishRoom({scene,room,racks,roof,frontWall,stationExit,mat,mats
  box(3.2,.9,.14,0,3.75,10,metal,frontWall);
  const ceilingMap=colorMap('ceiling',1536,1536,ceilingPlan);
  const ceiling=box(18,.1,20,0,4.2,0,new T.MeshBasicMaterial({map:ceilingMap,toneMapped:false}),roof);
- ceiling.castShadow=ceiling.receiveShadow=false;
+ ceiling.castShadow=ceiling.receiveShadow=false;ceiling.userData.dynamic=true;
  const fixtures=new T.Group();roof.add(fixtures);
  const light=new T.MeshBasicMaterial({color:0xf6fdff,toneMapped:false});
  const edge=new T.MeshBasicMaterial({color:0xaed8f0,toneMapped:false});

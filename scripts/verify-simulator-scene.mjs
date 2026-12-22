@@ -112,7 +112,7 @@ for(let index=0;index<DRONE_SHOTS.length;index++){
   }
  }
 }
-const sharpReports=[],sharpChanges=[];const sharp=await context.module.exports.createScene(new Target(),{motion:true,onPerformance:p=>sharpReports.push(p),onQuality:q=>sharpChanges.push(q)});await sharp.ensureMuseum();for(let t=10000;t<=22000;t+=1000)tick(t);assert(sharpReports.length>0);assert(sharpReports.every(p=>p.quality==='balanced'&&p.scale===1),'original default never silently lowers sharpness during slow rendering');assert.equal(sharpChanges.length,0);sharp.dispose();
+const sharpReports=[],sharpChanges=[];const sharp=await context.module.exports.createScene(new Target(),{motion:true,onPerformance:p=>sharpReports.push(p),onQuality:q=>sharpChanges.push(q)});await sharp.ensureMuseum();for(let t=10000;t<=60000;t+=1000)tick(t);assert(sharpReports.length>0);assert(sharpReports.every(p=>p.quality==='balanced'&&p.scale>=.65),'slow rendering lowers resolution only, never the chosen quality');assert(sharpReports.slice(0,2).every(p=>p.scale===1),'loading hitches do not count');assert.equal(sharpChanges.length,0);sharp.dispose();
 
 // Full scene wiring: real pointer coordinates and E use the same exhibit as hover.
 const museumOpened=[],hoverScene=await context.module.exports.createScene(new Target(),{motion:true,onMuseumDevice:id=>museumOpened.push(id)}),hoverWorld=await hoverScene.ensureMuseum();await hoverScene.visitZone('fiber',true);tick(23000);

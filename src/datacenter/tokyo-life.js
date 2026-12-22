@@ -145,7 +145,9 @@ function waterSurface(sky,clock,slopes,lite,side,rings){
    u.mirrorWeight.value=0;
    if(distance>6.5||renderer.getRenderTarget()||!renderer.extensions.has('EXT_color_buffer_float'))return;
    const now=performance.now(),changed=!lastEye.equals(camera.matrixWorld)||!lastLens.equals(camera.projectionMatrix);
-   if(now-last>(changed?75:360)){
+   // Walking past, the mirror has to keep up with the view. Standing still,
+   // only leaves and fish move in it.
+   if(now-last>(changed?15:110)){
     renderMirror.call(surface,renderer,scene,camera);
     last=now;lastEye.copy(camera.matrixWorld);lastLens.copy(camera.projectionMatrix);
    }

@@ -52,6 +52,7 @@ export function createDeviceModel(model,{invalidate=()=>{},detail=true,boards=nu
     `);
    };
   }
+  if(!preserveFaceColors)material.userData.family='face:'+tex.uuid;
   materials.add(material);
   const segments=detail?Math.min(160,Math.max(32,Math.round(w/h*20))):1;const geo=new T.PlaneGeometry(w,h,segments,detail?Math.max(12,Math.round(segments*h/w)):1);geometries.add(geo);const face=new T.Mesh(geo,material);face.name='physical-face-'+side;face.position.z=(side==='rear'?-1:1)*(d/2+(detail?.0016:.0006));if(side==='rear')face.rotation.y=Math.PI;group.add(face);
   if(detail){let finished=false;refiners.push(()=>{if(finished||disposed)return true;const image=tex.image;if(!image?.width||!image?.height)return false;finished=true;try{applyRelief(geo,tex,info,.0012);group.userData.surfaceRelief='image-derived approximate, not calibrated connector geometry';invalidate();}catch{}return true;});}

@@ -66,7 +66,7 @@ export function patchLoom(parent,racks,devices,resources){
  const lengths=new Map(),labels=[],routes=new Map(),sockets=new Map();
  function clear(){
   interaction.clear();focused=null;
-  root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry?.dispose();}});
+  root.traverse(o=>{if(o.isInstancedMesh||o.isBatchedMesh)o.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry?.dispose();}});
   root.clear();lengths.clear();labels.length=0;routes.clear();sockets.clear();
  }
  function endpointFor(e){
@@ -108,6 +108,7 @@ export function patchLoom(parent,racks,devices,resources){
   const map=inventory(racks,devices);
   const runs=list.map(link=>({link,a:endpointFor(resolveEnd(map,link.a)),b:endpointFor(resolveEnd(map,link.b))})).filter(r=>r.a&&r.b);
   guides(root,organize(runs));
+  const tubes=[],plugs=[],colour=new T.Color(),pose=new T.Object3D();
   runs.forEach(run=>{
    const {a,b,link}=run;routes.set(link.id,run);
    const curve=rounded(waypoints(run)),length=curve.getLength();
@@ -115,12 +116,32 @@ export function patchLoom(parent,racks,devices,resources){
    const color=link.color;
    const sheath=new T.MeshStandardMaterial({color,roughness:.45,metalness:.04,emissive:color,emissiveIntensity:.14});
    const tube=new T.Mesh(new T.TubeGeometry(curve,Math.min(900,Math.ceil(length*65)+60),link.medium==='cat6a'?.0037:.00275,6,false),sheath);
-   tube.name=link.label;root.add(tube);interaction.register(link,tube);
+   tube.name=link.label;tube.visible=false;tubes.push(tube);root.add(tube);
    for(const end of [a,b]){
-    const plug=new T.Mesh(new T.BoxGeometry(.0105,.009,.038),new T.MeshStandardMaterial({color,roughness:.47}));
-    plug.position.copy(end.local(end.x,end.y,faceZ+.022));plug.rotation.y=end.r.rotation;root.add(plug);
+    pose.position.copy(end.local(end.x,end.y,faceZ+.022));pose.rotation.y=end.r.rotation;pose.scale.set(.0105,.009,.038);pose.updateMatrix();
+    plugs.push([pose.matrix.clone(),color]);
    }
   });
+  if(!runs.length)return;
+  // All jackets go out in one draw. A lead gets its own mesh only while it is
+  // highlighted; until then that mesh is hidden and never reaches the GPU.
+  const count=key=>tubes.reduce((n,t)=>n+(key==='index'?t.geometry.index.count:t.geometry.attributes.position.count),0);
+  const jackets=new T.MeshStandardMaterial({roughness:.45,metalness:.04});
+  jackets.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*.14;');
+  };
+  const leads=new T.BatchedMesh(tubes.length,count('position'),count('index'),jackets);
+  leads.name='Patch leads batch';leads.sortObjects=false;leads.castShadow=leads.receiveShadow=true;
+  tubes.forEach((tube,i)=>{
+   const id=leads.addInstance(leads.addGeometry(tube.geometry));
+   leads.setMatrixAt(id,pose.matrix.identity());leads.setColorAt(id,colour.set(runs[i].link.color));
+   interaction.register(runs[i].link,tube,lit=>{tube.visible=lit;leads.setVisibleAt(id,!lit)});
+  });
+  root.add(leads);
+  const ends=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.47}),plugs.length);
+  ends.name='Patch plugs';ends.castShadow=ends.receiveShadow=true;
+  plugs.forEach(([matrix,color],i)=>{ends.setMatrixAt(i,matrix);ends.setColorAt(i,colour.set(color))});
+  root.add(ends);
   root.traverse(o=>{if(!o.userData.lead)o.raycast=()=>{};o.userData.cameraIgnore=true;});
  }
  return {rebuild,suggestDuct,hit:interaction.hit,focus(id){

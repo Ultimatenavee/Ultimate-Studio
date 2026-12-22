@@ -33,7 +33,7 @@ function shell(c,w,h){
   c.fillStyle='#1d272e';c.fillRect(x-2,y-1,4,2);
  }
 }
-export function cabinetFinish({box,mat,mats,geos,canvasTexture}){
+export function cabinetFinish({box,mat,mats,geos,canvasTexture,textures}){
  function metal(key,w,h,draw,roughness,metalness){
   const map=canvasTexture('dc-'+key,w,h,draw);map.anisotropy=4;
   return mats[key]=new T.MeshStandardMaterial({map,roughness,metalness,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16});
@@ -78,6 +78,7 @@ export function cabinetFinish({box,mat,mats,geos,canvasTexture}){
  // Own these materials so aging the steel cannot tint other hall fixtures.
  const cap=mats.rackCap=mat('#415362',.56,.32).clone(),inset=mats.rackBase=mat('#101d28',.26,.52).clone();
  const aluminium=mat('#98aeb9',.68,.3),edge=mats.rackEdge=mat('#527486',.45,.38).clone();
+ for(const m of [cap,inset,edge])m.userData.weathers=true;
  const bolt=mat('#9bafbe',.79,.22);
  function rounded(parent,w,h,d,x,y,z,m,r){
   const key='round'+[w,h,d,r].join();
@@ -85,14 +86,43 @@ export function cabinetFinish({box,mat,mats,geos,canvasTexture}){
   piece.geometry=geos[key]??=new RoundedBoxGeometry(w,h,d,1,r);
   return piece;
  }
- function badge(r){
-  return canvasTexture('rack-id-'+r.id+'-'+r.name,768,128,(c,w,h)=>{
-   c.fillStyle='#101f2d';c.fillRect(0,0,w,h);
-   c.fillStyle='#73d7e6';c.fillRect(0,0,178,h);c.fillStyle='#102734';
-   c.font='bold 68px Arial';c.textBaseline='middle';c.fillText(r.id,14,66,150);
-   c.fillStyle='#eef9ff';c.font='bold 54px Arial';c.fillText(r.name,205,66,542);
-   c.fillStyle='#7194a7';c.fillRect(178,h-4,w,4);
+ function drawBadge(c,r){
+  const w=768,h=128;
+  c.fillStyle='#101f2d';c.fillRect(0,0,w,h);
+  c.fillStyle='#73d7e6';c.fillRect(0,0,178,h);c.fillStyle='#102734';
+  c.font='bold 68px Arial';c.textBaseline='middle';c.fillText(r.id,14,66,150);
+  c.fillStyle='#eef9ff';c.font='bold 54px Arial';c.fillText(r.name,205,66,542);
+  c.fillStyle='#7194a7';c.fillRect(178,h-4,w-178,4);
+ }
+ // Every cabinet name shares one sheet and one draw, front and rear.
+ function badges(parent,racks,topOf){
+  if(!racks.length)return {set(){}};
+  const rows=Math.min(racks.length,31),cols=Math.ceil(racks.length/rows),W=768*cols,H=132*rows;
+  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const c=canvas.getContext('2d'),names=[];
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;textures.push(map);
+  const cell=i=>[Math.floor(i/rows)*768,(i%rows)*132+2];
+  function set(i,r){
+   const name=r.id+'/'+r.name;if(names[i]===name)return;
+   names[i]=name;const [x,y]=cell(i);c.save();c.translate(x,y);drawBadge(c,r);c.restore();map.needsUpdate=true;
+  }
+  const p=[],uv=[],ix=[],turn=new T.Matrix4(),v=new T.Vector3();
+  racks.forEach((r,i)=>{
+   set(i,r);const [x,y]=cell(i);turn.makeRotationY(r.rotation);
+   for(const s of [1,-1]){
+    const at=p.length/3;
+    for(const [a,b] of [[-1,1],[1,1],[-1,-1],[1,-1]]){
+     v.set(a*s*.345,topOf(r)-.03+b*.0575,s*.632).applyMatrix4(turn);p.push(v.x+r.x,v.y,v.z+r.z);
+     uv.push((x+(a+1)*384)/W,1-(y+(1-b)*64)/H);
+    }
+    ix.push(at,at+2,at+1,at+2,at+3,at+1);
+   }
   });
+  const geometry=geos.badges=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(p,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(ix);
+  const mesh=new T.Mesh(geometry,mats.badges=new T.MeshBasicMaterial({map,toneMapped:false}));
+  mesh.name='rack-badges';mesh.userData.dynamic=true;mesh.raycast=()=>{};parent.add(mesh);
+  return {set};
  }
  function rack(r,g,top){
   const h=top-.1,units=r.units||42,span=units*.04445;
@@ -139,11 +169,6 @@ export function cabinetFinish({box,mat,mats,geos,canvasTexture}){
    box(.685,.066,.022,0,.094,.621*sign,grille,g,true);
    box(.74,.135,.042,0,top-.029,.606*sign,inset,g,true);
   }
-  const m=new T.MeshBasicMaterial({map:badge(r),toneMapped:false});
-  const plate=new T.Mesh(geos.badge??=new T.PlaneGeometry(.69,.115),m);
-  plate.position.set(0,top-.03,.632);g.add(plate);
-  const back=plate.clone();back.position.z=-.632;back.rotation.y=Math.PI;g.add(back);
-  return plate;
  }
  // All mounting parts are outside the source image and stay within its occupied U.
  // Generic 19-inch adapters, independent of which device face is outward.
@@ -160,24 +185,5 @@ export function cabinetFinish({box,mat,mats,geos,canvasTexture}){
    }
   }
  }
- return {tray,rear,skin,grille,rack,badge,mounts,frameMetals:[cap,edge,inset,grille]};
-}
-
-// Only unpickable parts batched during this drawContents() call. Instances are
-// rack-local, so moving a device never invalidates any other cabinet's buffers.
-export function batchHardware(group,parts){
- const sets=new Map();
- for(const m of parts){
-  const key=m.geometry.uuid+'/'+m.material.uuid;
-  if(!sets.has(key))sets.set(key,[]);
-  sets.get(key).push(m);
- }
- group.updateWorldMatrix(true,true);
- const inv=new T.Matrix4().copy(group.matrixWorld).invert(),matrix=new T.Matrix4();
- for(const list of sets.values()){
-  if(list.length<2)continue;
-  const mesh=new T.InstancedMesh(list[0].geometry,list[0].material,list.length);
-  list.forEach((m,i)=>{mesh.setMatrixAt(i,matrix.multiplyMatrices(inv,m.matrixWorld));m.removeFromParent();});
-  mesh.computeBoundingSphere();mesh.receiveShadow=true;group.add(mesh);
- }
+ return {tray,rear,skin,grille,rack,badges,mounts,frameMetals:[cap,edge,inset,grille]};
 }

@@ -331,13 +331,13 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
   add('curtain',wall+side*2.65,3.55,centre+j*3.15,0,.79,.84,1.97);
  }
  const disposePerimeter=gallery?null:stationPerimeter(root,maps,add);
- const materials={},wind={value:0};
+ const materials={},planting=new Map(),wind={value:0};
  function populate(o,extra=false){
   if(!o.isMesh)return;
   const [source,finish]=o.name.split('_'),kind=extra?'ivy':source,transforms=placements[kind];
   if(gallery&&!extra&&source==='curtain')populate(o,true);
   if(!transforms)return;
-  const geometry=o.geometry.clone();
+  const geometry=o.geometry.clone();delete geometry.attributes.tangent;
   if(kind==='tree')geometry.translate(-12,0,0);
   if(kind==='track')geometry.translate(-7.84,1.52,0);
   const leaf=finish==='crown'||finish==='groundcover';
@@ -355,34 +355,37 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
       '#ifdef DOUBLE_SIDED\n float backlight=pow(max(0.,dot(normalize(vViewPosition),normalize(vec3(-.4,-.37,.54)))),2.); outgoingLight+=diffuseColor.rgb*(.06+backlight*.25)*(gl_FrontFacing?.28:1.);\n #endif\n #include <opaque_fragment>');
      s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      vec3 location=(instanceMatrix*vec4(position,1.)).xyz;
+      vec3 location=(batchingMatrix*vec4(position,1.)).xyz;
       transformed.x+=sin(time+location.z*1.7+location.x)*.028*min(1.,abs(position.y)*1.7);
      `);
     };
    }
    if(finish==='metal')material.onBeforeCompile=s=>{
     s.uniforms.oxide={value:maps.oxide};
-    s.vertexShader='varying vec3 world;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworld=(instanceMatrix*vec4(position,1.)).xyz;');
+    s.vertexShader='varying vec3 world;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworld=(batchingMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader='varying vec3 world;\nuniform sampler2D oxide;\n'+s.fragmentShader.replace('#include <color_fragment>',
      '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(oxide,world.xz*.42+world.y*.83).rgb,.42);');
    };
   }
-  // Bound each instance batch to one patch. The pond view and its mirror
-  // can then cull the entire interior and the far bank independently.
-  const clusters=new Map();
-  for(const m of transforms){
-   const k=Math.floor(m.elements[12]/9)+','+Math.floor(m.elements[14]/10);
-   if(!clusters.has(k))clusters.set(k,[]);
-   clusters.get(k).push(m);
+  const group=wetKeys.has(kind)?growth:canopy,key=finish+(group===growth?'/growth':'');
+  if(!planting.has(key))planting.set(key,{group,material:materials[finish],rows:[]});
+  planting.get(key).rows.push({geometry,transforms,name:o.name});
+ }
+ // One draw per finish. Every plant and truss is still culled by itself, for
+ // the camera, the pond mirror and the sun, and sorted front to back.
+ function plant({group,material,rows}){
+  const total=(f)=>rows.reduce((n,r)=>n+f(r),0);
+  const batch=new T.BatchedMesh(total(r=>r.transforms.length),total(r=>r.geometry.attributes.position.count),total(r=>r.geometry.index?.count||0),material);
+  batch.name='Tokyo | '+rows.map(r=>r.name).join(' ');
+  for(const {geometry,transforms} of rows){
+   const shape=batch.addGeometry(geometry);
+   for(const m of transforms)batch.setMatrixAt(batch.addInstance(shape),m);
+   geometry.dispose();
   }
-  for(const patch of clusters.values()){
-   const mesh=new T.InstancedMesh(geometry,materials[finish],patch.length);
-   mesh.name='Tokyo | '+o.name;patch.forEach((m,i)=>mesh.setMatrixAt(i,m));
-   mesh.computeBoundingSphere();mesh.boundingSphere.radius+=.09;
-   mesh.castShadow=mesh.receiveShadow=true;(wetKeys.has(kind)?growth:canopy).add(mesh);
-  }
+  batch.castShadow=batch.receiveShadow=true;group.add(batch);
  }
  pack.traverse(o=>populate(o));
+ planting.forEach(plant);
  const motes=new T.BufferGeometry(),xyz=[];
  for(let i=0;i<(lite?92:360);i++)xyz.push((rand()-.5)*17,rand()*3.7,(rand()-.5)*18);
  motes.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
@@ -396,7 +399,7 @@ export async function futureCity(lite,{floor,racks,station,planters,skin,ventMat
   root.removeFromParent();
   const geometries=new Set(),materials=new Set();
   root.traverse(o=>{
-   if(o.isInstancedMesh)o.dispose();
+   if(o.isInstancedMesh||o.isBatchedMesh)o.dispose();
    if(o.geometry&&o.geometry!==floor?.geometry)geometries.add(o.geometry);
    if(o.material)materials.add(o.material);
   });

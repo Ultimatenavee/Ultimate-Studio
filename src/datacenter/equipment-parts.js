@@ -25,6 +25,7 @@ export function buildHardware(id,dim,full,boards,panelMap,x4,dwdm,catalog=false)
  const W=dim.width*1000,H=dim.height*1000,D=dim.depth*1000;
  const groups=new Map(),matrix=new T.Matrix4(),quaternion=new T.Quaternion();
  const metal=new T.MeshStandardMaterial({metalness:.52,roughness:.37});
+ metal.userData.family='device-metal';
  // Subtle edge wear and anisotropic grain stay attached to each folded
  // surface. Screen-space derivatives soften the highlight at long range.
  metal.defines={USE_UV:''};
@@ -48,8 +49,10 @@ export function buildHardware(id,dim,full,boards,panelMap,x4,dwdm,catalog=false)
    #include <opaque_fragment>
   `);
  };
+ polymer.userData.family='device-polymer';
  const block=new T.BoxGeometry(),round=new T.CylinderGeometry(.5,.5,1,16).rotateX(Math.PI/2);
  const nut=new T.CylinderGeometry(.5,.5,1,6).rotateX(Math.PI/2);
+ round.userData.shape='round';nut.userData.shape='nut';
  const materialSet=new Set([metal,polymer]),geometries=new Set([block,round,nut]);
  let side=1,installing=false;
  // Draw the service reference list already used by the planner, including
@@ -89,20 +92,11 @@ export function buildHardware(id,dim,full,boards,panelMap,x4,dwdm,catalog=false)
   const key=[w,h,pitch,color].join('/');
   let mesh=screens.get(key);
   if(!mesh){
-   mesh=new T.MeshStandardMaterial({color,metalness:.53,roughness:.6,envMapIntensity:.32,side:T.DoubleSide});
+   const count=[+(w/pitch).toFixed(1),+(h/pitch).toFixed(1)];
+   mesh=perforated(`vec2(${count.map(v=>v.toFixed(1))})`);mesh.color.set(color);
    mesh.customProgramCacheKey=()=>key;
-   mesh.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`
-     vec2 hole=vUv*vec2(${(w/pitch).toFixed(1)},${(h/pitch).toFixed(1)});
-     float lod=smoothstep(.25,.85,max(length(dFdx(hole)),length(dFdy(hole))));
-     hole.x+=.5*mod(floor(hole.y),2.);
-     float distanceToHole=length(fract(hole)-.5);
-     if(distanceToHole<.34*(1.-lod))discard;
-     diffuseColor.rgb*=.54+.46*smoothstep(.34,.43,distanceToHole);
-     diffuseColor.rgb*=1.-lod*.62;
-    `);
-   };
-   mesh.defines={USE_UV:''};screens.set(key,mesh);materialSet.add(mesh);
+   Object.assign(mesh.userData,{family:'perforated',detail:count,merged:()=>perforated('gridSize','attribute vec2 finish;','gridSize=finish;')});
+   screens.set(key,mesh);materialSet.add(mesh);
   }
   part(sheet,x,y,z,w,h,1,0xffffff,0,mesh);
  }
@@ -209,6 +203,7 @@ export function buildHardware(id,dim,full,boards,panelMap,x4,dwdm,catalog=false)
   c.font='bold 78px Arial';c.fillText(text,192,76,375);
   const map=new T.CanvasTexture(label);map.colorSpace=T.SRGBColorSpace;
   const paint=new T.MeshBasicMaterial({map,alphaTest:.45,toneMapped:false});materialSet.add(paint);
+  paint.userData.family='print:'+text+inkColor;
   part(sheet,x,y,z,w,h,1,0xffffff,0,paint);
  }
  const px=(v)=>v*W/900;
@@ -246,6 +241,7 @@ export function buildHardware(id,dim,full,boards,panelMap,x4,dwdm,catalog=false)
    box(x,y,6,w,h,6,slate);
    if(card.img&&panelMap){
     const mat=new T.MeshBasicMaterial({map:panelMap(card.img),toneMapped:false});
+    mat.userData.family='card:'+mat.map.uuid;
     materialSet.add(mat);part(sheet,x,y,9.2,w,h,1,0xffffff,0,mat);
    }
    frame(x,y,9.6,w,h,1.1,bright);
@@ -597,6 +593,7 @@ export function buildHardware(id,dim,full,boards,panelMap,x4,dwdm,catalog=false)
    if(panelMap){
     if(!coatings.has(file)){
      const map=panelMap(file),paint=new T.MeshStandardMaterial({map,metalness:.28,roughness:.41,envMapIntensity:.37,toneMapped:false});
+     paint.userData.family='board:'+map.uuid;
      paint.onBeforeCompile=s=>{
       s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
        vec3 tint=diffuseColor.rgb;
@@ -667,3 +664,27 @@ export function buildHardware(id,dim,full,boards,panelMap,x4,dwdm,catalog=false)
 }
 const tint=new T.Color();
 function ignoreHit(){}
+
+// Perforated sheet. The hole count is a constant on one device, or instance data
+// when every sheet in the hall is drawn together.
+function perforated(grid,input='',assign=''){
+ const material=new T.MeshStandardMaterial({metalness:.53,roughness:.6,envMapIntensity:.32,side:T.DoubleSide});
+ material.defines={USE_UV:''};
+ material.onBeforeCompile=shader=>{
+  if(input){
+   shader.vertexShader=input+'varying vec2 gridSize;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+assign);
+   shader.fragmentShader='varying vec2 gridSize;\n'+shader.fragmentShader;
+  }
+  shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`
+     vec2 hole=vUv*${grid};
+     float lod=smoothstep(.25,.85,max(length(dFdx(hole)),length(dFdy(hole))));
+     hole.x+=.5*mod(floor(hole.y),2.);
+     float distanceToHole=length(fract(hole)-.5);
+     if(distanceToHole<.34*(1.-lod))discard;
+     diffuseColor.rgb*=.54+.46*smoothstep(.34,.43,distanceToHole);
+     diffuseColor.rgb*=1.-lod*.62;
+    `);
+ };
+ if(input)material.customProgramCacheKey=()=>'perforated-field';
+ return material;
+}

@@ -1,5 +1,7 @@
 import {batchStaticMeshes} from './static-mesh-batches.js';
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {vertexPaint} from './instance-field.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 // Geometry is driven by cited manufacturer envelopes, connector types and mechanical drawings.
 // Dimensions describe the module, not an assertion of a calibrated manufacturer CAD model.
@@ -90,7 +92,24 @@ export function createOpticalModel(model,{detail=true}={}){
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;textures.push(tex);const m=new T.MeshBasicMaterial({map:tex,toneMapped:false});mats.push(m);const face=mesh(new T.PlaneGeometry(moduleDim.width*.85,(g.shellDepthMm||moduleDim.depth*1000-5)/1000*.54),m);face.rotation.x=-Math.PI/2;face.position.set(0,moduleDim.height/2+.0006,-.002);face.name='optic-sku-label';
  }
  // Repeated electrical contacts and ferrules share draw calls without reducing visual detail.
- if(!detail)batchStaticMeshes(group,{isStatic:()=>true,ownGeometry:g=>geos.push(g),cellSize:100});
+ if(!detail){
+  batchStaticMeshes(group,{isStatic:()=>true,ownGeometry:g=>geos.push(g),cellSize:100});
+  // Shell, contacts and latch differ only in paint. Move that to the vertices
+  // and the whole module becomes one draw.
+  const parts=group.children.filter(o=>o.name==='museum-static-cell'&&!o.material.map);
+  if(parts.length>1){
+   const baked=parts.map(({geometry,material})=>{
+    const g=geometry.clone(),n=g.attributes.position.count,tint=new Float32Array(n*3),finish=new Float32Array(n*2);
+    for(let i=0;i<n;i++){material.color.toArray(tint,i*3);finish[i*2]=material.roughness;finish[i*2+1]=material.metalness;}
+    g.setAttribute('color',new T.BufferAttribute(tint,3));g.setAttribute('finish',new T.BufferAttribute(finish,2));return g;
+   });
+   const whole=mergeGeometries(baked,false);baked.forEach(g=>g.dispose());
+   if(whole){
+    geos.push(whole);const m=new T.Mesh(whole,vertexPaint());mats.push(m.material);m.name='museum-static-cell';m.castShadow=m.receiveShadow=true;
+    m.userData.sourceParts=parts.reduce((n,p)=>n+p.userData.sourceParts,0);parts.forEach(p=>p.removeFromParent());group.add(m);
+   }
+  }
+ }
  if(detail){group.updateMatrixWorld(true);const repeated=new Map();group.traverse(o=>{if(!o.isMesh)return;const key=(o.geometry.userData.shapeKey||o.geometry.type+JSON.stringify(o.geometry.parameters))+o.material.uuid;const rows=repeated.get(key)||[];rows.push(o);repeated.set(key,rows);});for(const rows of repeated.values()){if(rows.length<3)continue;const batch=new T.InstancedMesh(rows[0].geometry,rows[0].material,rows.length);for(let i=0;i<rows.length;i++){batch.setMatrixAt(i,rows[i].matrixWorld);rows[i].removeFromParent();}batch.castShadow=batch.receiveShadow=true;batch.computeBoundingSphere();group.add(batch);instances.push(batch);}}
  group.userData.opticalEvidence=g.source;group.userData.connectorKind=g.kind;
  let bounds=new T.Box3().setFromObject(group),size=bounds.getSize(new T.Vector3());if(g.kind==='cable'){const shape=new T.Group(),center=bounds.getCenter(new T.Vector3());for(const child of [...group.children])shape.add(child);shape.position.copy(center).multiplyScalar(-1);group.add(shape);group.userData.cableSupport.centerOffset=center.toArray();}if(g.kind!=='cable'){const shape=new T.Group(),center=bounds.getCenter(new T.Vector3());for(const child of [...group.children])shape.add(child);shape.position.copy(center).multiplyScalar(-1);const envelope=new T.Group();envelope.add(shape);envelope.scale.set(moduleDim.width/size.x,moduleDim.height/size.y,moduleDim.depth/size.z);group.add(envelope);bounds=new T.Box3().setFromObject(group);size=bounds.getSize(new T.Vector3());}

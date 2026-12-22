@@ -23,27 +23,27 @@ export function cableFocus(root){
     gl_FragColor=vec4(.14,.85,1.,.74*pow(d,3.));
    }`
  });
- function register(link,tube){
+ function register(link,tube,show=()=>{}){
   const g=tube.geometry,points=[],v=g.attributes.position;
   const {radius,radialSegments:n}=g.parameters;
   for(let i=0;i<v.count;i+=n+1){
    points.push(new T.Vector3().fromBufferAttribute(v,i).lerp(probe.fromBufferAttribute(v,i+n/2),.5));
   }
   g.computeBoundingSphere();
-  paths.set(link.id,{link,tube,points,radius,bounds:g.boundingSphere});
+  paths.set(link.id,{link,tube,show,points,radius,bounds:g.boundingSphere});
  }
  function focus(id){
   const next=paths.get(id)||null;
   if(hot===next)return false;
   if(hot){
    hot.tube.material.emissive.set(hot.link.color);
-   hot.tube.material.emissiveIntensity=.14;
+   hot.tube.material.emissiveIntensity=.14;hot.show(false);
    shell.removeFromParent();
   }
   hot=next;
   if(hot){
    hot.tube.material.emissive.setHex(0x67efff);
-   hot.tube.material.emissiveIntensity=1.3;
+   hot.tube.material.emissiveIntensity=1.3;hot.show(true);
    shell??=new T.Mesh(hot.tube.geometry,aura);
    shell.geometry=hot.tube.geometry;shell.renderOrder=3;shell.raycast=()=>{};
    shell.userData.cameraIgnore=true;root.add(shell);

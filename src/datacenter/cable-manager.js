@@ -162,5 +162,5 @@ export function guides(root,horizontal){
   obj.position.copy(pos);obj.rotation.y=angle;obj.scale.set(w,h,d);obj.updateMatrix();
   batch.setMatrixAt(i,obj.matrix);batch.setColorAt(i,new T.Color(color));
  });
- batch.name='Cable managers';root.add(batch);
+ batch.castShadow=batch.receiveShadow=true;batch.name='Cable managers';root.add(batch);
 }

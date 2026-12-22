@@ -44,6 +44,12 @@ const fragment=`
   float jet=noise(vec2(lane*3.,q.x*3.))+.57*noise(vec2(lane*11.,q.y*4.))+.35*noise(vec2(lane*26.,q.x*6.));
   return smoothstep(1.42,1.84,r)*exp(-max(0.,r-2.18)*.43)*(1.-smoothstep(7.,11.,r))*pow(jet,2.)*(.84-.4*p.x/r);
  }
+ // Both years arrive exactly as the screen shows them: tone mapped and encoded.
+ // Work on light, and encode once more on the way out.
+ vec3 seen(sampler2D m,vec2 q){
+  vec3 c=texture2D(m,q).rgb;
+  return mix(pow((c+.055)/1.055,vec3(2.4)),c/12.92,vec3(lessThanEqual(c,vec3(.04045))));
+ }
  float viewDistance(float z){return nearPlane*farPlane/(farPlane-z*(farPlane-nearPlane));}
  // Follow both surfaces, so a rack in front of a distant wall never changes
  // at the same moment as the skyline behind it.
@@ -56,14 +62,19 @@ const fragment=`
   float x=mix(-.28,1.31,age)-span;
   float f=smoothstep(-.145,.145,x),glow=exp(-abs(x)*16.),rim=exp(-abs(x)*66.);
   vec2 shift=(.5-q)*(glow*.041+rim*.018)*(local+.8);
-  vec3 c=mix(texture2D(origin,q+shift).rgb,texture2D(destination,q-shift).rgb,f);
-  c.r=mix(c.r,texture2D(origin,q).r,glow*.43*(1.-f));
-  c.b=mix(c.b,texture2D(destination,q).b,glow*.43*f);
+  vec3 c=mix(seen(origin,q+shift),seen(destination,q-shift),f);
+  c.r=mix(c.r,seen(origin,q).r,glow*.43*(1.-f));
+  c.b=mix(c.b,seen(destination,q).b,glow*.43*f);
   c+=vec3(1.,.68,.27)*(glow*.41+rim*.51)*(.22+edge*.8);
   return c+vec3(.055,.081,.093)*sin(age*3.141593)*(local+.65);
  }
+ // 1 over open sky, 0 over cabinets, trays and walls. The panorama is drawn at
+ // the far plane, so anything nearer hides the black hole.
+ float openSky(vec2 q){
+  return step(farPlane*.55,viewDistance(texture2D(depthA,q).r));
+ }
  vec3 eclipse(float t){
-  vec2 plane=vec2(aspect,1.),center=vec2(.5+min(.15,.18/aspect),.653);
+  vec2 plane=vec2(aspect,1.),center=vec2(.5+min(.15,.18/aspect),.653),texel=1./vec2(textureSize(depthA,0));
   vec2 offset=(uv0-center)*plane;
   float grow=smoothstep(.155,.339,t)*(1.-smoothstep(.478,.602,t));
   float night=smoothstep(.062,.236,t)*(1.-smoothstep(.533,.681,t));
@@ -73,11 +84,17 @@ const fragment=`
   float d=max(.001,length(p));
   vec2 lens=uv0-offset/plane*(1./(d*d+.12));
   vec2 rgb=offset/plane*.035*night/max(.11,d);
-  vec3 room=vec3(texture2D(origin,lens-rgb).r,texture2D(origin,lens).g,texture2D(origin,lens+rgb).b);
+  float sky=0.;
+  for(int i=0;i<4;i++)sky+=.25*openSky(uv0+texel*(vec2(i&1,i>>1)*1.5-.75));
+  // Bend the sky only. A bent ray that lands on a cabinet would smear it.
+  lens=mix(uv0,lens,openSky(lens));
+  vec3 plain=seen(origin,uv0);
+  vec3 room=vec3(seen(origin,lens-rgb).r,seen(origin,lens).g,seen(origin,lens+rgb).b);
   vec2 field=(lens-center)*plane*530.;
   float stars=step(.996,hash(floor(field)))*(1.-smoothstep(.15,.6,length(fract(field)-.5)));
   float mist=noise(field*.008)+.45*noise(field*.025);
   vec3 c=mix(room,room*.092+vec3(.007,.012,.038)*mist+vec3(stars),night);
+  vec3 near=mix(plain,plain*.092+vec3(.002,.004,.012),night);
   vec2 farImage=p*(1.-1./(d*d));
   farImage.y*=p.y>0.?5.3:13.;
   float arc=disk(farImage)*smoothstep(1.,1.045,d);
@@ -87,7 +104,10 @@ const fragment=`
   float fire=(arc+crossing+ring+.095*exp(-abs(d-1.)*1.2)*step(1.,d))*grow;
   c+=vec3(1.,.29,.042)*fire*1.43+vec3(.21,.34,.27)*fire*fire;
   c+=vec3(.9,.48,.21)*exp(-abs(p.y)*18.)*exp(-abs(p.x)*.43)*grow*.29;
-  return c;
+  // The disc lights the edges it stands behind.
+  near+=plain*vec3(1.,.47,.17)*grow*night*1.9*exp(-d*.16);
+  near+=vec3(1.,.42,.13)*grow*night*.05*exp(-d*.42);
+  return mix(near,c,sky);
  }
  void main(){
   vec3 c;
@@ -97,6 +117,27 @@ const fragment=`
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
  }`;
+// The station looks up at (.117,-.396), across open tracks. Between cabinets
+// that view can end at a steel door, so look for the nearest stretch of sky and
+// tilt just far enough to hold the black hole above the cabinet tops.
+function skyward(pose,fov,racks){
+ const forward=new T.Vector3(0,0,-1).applyQuaternion(pose.quaternion),heading=Math.atan2(-forward.x,-forward.z);
+ const vertical=T.MathUtils.degToRad(fov),half=Math.tan(vertical/2);
+ const rise=Math.atan((.653-.5)*2*half),aside=Math.atan(Math.min(.15,.18/pose.aspect)*2*half*pose.aspect);
+ let best={cost:Infinity,yaw:-.396,top:0};
+ for(let i=-18;i<18;i++){
+  const yaw=-.396+i*Math.PI/18;let top=0;
+  for(const r of racks)for(const x of [-.4,0,.4])for(const z of [-.6,0,.6]){
+   const dx=r.x+x-pose.position.x,dz=r.z+z-pose.position.z,turn=Math.atan2(-dx,-dz)-(yaw-aside);
+   if(Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))<.27)top=Math.max(top,Math.atan2(.32+(r.units||42)*.04445-pose.position.y,Math.hypot(dx,dz)));
+  }
+  const swing=Math.abs(Math.atan2(Math.sin(yaw-heading),Math.cos(yaw-heading)));
+  const cost=Math.max(0,top-.2)+swing*.11;
+  if(cost<best.cost)best={cost,yaw,top};
+ }
+ const pitch=T.MathUtils.clamp(best.top+.2-rise,.117,.8);
+ return new T.Quaternion().setFromEuler(new T.Euler(pitch,best.yaw,0,'YXZ'));
+}
 export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisphere,invalidate,lite,gallery=()=>null,onYear=()=>{},onCrossing=()=>{}}){
  const {ceiling,fixtures,wall,liner,floor}=parts;
  let city,erosion,year=2026,run=null,loading=false,disposed=false,skip=false;
@@ -160,14 +201,20 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   // Keep the player's position, aim, orbit, and rack selection untouched.
   // Only the tilt uses live 3D. Reuse the peak view throughout the eclipse.
   const pose=camera.clone(),eye=camera.clone();
-  // Use the station's auto-look pose (walk.ts) so the horizon remains visible.
-  const horizon=new T.Quaternion().setFromEuler(new T.Euler(.117,-.396,0,'YXZ'));
   const stationFov=pose.aspect<1?Math.min(84,68+(1-pose.aspect)*28):Math.max(52,68-(pose.aspect-1)*9);
+  const horizon=skyward(pose,stationFov,hall?[]:parts.racks||[]);
   const dims=renderer.getDrawingBufferSize(new T.Vector2());
-  const scale=Math.min(1,(lite?930:1660)/Math.max(dims.x,dims.y));
+  // Full screen resolution on a desktop, so nothing softens as the crossing starts.
+  const scale=Math.min(1,Math.sqrt((lite?1.4e6:5.6e6)/(dims.x*dims.y)));
   const w=Math.max(1,Math.round(dims.x*scale)),h=Math.max(1,Math.round(dims.y*scale));
-  const a=new T.WebGLRenderTarget(w,h),b=new T.WebGLRenderTarget(w,h);
-  for(const target of [a,b])target.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
+  const [a,b]=[0,1].map(()=>{
+   const target=new T.WebGLRenderTarget(w,h,{samples:4,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)});
+   // Three tone maps the canvas but not a plain target, which made the first
+   // frame of the crossing brighter than the room. Ask for the canvas path: the
+   // same programs, the same tone curve, the same encoding, nothing to compile.
+   target.texture.colorSpace=renderer.outputColorSpace;target.texture.internalFormat='RGBA8';target.isXRRenderTarget=true;
+   return target;
+  });
   erosion??=decayMap();
   const uniforms={origin:{value:a.texture},destination:{value:b.texture},depthA:{value:a.depthTexture},
    depthB:{value:b.depthTexture},erosion:{value:erosion},clock:{value:0},

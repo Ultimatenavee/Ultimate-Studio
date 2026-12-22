@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {opposite} from '../../station/src/canopy.ts';
+import {instanceField} from './instance-field.js';
 
 // One draw per structure, including the small details along the track.
 function structure(parent,name){
@@ -57,19 +58,16 @@ export function stationPerimeter(root,maps,add){
  other.position.set(19.03,0,3);
  other.rotation.y=Math.PI;
  other.updateMatrixWorld(true);
- const batches=new Map(),signs=new Set();
+ const signs=new Set();
  other.traverse(o=>{
   if(!o.isMesh)return;
-  const key=o.geometry.uuid+o.material.uuid;
-  if(!batches.has(key))batches.set(key,[]);
-  batches.get(key).push(o);
   if(o.material.map?.isCanvasTexture)signs.add(o.material.map);
  });
- for(const parts of batches.values()){
-  const mesh=new T.InstancedMesh(parts[0].geometry,parts[0].material,parts.length);
-  parts.forEach((part,i)=>mesh.setMatrixAt(i,part.matrixWorld));
-  mesh.receiveShadow=true;root.add(mesh);
- }
+ root.add(other);
+ const platform=instanceField(root,'Opposite platform');
+ platform.absorb(other,{cast:()=>false});
+ platform.update({eye:new T.Vector3()});
+ other.traverse(o=>{if(o.isMesh)o.receiveShadow=true});
  for(let z=-20;z<=20;z+=5)add('curtain',15.32,3.74,z,0,1,1.3,2.2);
  for(let z=-21;z<=21;z+=3){
   add('tree',-16+Math.sin(z),-.64,z,z,1.15);
