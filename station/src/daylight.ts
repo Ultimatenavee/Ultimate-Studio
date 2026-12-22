@@ -13,6 +13,8 @@ export const pitch = .5
 export const trainLength = 240
 export const trainSpeed = 14.85
 export const nose = uniform(-180).setGroup(renderGroup)
+// 0 closed, 1 fully open. Lets sunlight through the doorway of the standing train.
+export const carDoors = uniform(0).setGroup(renderGroup)
 
 // Align the solar disc with the key light, preserving the panorama's horizon.
 export const skyGLSL=/*glsl*/`

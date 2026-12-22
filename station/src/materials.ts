@@ -7,7 +7,7 @@ import {
   normalWorldGeometry, normalize, pmremTexture, positionViewDirection, positionWorld,
   pow4, roughness, select, sign, sin, smoothstep, step, texture, texture3D, uv, vec2, vec3, vec4
 } from 'three/tsl'
-import { cells, origin, pitch, trainLength, nose, sunDir, summerSun } from './daylight'
+import { cells, origin, pitch, trainLength, nose, carDoors, sunDir, summerSun } from './daylight'
 import { reflectionFloor } from './waterline'
 import { undulateTSL } from './fish'
 import { currentTSL } from './rivergrass'
@@ -76,6 +76,35 @@ function stationLightPairTSL(field:T.Data3DTexture, p:any, n:any, needBack:boole
   })
   return {front:front.mul(Math.PI), back:needBack?back!.mul(Math.PI):null}
 }
+
+// 1 for the saloon and cab, 0 for the body shell, roof and underframe.
+const saloonTSL=Fn(([p]:[any])=>{
+  const x=abs(p.x.add(5.99))
+  return smoothstep(1.388,1.396,x).oneMinus()
+    .mul(step(-.005,p.y)).mul(step(p.y,2.291)).mul(step(p.z,nose.sub(.25)))
+})
+
+// The static shadow map has no train in it. Follow the sun ray to the side
+// wall instead, so light enters through the real windows and open doorways.
+const throughTrainTSL=Fn(([p,sun]:[any,any])=>{
+  const reach=float(1.426).sub(p.x.add(5.99)).div(sun.x)
+  const y=p.y.add(reach.mul(sun.y)),z=p.z.add(reach.mul(sun.z))
+  const along=mod(nose.sub(z),20).sub(10)
+  const soft=.012
+  const band=(v:any,a:any,b:any)=>smoothstep(float(a).sub(soft),float(a).add(soft),v).mul(smoothstep(float(b).sub(soft),float(b).add(soft),v).oneMinus())
+  const bay=along.sub(floor(along.div(5).add(.5)).mul(5))
+  const row=band(y,.82,1.84)
+  const glazed=max(band(bay,-1.14,.35),band(bay,.42,1.14)).mul(step(abs(along),6.4)).mul(row)
+  const end=band(abs(along),8.575,9.375).mul(row)
+  const fromDoor=abs(abs(abs(along).sub(5)).sub(2.5))
+  const moved=carDoors.mul(.64)
+  const leaf=band(fromDoor,moved.add(.113),moved.add(.537)).mul(step(fromDoor,.65)).mul(band(y,.88,1.8))
+  const open=smoothstep(moved.sub(soft),moved.add(soft),fromDoor).oneMinus().mul(step(.02,carDoors)).mul(band(y,.02,1.95))
+  const saloon=max(max(glazed,end),leaf).mul(.86).max(open)
+  // Under the floor only low light passing below the side sill arrives.
+  const below=smoothstep(-.24,-.2,y).oneMinus()
+  return mix(1,select(p.y.lessThan(-.005),below,saloon),max(saloonTSL(p),step(p.y,-.005).mul(step(abs(p.x.add(5.99)),1.3))))
+})
 
 const eclipseElectricalTSL=Fn(([atStation]:[any])=>{
   const t=transit.field.x
@@ -146,7 +175,12 @@ class StationLightingModel extends PhysicalLightingModel {
           this.leafOpt.transmission,this.leafOpt.opticalDepth)
       )
     }
-    if(!this.opts.moving && !this.opts.weather){
+    if(this.opts.moving){
+      const sun=vec3(this.opts.sunVec.x,this.opts.sunVec.y,this.opts.sunVec.z)
+      const lit=throughTrainTSL(positionWorld,sun)
+      reflectedLight.directDiffuse.mulAssign(lit)
+      reflectedLight.directSpecular.mulAssign(lit)
+    }else if(!this.opts.weather){
       // The fixed shadow map excludes the moving train. Intersect the key light
       // against the occupied span to shade the track and far platform as it passes.
       const sun=vec3(this.opts.sunVec.x,this.opts.sunVec.y,this.opts.sunVec.z)
@@ -162,9 +196,16 @@ class StationLightingModel extends PhysicalLightingModel {
   }
 
   indirectSpecular(builder:any){
-    const {field,weather}=this.opts
+    const {field,weather,moving}=this.opts
     const {front:ibl,back:backside}=stationLightPairTSL(field,positionWorld,normalWorld,!!this.leafOpt)
-    builder.context.iblIrradiance.assign(weather?ibl.mul(1.28):ibl)
+    if(moving){
+      // Daylight that reaches the seats, plus the two ceiling light lines.
+      const inside=saloonTSL(positionWorld)
+      const high=smoothstep(-.1,1.7,positionWorld.y)
+      const lamps=vec3(1,.945,.85).mul(float(1.3).add(normalWorld.y.mul(.62))).mul(mix(float(.5),float(1.02),high))
+      builder.context.iblIrradiance.assign(mix(ibl,ibl.mul(.34).add(lamps),inside))
+      builder.context.radiance.mulAssign(mix(float(1),float(.5),inside))
+    }else builder.context.iblIrradiance.assign(weather?ibl.mul(1.28):ibl)
     super.indirectSpecular(builder)
     if(this.leafOpt && backside){
       builder.context.reflectedLight.indirectDiffuse.addAssign(
@@ -319,8 +360,9 @@ export class StationNodeMaterial extends MeshStandardNodeMaterial {
 
   setupVariants(builder:any){
     const {finish,floor:isFloor,aged,moving,weather,organic,abrasions,aggregate,packedRoughness}=this.opts
-    const roughVar=(finish==='paint'?uv().x:packedRoughness&&this.sampledMap?matRef('roughness','float').mul(this.sampledMap.a):materialRoughness).toVar()
-    const metalVar=(finish==='paint'?uv().y:materialMetalness).toVar()
+    const packed=finish==='paint'||finish==='coach'
+    const roughVar=(packed?uv().x:packedRoughness&&this.sampledMap?matRef('roughness','float').mul(this.sampledMap.a):materialRoughness).toVar()
+    const metalVar=(packed?uv().y:materialMetalness).toVar()
     this.pavingSlope=null
     this.agedRelief=null
 
@@ -366,6 +408,26 @@ export class StationNodeMaterial extends MeshStandardNodeMaterial {
       diffuseColor.rgb.mulAssign(float(1).sub(baseGrime.mul(float(.14).add(stains.mul(.46)))))
       diffuseColor.rgb.assign(mix(diffuseColor.rgb,vec3(.106,.056,.027),pitting.mul(.4).mul(float(1).sub(metalVar.mul(.6)))))
       roughVar.assign(clamp(roughVar.add(pitting.mul(.25)).add(cracks.oneMinus().mul(.22)),.08,.98))
+    }
+
+    if(finish==='coach'){
+      // Stainless steel with a horizontal hairline grain, washed every night.
+      // A little brake dust stays on the lower panels and along the roof.
+      const az=positionWorld.z.sub(nose)
+      const across=normalWorldGeometry.y.abs().greaterThan(.7)
+      const st=select(across,vec2(az,positionWorld.x),vec2(az,positionWorld.y))
+      const hair=texture(aggregate,st.mul(vec2(.035,3.1))).g.sub(.12)
+      const cloud=texture(aggregate,st.mul(vec2(.06,.21))).g.sub(.12)
+      const steel=smoothstep(.45,.7,metalVar)
+      const outside=saloonTSL(positionWorld).oneMinus()
+      const dust=smoothstep(.62,-.1,positionWorld.y).mul(.2).add(smoothstep(2.42,2.7,positionWorld.y).mul(.22)).mul(outside)
+      diffuseColor.rgb.mulAssign(float(1).add(hair.mul(steel).mul(.34)).add(cloud.mul(.16)))
+      diffuseColor.rgb.assign(mix(diffuseColor.rgb,vec3(.17,.145,.115),dust.mul(float(.75).add(cloud))))
+      roughVar.assign(clamp(roughVar.add(hair.mul(steel).mul(.5)).add(cloud.mul(.22)).add(dust.mul(.5)),.06,.96))
+    }
+    if(finish==='glass'){
+      const facing=abs(dot(normalView,positionViewDirection))
+      diffuseColor.a.assign(mix(float(.86),float(.24),smoothstep(0,.62,facing)))
     }
 
     if(finish==='pond' && weather){
@@ -414,7 +476,7 @@ export function lightMaterials(model:T.Group, field:T.Data3DTexture,moving=false
       const floor=finish==='floor'||finish==='edge'
       const organic=!!m.userData.organic||(!!m.alphaTest&&m.side===T.DoubleSide)
       const hasEmissive=!!(m.emissiveIntensity && m.emissive.getHex())
-      const aged=!weather && !m.map && !m.transparent && !hasEmissive
+      const aged=!weather && !m.map && !m.transparent && !hasEmissive && finish!=='coach'
       const packedRoughness=!!m.map && m.roughnessMap===m.map
       const packedAO=!!m.map && m.aoMap===m.map
       nodeMat=new StationNodeMaterial(m,{

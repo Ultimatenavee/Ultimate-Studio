@@ -89,6 +89,8 @@ export function optics(renderer:WebGPURenderer, camera:T.PerspectiveCamera, curr
   const sunDirViewU=uniform(new T.Vector3())
   const sunMat3=new T.Matrix3(), camMat3=new T.Matrix3(), currentVP=new T.Matrix4()
   const hasMotionU=uniform(1)
+  const aoSpin=uniform(0)
+  const dryTex=texture(frame.texture)
 
   const previous=new T.Matrix4(), screenSun=new T.Vector3()
   const timeU=uniform(0)
@@ -134,7 +136,8 @@ export function optics(renderer:WebGPURenderer, camera:T.PerspectiveCamera, curr
       const dx=select(abs(a.z).lessThan(abs(b.z)),a,b)
       const dy=select(abs(c.z).lessThan(abs(d.z)),c,d)
       const normal=normalize(cross(dx,dy))
-      const angle=noise(fragCoord()).mul(6.283)
+      // Turn the sampling fan every frame. TRAA averages the eight positions.
+      const angle=noise(fragCoord()).mul(6.283).add(aoSpin)
       const dir=vec2(cos(angle),sin(angle)).toVar()
       const occ=float(0).toVar()
       const rScaled=min(128,float(.38).div(pz.mul(px.y))).mul(1/324)
@@ -212,6 +215,14 @@ export function optics(renderer:WebGPURenderer, camera:T.PerspectiveCamera, curr
     return vec4(ao,p.z.negate(),0,1)
   })())
 
+  // Darken contacts before the temporal resolve, as the flooded year already
+  // does in its water pass. The grain then averages out instead of standing still.
+  const grounded=quad(Fn(()=>{
+    const u=stNode()
+    const p=point(u)
+    return vec4(contact(dryTex.sample(uv()).level(lod0).rgb,u,p),p.z.negate())
+  })())
+
   // Volumetric shafts pass
   const volume=quad(Fn(()=>{
     const p=point(stNode())
@@ -248,7 +259,6 @@ export function optics(renderer:WebGPURenderer, camera:T.PerspectiveCamera, curr
   const blurNext=makeBlur(false)
 
   const reflected=reflectionView(weather.bank,useRG11B10)
-  const dryTex=texture(frame.texture)
   const water=quad(createShallowsTSL({
     st:stNode(),point,readLinearZ,contact,rtUV,cameraWorld,projScale,sunDir:sunDirU,shadowTex,worldToSun,
     time:timeU,erosion:weather.erosion,bank:weather.bank,waves:weather.waves,steps:ripples,
@@ -481,7 +491,6 @@ export function optics(renderer:WebGPURenderer, camera:T.PerspectiveCamera, curr
     ).toVar()
     const p=point(u).toVar()
     If(hasMotionU.greaterThan(.5),()=>{pixel.assign(expose(u,p,pixel))})
-    If(abandoned.lessThan(.5),()=>{pixel.assign(contact(pixel,u,p))})
     const flare=blurTex[0].sample(uvRT).level(lod0).rgb.mul(.25)
       .add(blurTex[1].sample(uvRT).level(lod0).rgb.mul(.23))
       .add(blurTex[2].sample(uvRT).level(lod0).rgb.mul(.22))
@@ -559,6 +568,7 @@ export function optics(renderer:WebGPURenderer, camera:T.PerspectiveCamera, curr
       pe[8]=jx; pe[9]=jy
       taaFrame++
     }
+    aoSpin.value=singleEra?(taaFrame&7)*2.39996:0
     jitterNDC.value.set(jx,jy)
     renderer.setRenderTarget(frame)
     renderer.render(world.scene,camera)
@@ -572,10 +582,13 @@ export function optics(renderer:WebGPURenderer, camera:T.PerspectiveCamera, curr
       reflected.draw(renderer,world.scene,camera,timeU.value)
       renderer.setRenderTarget(flooded)
       water.render(renderer)
+    }else{
+      renderer.setRenderTarget(flooded)
+      grounded.render(renderer)
     }
     renderer.setRenderTarget(rays)
     volume.render(renderer)
-    const rawRadiance=after?flooded:frame
+    const rawRadiance=flooded
     let radiance=rawRadiance
     if(singleEra){
       const histSrc=taaHistory[taaIndex]
