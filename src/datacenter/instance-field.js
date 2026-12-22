@@ -8,10 +8,21 @@ const world=new T.Matrix4(),local=new T.Matrix4(),scaling=new T.Vector3(),tint=n
 const untouched=T.Material.prototype.onBeforeCompile;
 
 // A box is a box: every size shares the unit cube, with its size in the matrix.
+const regular=new WeakMap();
+// Some boxes are cut into wedges, or carry stretched UVs, after they are made.
+// Those keep their own shape.
+function untouchedShape(geometry,w,h,d){
+ if(!regular.has(geometry)){
+  const {position:v,uv}=geometry.attributes,near=(a,b)=>Math.abs(Math.abs(a)-b/2)<1e-6;let same=true;
+  for(let i=0;i<v.count&&same;i++)same=near(v.getX(i),w)&&near(v.getY(i),h)&&near(v.getZ(i),d)&&(!uv||uv.getX(i)>=0&&uv.getX(i)<=1&&uv.getY(i)>=0&&uv.getY(i)<=1);
+  regular.set(geometry,same);
+ }
+ return regular.get(geometry);
+}
 function shapeOf(geometry){
  const p=geometry.parameters||{};
- if(geometry.type==='BoxGeometry'&&p.widthSegments===1&&p.heightSegments===1&&p.depthSegments===1)return ['box',p.width,p.height,p.depth];
- if(geometry.type==='PlaneGeometry'&&p.widthSegments===1&&p.heightSegments===1)return ['plane',p.width,p.height,1];
+ if(geometry.type==='BoxGeometry'&&p.widthSegments===1&&p.heightSegments===1&&p.depthSegments===1&&untouchedShape(geometry,p.width,p.height,p.depth))return ['box',p.width,p.height,p.depth];
+ if(geometry.type==='PlaneGeometry'&&p.widthSegments===1&&p.heightSegments===1&&untouchedShape(geometry,p.width,p.height,0))return ['plane',p.width,p.height,1];
  if(['RingGeometry','CircleGeometry','CylinderGeometry','TorusGeometry'].includes(geometry.type)&&!geometry.userData.shape)return [geometry.type+JSON.stringify(p),1,1,1];
  return [geometry.userData.shape||geometry.uuid,1,1,1];
 }

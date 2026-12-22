@@ -160,7 +160,7 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  for(const d of displays){const g=new T.Group();g.position.set(d.x,0,d.z);g.rotation.y=d.rotation;g.userData.dynamic=pagedZones.has(d.zone);root.add(g);d.group=g;g.visible=!d.page;d.motion=createExhibitMotion();
   if(!d.optical){box(d.width,.075,d.depth,0,.05,0,charcoal,g,.035);box(d.width*.91,d.podiumY-.12,d.depth*.88,0,(d.podiumY+.03)/2,0,charcoal,g,.05);box(d.width*.94,.035,d.depth*.91,0,.15,0,warm,g,.01);box(d.width+.035,.055,d.depth+.035,0,d.podiumY,0,white,g,.035);shadow(d.x,d.z,d.width*1.7,d.depth*1.7);}
   d.focusRing=ring(d.width*(d.optical?.23:.43),.008,0,d.podiumY+.038,0,cool,g);d.focusRing.visible=false;d.focusRing.name='exhibit-focus-ring';d.focusRing.userData.dynamic=true;if(d.optical){const pitch=d.shelfPitch||0;d.focusRing.rotation.x+=pitch;d.focusRing.position.set(0,d.podiumY+Math.cos(pitch)*.038,Math.sin(pitch)*.038);}
-  const label=d.optical?sign(d.model.sku,d.model.speedGbps+'G · '+d.model.connector+'\n'+d.model.reachLabel+' · '+d.model.media,0,d.labelY,d.labelZ-d.z,d.width*.91,g,'#b09463',1024,{titleSize:64,subtitleSize:44,padding:16}):sign(d.model.name,d.model.brand+' / '+d.model.u+'U · CLICK TO INSPECT',0,d.podiumY-.22,d.depth/2+.018,d.width*.91,g);if(d.optical&&d.shelfPitch)label.position.y=Math.min(label.position.y,d.podiumY-Math.sin(d.shelfPitch)*.25-.04-label.geometry.parameters.height/2);label.userData.museumDeviceId=d.id;label.userData.museumPage=d.page;label.userData.museumZone=pageZone(d);pickables.push(label);
+  const label=d.optical?sign(d.model.sku,d.model.speedGbps+'G · '+d.model.connector+'\n'+d.model.reachLabel+' · '+d.model.media,0,d.labelY,d.labelZ-d.z,d.width*.91,g,'#b09463',1024,{titleSize:64,subtitleSize:44,padding:16}):sign(d.model.name,d.model.brand+' / '+d.model.u+'U · CLICK TO INSPECT',0,d.podiumY-.22,d.depth/2+.018,d.width*.91,g);if(d.optical&&d.shelfPitch)label.position.y=Math.min(label.position.y,d.podiumY-Math.sin(d.shelfPitch)*.25-.04-label.geometry.parameters.height/2);d.label=label;label.userData.museumDeviceId=d.id;label.userData.museumPage=d.page;label.userData.museumZone=pageZone(d);pickables.push(label);
 
 
   const img=d.model.images?.front;if(!hybrid&&img&&!d.page){const imageKey=img.src+JSON.stringify(img.frame||[]);let tex=placeholderImages.get(imageKey);if(!tex){tex=loader.load(img.src,loaded=>{packDeviceTexture(loaded,img);invalidate()});tex.colorSpace=T.SRGBColorSpace;if(img.frame){const [x,y,w,h]=img.frame;tex.repeat.set(w/img.width,h/img.height);tex.offset.set(x/img.width,1-(y+h)/img.height);}textures.push(tex);placeholderImages.set(imageKey,tex);}const mat=new T.MeshBasicMaterial({map:tex,transparent:true});materials.set('preview'+d.id,mat);const preview=new T.Mesh(geo('preview'+d.id,()=>new T.PlaneGeometry(Math.min(.62,d.width*.8),Math.min(.55,Math.max(.045,(d.model.u||1)*.04445)))),mat);preview.position.set(0,d.podiumY+.06+(d.model.u||1)*.022,.2);g.add(preview);d.preview=preview;}
@@ -189,13 +189,13 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  // rest the field draws them; lifted, they draw themselves.
  const ahead=new T.Vector3();
  function stock(d,part){
-  const zone=bayTest(Math.floor(d.x/8)+','+Math.floor(d.z/8));
+  const reach=new T.Sphere(new T.Vector3(d.x,d.podiumY+.2,d.z),1.1);
   hall.absorb(part,{id:'exhibit:'+d.id,cast:()=>false,
    classify(matrix,mesh){
     if(!mesh.name.startsWith('physical-face-'))return 'D';
     ahead.setFromMatrixColumn(matrix,2);return Math.abs(ahead.x)>Math.abs(ahead.z)?(ahead.x>0?'+x':'-x'):ahead.z>0?'+z':'-z';
    },
-   test:kind=>view=>!d.awake&&zone()&&(kind==='D'||(kind[1]==='x'?view.eye.x-d.x:view.eye.z-d.z)*(kind[0]==='+'?1:-1)>-.35),
+   test:kind=>view=>!d.awake&&(view.all||bayFrustum.intersectsSphere(reach))&&(kind==='D'||(kind[1]==='x'?view.eye.x-d.x:view.eye.z-d.z)*(kind[0]==='+'?1:-1)>-.35),
    keep(mesh){mesh.userData.stocked=true;return true;}});
   part.traverse(o=>{if(o.userData.stocked)o.visible=!!d.awake;});
  }
@@ -207,7 +207,9 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
   if(!hall)return;
   bayFrustum.setFromProjectionMatrix(bayView.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   for(const cell of bays.values())cell.seen=everything||bayFrustum.intersectsSphere(cell.sphere);
-  hallView.eye.copy(camera.position);hall.update(hallView);
+  // A label read from behind shows nothing. Skip the draw, keep the pick target.
+  for(const d of displays)d.label.visible=everything||(camera.position.x-d.x)*Math.sin(d.rotation)+(camera.position.z-d.z)*Math.cos(d.rotation)>-.2;
+  hallView.all=everything;hallView.eye.copy(camera.position);hall.update(hallView);
  }
  if(hall){
   const loose=o=>dynamic.includes(o)||o===doorA||o===doorB||o===hall.root||contacts.includes(o)||!!o.userData.museumAction||!!o.userData.museumDeviceId||o.name.startsWith('floor-area');

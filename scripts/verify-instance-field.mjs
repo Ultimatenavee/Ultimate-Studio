@@ -38,5 +38,10 @@ const late=add(shelf,new T.CylinderGeometry(.01,.01,.01,8),blue,0,1,.42);late.us
 field.absorb(shelf,{id:'rack:0',classify:m=>String(sizeClass(m)),test:kind=>view=>view.seen&&SIZE_CLASSES[+kind]*view.pixels>.8});field.update(view);
 assert.equal(field.root.children.find(o=>o.name.startsWith('field:Cylinder'))?.count,2,'parts added to a visible cabinet appear at once');
 field.drop('rack:0');field.update(view);assert.equal(layer.count,1,'removing a cabinet frees its parts');
+// A wedge is still called a BoxGeometry. It must not be drawn as a box.
+const wedge=new T.BoxGeometry(.8,1,.4);for(let i=0;i<24;i++)if(wedge.attributes.position.getY(i)>0&&wedge.attributes.position.getZ(i)>0)wedge.attributes.position.setY(i,.1);
+const bench=new T.Group();root.add(bench);for(const x of [0,1])add(bench,wedge,blue,x,0,0);bench.updateMatrixWorld(true);
+field.absorb(bench,{id:'bench',cast:()=>false});field.update(view);
+const cut=field.root.children.find(o=>o.name.includes(wedge.uuid));assert.equal(cut?.count,2,'an edited box keeps its own outline');assert.deepEqual([...cut.geometry.attributes.position.array],[...wedge.attributes.position.array]);
 field.dispose();assert(!field.root.parent);
 console.log('PASS Instance field: exact placement, size, colour and finish in one draw; U-level picking; size classes, layers and unseen cabinets without reuploads; shadow casters only while the map refreshes.');
