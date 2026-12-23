@@ -138,8 +138,9 @@ function skyward(pose,fov,racks){
  const pitch=T.MathUtils.clamp(best.top+.2-rise,.117,.8);
  return new T.Quaternion().setFromEuler(new T.Euler(pitch,best.yaw,0,'YXZ'));
 }
-export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisphere,invalidate,lite,gallery=()=>null,onYear=()=>{},onLight=()=>{},onCrossing=()=>{}}){
+export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisphere,invalidate,lite,view=null,gallery=()=>null,onYear=()=>{},onLight=()=>{},onCrossing=()=>{}}){
  const {ceiling,fixtures,wall,liner,floor}=parts;
+ const finished=!!view;
  let city,erosion,year=2026,run=null,loading=false,disposed=false,skip=false;
  const originalFog=scene.fog.clone();
  function setYear(next){
@@ -208,7 +209,7 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   const scale=Math.min(1,Math.sqrt((lite?1.4e6:5.6e6)/(dims.x*dims.y)));
   const w=Math.max(1,Math.round(dims.x*scale)),h=Math.max(1,Math.round(dims.y*scale));
   const [a,b]=[0,1].map(()=>{
-   const target=new T.WebGLRenderTarget(w,h,{samples:4,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)});
+   const target=new T.WebGLRenderTarget(w,h,{samples:finished?0:4,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)});
    // Three tone maps the canvas but not a plain target, which made the first
    // frame of the crossing brighter than the room. Ask for the canvas path: the
    // same programs, the same tone curve, the same encoding, nothing to compile.
@@ -236,19 +237,20 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
    invalidate();
   });
  }
+ view??=(target,eye)=>{renderer.setRenderTarget(target);renderer.render(scene,eye);};
  function capture(r,t){
   const {a,b,pose,eye,fade,sky}=r;
   if(t>=.685){
    // Project both years from the exact same camera before comparing depths.
    if(!r.applied){
     restoreRoom(r);
-    renderer.setRenderTarget(a);renderer.render(scene,pose);
+    view(a,pose);
     setYear(r.next);r.applied=true;
     // The outside walkway disappears in 2026. Capture the safe indoor pose.
     if(r.next===2026&&r.live.position.distanceToSquared(pose.position)>.1)pose.copy(r.live);
     // The room of the other year has its own light on metal.
     onLight(pose);
-    renderer.setRenderTarget(b);renderer.render(scene,pose);
+    view(b,pose);
    }
    return;
   }
@@ -266,7 +268,7 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
    fade.opacity=1-aperture;ceiling.visible=aperture<1;
    fixtures.visible=aperture<.48;
   }
-  renderer.setRenderTarget(a);renderer.render(scene,eye);
+  view(a,eye);
  }
  function draw(){
   if(city&&city.canopy.visible!==roof.visible){

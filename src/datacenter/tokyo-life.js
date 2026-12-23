@@ -138,18 +138,18 @@ function waterSurface(sky,clock,slopes,lite,side,rings){
  u.clock=clock;u.sky.value=sky;u.slopes.value=slopes;
  surface.rotation.x=-Math.PI/2;surface.renderOrder=3;
  if(!lite){
-  const renderMirror=surface.onBeforeRender,lastEye=new T.Matrix4(),lastLens=new T.Matrix4();
+  const renderMirror=surface.onBeforeRender,lastEye=new T.Matrix4(),lens=new T.Vector2(),lastLens=new T.Vector2();
   let last=-Infinity;
   surface.onBeforeRender=(renderer,scene,camera)=>{
    const distance=camera.position.distanceTo(surface.parent.position);
    u.mirrorWeight.value=0;
-   if(distance>6.5||renderer.getRenderTarget()||!renderer.extensions.has('EXT_color_buffer_float'))return;
-   const now=performance.now(),changed=!lastEye.equals(camera.matrixWorld)||!lastLens.equals(camera.projectionMatrix);
+   if(distance>6.5||(renderer.getRenderTarget()&&!renderer.getRenderTarget().isMainView)||!renderer.extensions.has('EXT_color_buffer_float'))return;
+   const now=performance.now(),changed=!lastEye.equals(camera.matrixWorld)||!lastLens.equals(lens.set(camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5]));
    // Walking past, the mirror has to keep up with the view. Standing still,
    // only leaves and fish move in it.
    if(now-last>(changed?15:110)){
     renderMirror.call(surface,renderer,scene,camera);
-    last=now;lastEye.copy(camera.matrixWorld);lastLens.copy(camera.projectionMatrix);
+    last=now;lastEye.copy(camera.matrixWorld);lastLens.copy(lens);
    }
    u.mirrorWeight.value=1-T.MathUtils.smoothstep(distance,4.,6.5);
   };
