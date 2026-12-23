@@ -22,8 +22,10 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  const warm=new T.MeshBasicMaterial({color:hybrid?0xffebce:0xffd5a1,toneMapped:false}),cool=new T.MeshBasicMaterial({color:0x8acde7,toneMapped:false}),glass=hybrid?new T.MeshStandardMaterial({color:0x8fbfcb,side:T.DoubleSide,transparent:true,opacity:.155,depthWrite:false,roughness:.23,metalness:.32}):new T.MeshPhysicalMaterial({color:0xd8ecf0,roughness:.07,metalness:0,transparent:true,opacity:.17,depthWrite:false,side:T.DoubleSide});materials.set('warm',warm);materials.set('cool',cool);materials.set('glass',glass);glass.forceSinglePass=true;
  function geo(key,fn){if(!geometries.has(key))geometries.set(key,fn());return geometries.get(key);}
  function box(w,h,d,x,y,z,mat=white,parent=root,bevel=.025){if(hybrid)bevel=0;const g=geo('box'+[w,h,d,bevel],()=>bevel?new RoundedBoxGeometry(w,h,d,2,Math.min(bevel,h/4,w/4,d/4)):new T.BoxGeometry(w,h,d)),m=new T.Mesh(g,mat);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=mat!==glass&&mat!==warm&&mat!==cool;parent.add(m);return m;}
- function cylinder(r,h,x,y,z,mat=white,parent=root){const m=new T.Mesh(geo('cyl'+r+h,()=>new T.CylinderGeometry(r,r,h,hybrid?16:48)),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
- function ring(r,t,x,y,z,mat=warm,parent=root){const m=new T.Mesh(geo('ring'+r+t,()=>new T.TorusGeometry(r,t,hybrid?4:6,hybrid?32:96)),mat);m.position.set(x,y,z);m.rotation.x=Math.PI/2;parent.add(m);return m;}
+ // A table edge shows its corners long before a table leg does.
+ const roundness=r=>r>.9?72:r>.3?48:r>.1?24:16;
+ function cylinder(r,h,x,y,z,mat=white,parent=root){const m=new T.Mesh(geo('cyl'+r+h,()=>new T.CylinderGeometry(r,r,h,hybrid?roundness(r):48)),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
+ function ring(r,t,x,y,z,mat=warm,parent=root){const m=new T.Mesh(geo('ring'+r+t,()=>new T.TorusGeometry(r,t,hybrid&&r<.6?4:6,hybrid?roundness(r)*2:96)),mat);m.position.set(x,y,z);m.rotation.x=Math.PI/2;parent.add(m);return m;}
  function canvasTexture(w,h,paint){const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);return t;}
  const floorTexture=canvasTexture(512,512,(c,w,h)=>{c.fillStyle=MUSEUM_FLOOR_PALETTE.base;c.fillRect(0,0,w,h);let seed=17;for(let i=0;i<20000;i++){seed=(seed*1664525+1013904223)>>>0;const x=seed%w;seed=(seed*1664525+1013904223)>>>0;const y=seed%h;c.fillStyle=i%2?'#c1d4dd18':'#1e2d3b14';c.fillRect(x,y,1,1);}c.strokeStyle=MUSEUM_FLOOR_PALETTE.grout;c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);c.strokeStyle=MUSEUM_FLOOR_PALETTE.highlight;c.lineWidth=1;c.strokeRect(4,4,w-8,h-8);});floorTexture.wrapS=floorTexture.wrapT=T.RepeatWrapping;floorTexture.repeat.set(34/2.4,24/2.4);floorTexture.anisotropy=4;
  const floorMaterial=hybrid?new T.MeshStandardMaterial({map:floorTexture,roughness:.32,metalness:.24,color:0xcbdce4}):new T.MeshStandardMaterial({map:floorTexture,bumpMap:floorTexture,bumpScale:.003,roughness:.64,metalness:.07});materials.set('floor',floorMaterial);box(34,.16,24,-26,-.09,0,stone,root,.04);const floor=new T.Mesh(geo('floor',()=>new T.PlaneGeometry(34,24)),floorMaterial);floor.rotation.x=-Math.PI/2;floor.position.set(-26,.001,0);floor.name='museum-gallery-floor';floor.userData.finish='slate-terrazzo';floor.receiveShadow=true;root.add(floor);
@@ -190,7 +192,7 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  const ahead=new T.Vector3();
  function stock(d,part){
   const reach=new T.Sphere(new T.Vector3(d.x,d.podiumY+.2,d.z),1.1);
-  hall.absorb(part,{id:'exhibit:'+d.id,cast:()=>false,
+  hall.absorb(part,{id:'exhibit:'+d.id,cast:mesh=>mesh.castShadow&&!mesh.name.startsWith('physical-face-'),
    classify(matrix,mesh){
     if(!mesh.name.startsWith('physical-face-'))return 'D';
     ahead.setFromMatrixColumn(matrix,2);return Math.abs(ahead.x)>Math.abs(ahead.z)?(ahead.x>0?'+x':'-x'):ahead.z>0?'+z':'-z';
@@ -204,18 +206,20 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
   d.awake=moving;asset.group.traverse(o=>{if(o.isMesh&&o.userData.stocked)o.visible=moving;});
  }
  function survey(camera,everything=false){
-  if(!hall)return;
+  if(!hall)return false;
   bayFrustum.setFromProjectionMatrix(bayView.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   for(const cell of bays.values())cell.seen=everything||bayFrustum.intersectsSphere(cell.sphere);
   // A label read from behind shows nothing. Skip the draw, keep the pick target.
   for(const d of displays)d.label.visible=everything||(camera.position.x-d.x)*Math.sin(d.rotation)+(camera.position.z-d.z)*Math.cos(d.rotation)>-.2;
-  hallView.all=everything;hallView.eye.copy(camera.position);hall.update(hallView);
+  hallView.all=everything;hallView.eye.copy(camera.position);return hall.update(hallView);
  }
  if(hall){
   const loose=o=>dynamic.includes(o)||o===doorA||o===doorB||o===hall.root||contacts.includes(o)||!!o.userData.museumAction||!!o.userData.museumDeviceId||o.name.startsWith('floor-area');
   hall.absorb(roof,{id:'roof',classify:bay,test:bayTest,cast:()=>false,skip:loose});
-  hall.absorb(root,{id:'room',classify:bay,test:bayTest,cast:()=>false,skip:o=>o===roof||loose(o)});
-  for(const d of displays)if(d.group.userData.dynamic)hall.absorb(d.group,{id:'podium:'+d.id,classify:bay,test:bayTest,cast:()=>false,skip:loose});
+  // The lamps hang inside the room, so the outer walls and roof cast nothing.
+  const spot=new T.Vector3(),stands=m=>{m.getWorldPosition(spot);return m.castShadow&&spot.y<4.4&&Math.abs(spot.z)<11.5&&spot.x>-42.4&&spot.x<-9.6;};
+  hall.absorb(root,{id:'room',classify:bay,test:bayTest,cast:stands,skip:o=>o===roof||loose(o)});
+  for(const d of displays)if(d.group.userData.dynamic)hall.absorb(d.group,{id:'podium:'+d.id,classify:bay,test:bayTest,cast:stands,skip:loose});
  }
  // Panes and contact shadows are see-through, and each set shares one finish.
  function sheet(list,name){
@@ -236,6 +240,11 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  root.updateMatrixWorld(true);root.traverse(o=>{if(isStatic(o)){o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;}});
  syncHallModels();
  let garden=null,year=2026,gardenPromise,roofUp=false,nextGarden=0;
+ function shelter(){
+  const green=year===2126&&!!garden,was=[roof.visible,garden?.canopy.visible];
+  roof.visible=!green;if(garden)garden.canopy.visible=true;
+  return ()=>{roof.visible=was[0];if(garden)garden.canopy.visible=was[1]};
+ }
  function setYear(next){
   year=next;
   const green=year===2126&&!!garden;
@@ -293,5 +302,5 @@ export function buildMuseumWorld({models,optics=[],invalidate=()=>{},loadingMana
  }
  function nearest(position,max=2.5,forward=null){let best=max*max,result;for(const d of displays){if(d.page!==(activePages[pageZone(d)]||0)||forward&&((d.x-position.x)*forward.x+(d.z-position.z)*forward.z<=-.05))continue;const distance=(d.x-position.x)**2+(d.z-position.z)**2;if(distance<best){best=distance;result=d;}}return result;}
 
- return {root,roof,survey,setYear,prepare,splash:ray=>garden?.splash(ray),step:(x,z)=>garden?.step(x,z),lighting,lightingState:()=>({mode:lightMode,strength:lightStrength,focusedId}),get pickables(){return pickables.filter(m=>m.userData.museumPage===undefined||m.userData.museumPage===(activePages[m.userData.museumZone]||0))},page:(zone,page)=>{aimRevision++;const key=zone==='fiber'?'optics':zone;activePages[key]=Math.max(0,Math.trunc(page));for(const d of displays.filter(d=>pageZone(d)===key))d.group.visible=d.page===activePages[key];syncHallModels();invalidate();},activate:id=>{aimRevision++;const d=displays.find(d=>d.id===id);if(d){activePages[pageZone(d)]=d.page;for(const row of displays.filter(r=>pageZone(r)===pageZone(d)))row.group.visible=row.page===d.page;syncHallModels();}},obstacles:boxes,displays,quality:qualityPreset,update,aim,nearest,find:id=>displayMap.get(id),pose:id=>{const d=displays.find(d=>d.id===id);return d?safeExhibitPose(d):null},loadModel,stats:()=>({presentation:'models',year,garden:garden?.root.visible||false,fish:garden?.pond.fish||0,detail:[...assets.values()].filter(a=>a.close).length,imageExhibits:0,catalogItems:models.length+optics.length,exhibits:displays.length,loaded:assets.size,refinementPending:refinementQueue.length,updates:updateCount,aimCasts,staticBatches:staticBatchStats,drawCallsEstimate:batches.size+staticBatchStats.after}),dispose(){if(disposed)return;disposed=true;garden?.dispose();hall?.dispose();root.removeFromParent();assets.forEach(r=>r.dispose());for(const l of lights)l.shadow?.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());placeholderImages.forEach(t=>t.dispose());}};
+ return {root,roof,survey,shelter,shadowPass:active=>hall?.shadowPass(active),setYear,prepare,splash:ray=>garden?.splash(ray),step:(x,z)=>garden?.step(x,z),lighting,lightingState:()=>({mode:lightMode,strength:lightStrength,focusedId}),get pickables(){return pickables.filter(m=>m.userData.museumPage===undefined||m.userData.museumPage===(activePages[m.userData.museumZone]||0))},page:(zone,page)=>{aimRevision++;const key=zone==='fiber'?'optics':zone;activePages[key]=Math.max(0,Math.trunc(page));for(const d of displays.filter(d=>pageZone(d)===key))d.group.visible=d.page===activePages[key];syncHallModels();invalidate();},activate:id=>{aimRevision++;const d=displays.find(d=>d.id===id);if(d){activePages[pageZone(d)]=d.page;for(const row of displays.filter(r=>pageZone(r)===pageZone(d)))row.group.visible=row.page===d.page;syncHallModels();}},obstacles:boxes,displays,quality:qualityPreset,update,aim,nearest,find:id=>displayMap.get(id),pose:id=>{const d=displays.find(d=>d.id===id);return d?safeExhibitPose(d):null},loadModel,stats:()=>({presentation:'models',year,garden:garden?.root.visible||false,fish:garden?.pond.fish||0,detail:[...assets.values()].filter(a=>a.close).length,imageExhibits:0,catalogItems:models.length+optics.length,exhibits:displays.length,loaded:assets.size,refinementPending:refinementQueue.length,updates:updateCount,aimCasts,staticBatches:staticBatchStats,drawCallsEstimate:batches.size+staticBatchStats.after}),dispose(){if(disposed)return;disposed=true;garden?.dispose();hall?.dispose();root.removeFromParent();assets.forEach(r=>r.dispose());for(const l of lights)l.shadow?.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());placeholderImages.forEach(t=>t.dispose());}};
 }

@@ -1,5 +1,6 @@
 import {rackSpace} from './rack-space.js';
 import * as T from 'three';
+import {sheltered} from './instance-field.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 function paintMetal(c,w,h){
@@ -36,7 +37,9 @@ function shell(c,w,h){
 export function cabinetFinish({box,mat,mats,geos,canvasTexture,textures}){
  function metal(key,w,h,draw,roughness,metalness){
   const map=canvasTexture('dc-'+key,w,h,draw);map.anisotropy=4;
-  return mats[key]=new T.MeshStandardMaterial({map,roughness,metalness,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16});
+  const material=mats[key]=new T.MeshStandardMaterial({map,roughness,metalness,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.05});
+  // The outer panels gain a grain with the hall, and join there.
+  return key==='skin'?material:sheltered(material);
  }
  const tray=metal('tray',256,112,drive,.39,.54);
  const rear=metal('equipment-back',768,148,(c,w,h)=>{
@@ -78,7 +81,7 @@ export function cabinetFinish({box,mat,mats,geos,canvasTexture,textures}){
  // Own these materials so aging the steel cannot tint other hall fixtures.
  const cap=mats.rackCap=mat('#415362',.56,.32).clone(),inset=mats.rackBase=mat('#101d28',.26,.52).clone();
  const aluminium=mat('#98aeb9',.68,.3),edge=mats.rackEdge=mat('#527486',.45,.38).clone();
- for(const m of [cap,inset,edge])m.userData.weathers=true;
+ for(const m of [cap,inset,edge]){m.userData.weathers=true;sheltered(m);}
  const bolt=mat('#9bafbe',.79,.22);
  function rounded(parent,w,h,d,x,y,z,m,r){
   const key='round'+[w,h,d,r].join();

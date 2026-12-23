@@ -48,38 +48,70 @@ export function vertexPaint(){
  };
  return material;
 }
+// The room light map knows nothing of the cabinet. A lid sees the shelf above
+// it and two side panels, and the hall only through the open front and rear.
+// `cabinet` is the place of the cabinet: x, z, then its turn, stretched by its
+// height plus two. A missing attribute reads as length one: not in a cabinet.
+export const shelterOf=(x,z,turn,top)=>[x,z,Math.cos(turn)*(2+top),Math.sin(turn)*(2+top)];
+function shelterShader(shader){
+ shader.vertexShader=shader.vertexShader.replace('void main() {',`
+  varying vec3 shelter;varying mat2 shelterTurn;varying float shelterTop;
+  #ifdef USE_INSTANCING
+   attribute vec4 cabinet;
+  #endif
+  void main() {`).replace('#include <begin_vertex>',`
+  #include <begin_vertex>
+  shelterTop=-1.;shelter=vec3(0.);shelterTurn=mat2(1.);
+  #ifdef USE_INSTANCING
+   float cabinetLength=length(cabinet.zw);
+   if(cabinetLength>2.1){
+    vec2 turn=cabinet.zw/cabinetLength;
+    shelterTop=cabinetLength-2.;
+    shelterTurn=mat2(turn.x,turn.y,-turn.y,turn.x);
+    shelter=(instanceMatrix*vec4(position,1.)).xyz;
+    shelter.xz=shelterTurn*(shelter.xz-cabinet.xy);
+   }
+  #endif`);
+ shader.fragmentShader='varying vec3 shelter;varying mat2 shelterTurn;varying float shelterTop;\n'+shader.fragmentShader
+  // Follow the mirrored ray to whichever comes first, a panel or the opening.
+  .replace('#include <aomap_fragment>',`
+   #include <aomap_fragment>
+   if(shelterTop>0.){
+    vec3 up=inverseTransformDirection(normal,viewMatrix),ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
+    vec2 across=shelterTurn*up.xz,flat2=shelterTurn*ray.xz;
+    float lid=abs(up.y),gap=.16;
+    float toOpen=(.6-sign(flat2.y)*shelter.z)/max(abs(flat2.y),.001);
+    float toSide=(.36-sign(flat2.x)*shelter.x)/max(abs(flat2.x),.001);
+    float escape=(1.-smoothstep(.3*gap,gap,abs(ray.y)*toOpen))*smoothstep(-.12,.12,toSide-toOpen);
+    float deep=min(.6-shelter.z,.6+shelter.z);
+    float side=abs(across.x);
+    // A lid sits in a slot. A side panel looks across the whole cabinet.
+    float slot=smoothstep(.35,.75,lid);
+    float open=1./(1.+max(0.,deep-.05)*mix(3.,5.2,slot));
+    // The outer skin and the roof stand in the hall, not in the cabinet.
+    float outer=max(step(.37,sign(across.x)*shelter.x)*step(.35,side),step(shelterTop-.02,shelter.y)*step(.35,up.y));
+    float hidden=smoothstep(.35,.75,max(lid,side))*(1.-outer),dim=mix(1.,mix(mix(.36,.10,slot),1.,open),hidden);
+    reflectedLight.indirectSpecular*=mix(1.,mix(mix(.2,.07,slot),mix(.6,.42,slot),escape),hidden);
+    reflectedLight.indirectDiffuse*=dim;
+    totalEmissiveRadiance*=dim;
+   }`);
+}
+// Steel that keeps its own pictures and stands inside a cabinet.
+export function sheltered(material){
+ const inner=material.onBeforeCompile;
+ material.userData.sheltered=true;
+ material.onBeforeCompile=function(shader,renderer){inner.call(this,shader,renderer);shelterShader(shader);};
+ material.customProgramCacheKey=function(){return 'shelter/'+inner+this.onBeforeCompile;};
+ return material;
+}
 function paint(){
  const material=new T.MeshStandardMaterial();
  material.onBeforeCompile=shader=>{
-  shader.vertexShader='attribute vec2 finish;attribute vec4 cabinet;varying vec2 surfaceFinish;varying vec3 shelter;varying mat2 shelterTurn;varying float sheltered;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   #include <begin_vertex>
-   surfaceFinish=finish;
-   sheltered=dot(cabinet.zw,cabinet.zw);
-   shelterTurn=mat2(cabinet.z,cabinet.w,-cabinet.w,cabinet.z);
-   shelter=(instanceMatrix*vec4(position,1.)).xyz;
-   shelter.xz=shelterTurn*(shelter.xz-cabinet.xy);`);
-  shader.fragmentShader='varying vec2 surfaceFinish;varying vec3 shelter;varying mat2 shelterTurn;varying float sheltered;\n'+shader.fragmentShader
+  shader.vertexShader='attribute vec2 finish;varying vec2 surfaceFinish;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surfaceFinish=finish;');
+  shader.fragmentShader='varying vec2 surfaceFinish;\n'+shader.fragmentShader
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=surfaceFinish.x;')
-   .replace('#include <metalnessmap_fragment>','float metalnessFactor=surfaceFinish.y;')
-   // The room light map knows nothing of the cabinet. A lid sees the shelf
-   // above it and two side panels, and the hall only through the open front
-   // and rear. Follow the mirrored ray to whichever comes first.
-   .replace('#include <aomap_fragment>',`
-    #include <aomap_fragment>
-    if(sheltered>.5){
-     vec3 up=inverseTransformDirection(normal,viewMatrix),ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
-     vec2 across=shelterTurn*up.xz,flat2=shelterTurn*ray.xz;
-     float lid=abs(up.y),gap=.16;
-     float toOpen=(.6-sign(flat2.y)*shelter.z)/max(abs(flat2.y),.001);
-     float toSide=(.36-sign(flat2.x)*shelter.x)/max(abs(flat2.x),.001);
-     float escape=(1.-smoothstep(.3*gap,gap,abs(ray.y)*toOpen))*smoothstep(-.12,.12,toSide-toOpen);
-     float deep=min(.6-shelter.z,.6+shelter.z);
-     float side=abs(across.x);
-     float open=1./(1.+max(0.,deep-.05)*5.2);
-     float hidden=max(lid,side);
-     reflectedLight.indirectSpecular*=mix(1.,mix(.07,.42,escape),smoothstep(.35,.75,hidden));
-     reflectedLight.indirectDiffuse*=mix(1.,.10+.90*open,smoothstep(.35,.75,hidden));
-    }`);
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=surfaceFinish.y;');
+  shelterShader(shader);
  };
  return material;
 }
@@ -108,14 +140,14 @@ export function instanceField(parent,name='Hall instances'){
     finish.color.setRGB(1,1,1);owned.push(finish);
    }
    entry={key,shape,geometry:shape==='box'||shape==='plane'?null:geometry,material:finish,tinted:family==='plain'||!!material.userData.family||isTint(material),
-    detail:family==='plain'||!!material.userData.detail,cells:new Set(),shown:new Set(),mesh:null,stale:true};
+    detail:family==='plain'||!!material.userData.detail,placed:family==='plain'||!!material.userData.sheltered,cells:new Set(),shown:new Set(),mesh:null,stale:true};
    layers.set(key,entry);
   }
   return entry;
  }
  function chunkOf(cell,entry){
   let chunk=cell.chunks.get(entry);
-  if(!chunk){chunk={matrix:[],color:entry.tinted?[]:null,detail:entry.detail?[]:null,place:entry.key.endsWith('/plain')?[]:null};cell.chunks.set(entry,chunk);entry.cells.add(cell);}
+  if(!chunk){chunk={matrix:[],color:entry.tinted?[]:null,detail:entry.detail?[]:null,place:entry.placed?[]:null};cell.chunks.set(entry,chunk);entry.cells.add(cell);}
   // A cell can grow after it was closed, when a device builds its ports.
   for(const key of ['matrix','color','detail','place'])if(chunk[key]&&!Array.isArray(chunk[key]))chunk[key]=Array.from(chunk[key]);
   return chunk;
@@ -206,7 +238,7 @@ export function instanceField(parent,name='Hall instances'){
   mesh.name='field:'+entry.key;mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.raycast=()=>{};
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   if(entry.tinted)mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage);
-  if(entry.key.endsWith('/plain'))geometry.setAttribute('cabinet',new T.InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(T.DynamicDrawUsage));
+  if(entry.placed)geometry.setAttribute('cabinet',new T.InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(T.DynamicDrawUsage));
   if(entry.detail)geometry.setAttribute('finish',new T.InstancedBufferAttribute(new Float32Array(capacity*2),2).setUsage(T.DynamicDrawUsage));
   mesh.receiveShadow=!entry.cast;mesh.castShadow=!!entry.cast;
   if(entry.cast)mesh.visible=false;

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {sheltered} from './instance-field.js';
 
 
 // The light pools belong to fixed fixtures and rack footprints, never to editable devices.
@@ -114,6 +115,7 @@ export function finishRoom({scene,room,racks,roof,frontWall,stationExit,mat,mats
    diffuseColor.rgb*=.91+.14*texelRoughness.r+.06*texelRoughness.b;
   `);
  };
+ sheltered(cabinetKit.skin);
  cabinetKit.skin.roughnessMap=alloy;cabinetKit.skin.roughness=.57;
  const sparkle=mat('#8795a3',.66,.52);sparkle.roughnessMap=alloy;
  // Green encodes roughness. Red is a subtle diffuse grain; keep panel seams independent.

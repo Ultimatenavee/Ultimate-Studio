@@ -138,7 +138,7 @@ function skyward(pose,fov,racks){
  const pitch=T.MathUtils.clamp(best.top+.2-rise,.117,.8);
  return new T.Quaternion().setFromEuler(new T.Euler(pitch,best.yaw,0,'YXZ'));
 }
-export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisphere,invalidate,lite,gallery=()=>null,onYear=()=>{},onCrossing=()=>{}}){
+export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisphere,invalidate,lite,gallery=()=>null,onYear=()=>{},onLight=()=>{},onCrossing=()=>{}}){
  const {ceiling,fixtures,wall,liner,floor}=parts;
  let city,erosion,year=2026,run=null,loading=false,disposed=false,skip=false;
  const originalFog=scene.fog.clone();
@@ -246,6 +246,8 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
     setYear(r.next);r.applied=true;
     // The outside walkway disappears in 2026. Capture the safe indoor pose.
     if(r.next===2026&&r.live.position.distanceToSquared(pose.position)>.1)pose.copy(r.live);
+    // The room of the other year has its own light on metal.
+    onLight(pose);
     renderer.setRenderTarget(b);renderer.render(scene,pose);
    }
    return;
@@ -287,5 +289,11 @@ export function createEpoch({renderer,scene,root,roof,parts,keyLight,fill,hemisp
   if(!city||year!==2126||!root.visible||!roof.visible)return false;
   city.update(t);return true;
  }
- return {travel,draw,animate,finish,step(x,z){if(year===2126)(gallery()||city)?.step(x,z)},dispose(){disposed=true;finish();erosion?.dispose();city?.dispose()},active:()=>!!run,year:()=>year,splash:ray=>(gallery()||city)?.splash(ray),fish:()=>city?.pond?.fish||0,refresh:()=>setYear(year)};
+ // The cutaway view lifts the roof. Put it back while the room is photographed.
+ function shelter(){
+  if(!city)return;
+  const was=city.canopy.visible;city.canopy.visible=true;
+  return ()=>{city.canopy.visible=was};
+ }
+ return {travel,draw,animate,finish,shelter,step(x,z){if(year===2126)(gallery()||city)?.step(x,z)},dispose(){disposed=true;finish();erosion?.dispose();city?.dispose()},active:()=>!!run,year:()=>year,splash:ray=>(gallery()||city)?.splash(ray),fish:()=>city?.pond?.fish||0,refresh:()=>setYear(year)};
 }
