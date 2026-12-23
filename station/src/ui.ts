@@ -1,9 +1,9 @@
-import { waterSSR } from './waterline'
+import { waterSSR, waterShine } from './waterline'
 import { isMobile } from './device'
 
 const thai={
   controls:{reflectionTitle:'เงาสะท้อนบนผิวน้ำ',planar:'ระนาบ'},
-  touch:{crouch:'ย่อตัว',mute:'ปิดเสียง',restart:'เริ่มใหม่',perf:'สถิติ'},
+  touch:{jump:'กระโดด',sit:'นั่งหรือยืน',crouch:'ย่อตัว',mute:'ปิดเสียง',restart:'เริ่มใหม่',perf:'สถิติ'},
   canvas:'สถานีหมอชิต คลิกเพื่อเริ่ม ใช้เมาส์มองรอบตัว กด WASD เพื่อเดิน เมื่อประตูเปิดให้เดินเข้ารถไฟทางซ้ายเพื่อไปศูนย์ข้อมูล',
   nowTitle:'สถานีหมอชิต เวลา 17:24 น. · กรุงเทพมหานคร',futureTitle:'สถานีหมอชิต ฤดูร้อน ปี 2126 · กรุงเทพมหานคร',
   now:'ปัจจุบัน',future:'อีก 100 ปีข้างหน้า',station:'หมอชิต',forward:'ข้ามไปปี 2126',back:'กลับปี 2026',
@@ -25,6 +25,8 @@ export function stationUI(startInFuture:boolean){
   const reflections=document.getElementById('reflections')!
   const ssr=document.getElementById('ssr')!
   const planar=document.getElementById('planar')!
+  const dull=document.getElementById('dull')!
+  const waterState=document.getElementById('waterState')!
   const year=document.getElementById('year')!
   const era=document.getElementById('era')!
   const next=document.getElementById('destination')!
@@ -49,20 +51,35 @@ export function stationUI(startInFuture:boolean){
   let travelUsed=false
   try { travelUsed=localStorage.getItem(travelKey)==='1' } catch { /* Storage may be blocked. */ }
 
-  function setSSR(enabled:boolean){
-    waterSSR.value=enabled
-    ssr.setAttribute('aria-pressed',String(enabled))
-    planar.setAttribute('aria-pressed',String(!enabled))
-    mobileReflections.textContent='เงา · '+(enabled?'บนจอ':thai.controls.planar)
-    mobileReflections.setAttribute('aria-pressed',String(enabled))
+  type Mirror='off'|'ssr'|'planar'
+  const waterKey='mochit.water', keysKey='mochit.keys'
+  const recall=(key:string)=>{try{return localStorage.getItem(key)}catch{return null}}
+  const remember=(key:string,value:string)=>{try{localStorage.setItem(key,value)}catch{/* This page only. */}}
+  const mirror=():Mirror=>!waterShine.value?'off':waterSSR.value?'ssr':'planar'
+  function setMirror(mode:Mirror){
+    waterShine.value=mode==='off'?0:1
+    // Off keeps the chosen method, so F brings the same picture back.
+    if(mode!=='off')waterSSR.value=mode==='ssr'
+    ssr.setAttribute('aria-pressed',String(mode==='ssr'))
+    planar.setAttribute('aria-pressed',String(mode==='planar'))
+    dull.setAttribute('aria-pressed',String(mode==='off'))
+    waterState.textContent=mode==='off'?'ปิด':'เปิด'
+    waterState.parentElement!.classList.toggle('off',mode==='off')
+    mobileReflections.textContent='เงาน้ำ · '+(mode==='off'?'ปิด':mode==='ssr'?'บนจอ':thai.controls.planar)
+    mobileReflections.setAttribute('aria-pressed',String(mode!=='off'))
+    remember(waterKey,mode)
   }
-  mobileReflections.onclick=()=>setSSR(!waterSSR.value)
-  ssr.onclick=()=>setSSR(true)
-  planar.onclick=()=>setSSR(false)
-  setSSR(waterSSR.value)
+  mobileReflections.onclick=()=>setMirror(({ssr:'planar',planar:'off',off:'ssr'} as const)[mirror()])
+  ssr.onclick=()=>setMirror('ssr')
+  planar.onclick=()=>setMirror('planar')
+  dull.onclick=()=>setMirror('off')
+  const saved=recall(waterKey)
+  setMirror(saved==='off'||saved==='planar'?saved:'ssr')
+  document.body.classList.toggle('keys',recall(keysKey)!=='0')
 
   function updateTime(){
     reflections.hidden=age===0
+    waterState.parentElement!.hidden=age===0
     mobileReflections.hidden=age===0
     year.textContent=String(2026+Math.round(age*100))
     era.textContent=age===1?text.future:age===0?text.now:text.station
@@ -77,6 +94,7 @@ export function stationUI(startInFuture:boolean){
 
     for(const [id,label] of Object.entries(text.controls))document.getElementById(id)!.textContent=label
     btnCrouch.setAttribute('aria-label',text.touch.crouch)
+    for(const id of ['jump','sit'] as const)document.getElementById('btn'+id[0].toUpperCase()+id.slice(1))!.setAttribute('aria-label',text.touch[id])
     btnMute.setAttribute('aria-label',text.touch.mute)
     btnRestart.setAttribute('aria-label',text.touch.restart)
     btnPerf.setAttribute('aria-label',text.touch.perf)
@@ -120,9 +138,12 @@ export function stationUI(startInFuture:boolean){
       const on=onPerfToggle?.()
       if(typeof on==='boolean')btnPerf.setAttribute('aria-pressed',String(on))
     },
+    toggleKeys(){
+      remember(keysKey,document.body.classList.toggle('keys')?'1':'0')
+    },
     toggleReflections(){
       if(reflections.hidden)return
-      setSSR(!waterSSR.value)
+      setMirror(waterShine.value?'off':waterSSR.value?'ssr':'planar')
       if(!document.body.classList.contains('help')){
         reflections.classList.add('peek')
         clearTimeout(peekTimer)

@@ -4,6 +4,7 @@ import {createFootsteps} from './tokyo-audio.js';
 import {createScene as createInterior} from './scene.js';
 import {createWalkTools} from './walk-tools.js';
 import {roomMap} from './room-map.js';
+import {createKeyHints} from './key-hints.js';
 
 export async function createScene(host,opts){
  const stationExit=opts.onStation?stationDoor:null;
@@ -12,9 +13,9 @@ export async function createScene(host,opts){
  let area='datacenter',sitting=false,busy=false,interior,walkTools;
  host.dataset.perspective='first';
  const sitButton=document.createElement('button');sitButton.type='button';sitButton.className='ayothaya-sit-toggle';sitButton.textContent='นั่ง · Ins';sitButton.hidden=true;host.append(sitButton);
- function setSit(value){sitting=!!value;interior?.sit(sitting);sitButton.textContent=sitting?'ยืน · Ins':'นั่ง · Ins';sitButton.setAttribute('aria-pressed',String(sitting));host.dataset.sitting=String(sitting);}
+ function setSit(value){sitting=!!value;interior?.sit(sitting);sitButton.textContent=sitting?'ยืน · Ins':'นั่ง · Ins';sitButton.setAttribute('aria-pressed',String(sitting));host.dataset.sitting=String(sitting);keyHints.sitting(sitting);}
  sitButton.onclick=()=>{if(interior&&!busy&&interior.isWalking()){setSit(!sitting);interior.focusWalkInput();}};
- const postureInput=new AbortController();
+ const postureInput=new AbortController(),keyHints=createKeyHints(host,postureInput.signal);
  window.addEventListener('keydown',e=>{if(!interior||busy||document.body.classList.contains('time-travel')||!interior.isWalking()||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,[contenteditable=true]')||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.code==='Insert'){e.preventDefault();if(!e.repeat)setSit(!sitting);}
   else if(sitting&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))setSit(false);
@@ -117,7 +118,7 @@ export async function createScene(host,opts){
    }
    if(!busy&&portal(x,z))travel(area==='museum'?'datacenter':'museum',true);
   },
-  onWalk(value){bankLabel();if(!value)setSit(false);sitButton.hidden=!value;opts.onWalk?.(value);walkTools?.refresh();}
+  onWalk(value){bankLabel();if(!value)setSit(false);sitButton.hidden=!value;keyHints.walking(value);opts.onWalk?.(value);walkTools?.refresh();}
  })}catch(error){
   postureInput.abort();tools.remove();sitButton.remove();indoorHost.remove();
   throw error;

@@ -35,6 +35,7 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
   let pitch=start.pitch,yaw=start.yaw,height=1.564,roll=0
   let aim=yaw,tilt=pitch,cycle=0,weight=0,crouch=0
   let dragging=false, crouchToggle=false
+  let sitting=false, air=0, rise=0
   let lookPointerId:number|null=null, lookX=0, lookY=0
   let stickPointerId:number|null=null, stickX=0, stickY=0
   let turnFrom:number|undefined
@@ -43,6 +44,19 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
   const stickKnob=document.getElementById('stickKnob')
   const btnCrouch=document.getElementById('btnCrouch')
   const btnMute=document.getElementById('btnMute')
+  const btnSit=document.getElementById('btnSit')
+  const sitWord=document.getElementById('sitWord')
+  function sit(on:boolean){
+    if(sitting===on)return
+    sitting=on
+    btnSit?.setAttribute('aria-pressed',String(on))
+    if(sitWord)sitWord.textContent=on?'ยืน':'นั่ง'
+  }
+  function jump(){
+    if(boarding.transferring)return
+    sit(false)
+    if(air===0&&rise===0)rise=3.05
+  }
   const btnRestart=document.getElementById('btnRestart')
   function resetStick(){
     stickPointerId=null
@@ -96,6 +110,7 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     camera.position.set(start.x,height,start.z)
     roll=cycle=weight=crouch=0
     crouchToggle=false
+    sit(false);air=rise=0
     btnCrouch?.setAttribute('aria-pressed','false')
     transit.restart()
     ui.resetCrossing()
@@ -186,6 +201,8 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     crouchToggle=!crouchToggle
     btnCrouch.setAttribute('aria-pressed',String(crouchToggle))
   })
+  document.getElementById('btnJump')?.addEventListener('click',()=>{begin();jump()})
+  btnSit?.addEventListener('click',()=>{begin();sit(!sitting)})
   btnMute?.addEventListener('click',()=>{
     begin()
     const muted=audio.toggle()
@@ -195,12 +212,15 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
   window.addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||!document.body.classList.contains('ready'))return
     if(e.code==='KeyF'){ui.toggleReflections();return}
-    if(e.code==='KeyH'){document.body.classList.toggle('help'); return}
+    if(e.code==='KeyH'){ui.toggleKeys();return}
     if(e.code==='KeyM'){const muted=audio.toggle();btnMute?.setAttribute('aria-pressed',String(muted));return}
     if(e.code==='KeyP'){ui.togglePerf();return}
     if(e.code==='KeyT'){e.preventDefault();cross();return}
     if(e.code==='Escape'){clear();help(true);return}
     if(e.code==='KeyR'){restart();return}
+    if(e.code==='Insert'){e.preventDefault();begin();sit(!sitting);return}
+    // Space still presses a focused button.
+    if(e.code==='Space'&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();begin();jump();return}
     if(!/^(Key[WASDC]|ShiftLeft|ShiftRight|Arrow(Up|Down|Left|Right))$/.test(e.code))return
     e.preventDefault()
     keys.add(e.code)
@@ -235,7 +255,12 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     }
     yaw=damp(yaw,aim,26,dt)
     pitch=damp(pitch,tilt,25,dt)
-    crouch=damp(crouch,Math.max(down('KeyC'),crouchToggle?1:0),10,dt)
+    if(sitting&&(strafe||forward))sit(false)
+    crouch=damp(crouch,sitting?1.12:Math.max(down('KeyC'),crouchToggle?1:0),10,dt)
+    if(air>0||rise>0){
+      rise-=9.81*dt;air+=rise*dt
+      if(air<=0)air=rise=0
+    }
     const fast=down('ShiftLeft')||down('ShiftRight')||stickMag>.85
     const pace=(fast?3.12:1.69)*(1-crouch*.58)
     const moveScale=Math.min(1,Math.hypot(strafe,forward))
@@ -252,7 +277,7 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     const stride=.632+.086*speed
     const old=Math.floor(cycle/Math.PI)
     cycle+=traveled*Math.PI/stride
-    if(Math.floor(cycle/Math.PI)!==old){
+    if(Math.floor(cycle/Math.PI)!==old&&air===0){
       const side=old%2?.111:-.111
       const x=pos.x+side*cos-.17*sin,z=pos.y-side*sin-.17*cos
       const wet=transit.age.value>.5?T.MathUtils.smoothstep(waterMargin(x,z),0,.21):0
@@ -270,7 +295,7 @@ export function walker(canvas:HTMLCanvasElement, camera:T.PerspectiveCamera, ui:
     roll=damp(roll,clamp((yaw-aim)*.087,-.048,.048)-.013*strafe-.014*weight*shift,12,dt)
     camera.rotation.set(pitch+weight*(bob*.005+.0037*Math.sin(cycle*4))+breath*.41,
       yaw+.007*shift*weight+.0014*Math.sin(t*1.22),roll+.0018*Math.cos(t*.84),'YXZ')
-    camera.position.set(pos.x+cos*sway,height,pos.y-sin*sway)
+    camera.position.set(pos.x+cos*sway,height+air,pos.y-sin*sway)
     if(time>=0) {
       const kick=.51*tremor(time,.68)+tremor(time,reveal)+1.26*tremor(time,collapse)
       const tide=transit.field.value.z

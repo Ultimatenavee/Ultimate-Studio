@@ -1,5 +1,5 @@
 import type { WebGPURenderer } from 'three/webgpu'
-import { waterSSR } from './waterline'
+import { waterSSR, waterShine } from './waterline'
 
 type PerfMemory = { usedJSHeapSize: number }
 
@@ -108,7 +108,7 @@ export function perfMonitor(renderer: WebGPURenderer, initialVisible: boolean) {
     const fps = avgFrame > 0 ? 1000 / avgFrame : 0
 
     fpsEl.textContent = fps > 0 ? `${Math.round(fps)} FPS` : '-- FPS'
-    const refTag = inFuture ? (waterSSR.value ? ' · SSR' : ' · Planar') : ''
+    const refTag = inFuture ? (!waterShine.value ? '' : waterSSR.value ? ' · SSR' : ' · Planar') : ''
     modeEl.textContent = `WebGPU · TRAA${refTag}`
     frameEl.textContent = avgFrame > 0 ? `${avgFrame.toFixed(1)} ms` : '—'
     gpuEl.textContent = gpuMs !== null ? `${gpuMs.toFixed(2)} ms` : '—'

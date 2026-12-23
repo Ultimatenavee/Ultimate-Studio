@@ -7,7 +7,7 @@ import {
 } from 'three/tsl'
 import { createRippleTSL } from './ripples'
 import { reflectionBounds } from './reflectionBounds'
-import { trackLevel, puddleLevel, waterExtinction, reflectionFloor, waterSSR, waterMarginTSL } from './waterline'
+import { trackLevel, puddleLevel, waterExtinction, reflectionFloor, waterSSR, waterShine, waterMarginTSL } from './waterline'
 import { StationNodeMaterial } from './materials'
 
 // Each mirror has its own parallax and clipping height. The lower one can
@@ -26,7 +26,7 @@ export function reflectionView(bank:T.DataTexture, _useRG11B10:boolean){
     track,puddle,
     trackMirror,puddleMirror,
     draw(renderer:WebGPURenderer, scene:T.Scene, camera:T.PerspectiveCamera,time:number){
-      if(waterSSR.value) return
+      if(waterSSR.value||!waterShine.value) return
       const visible=bounds??=reflectionBounds(bank)
       if(!clipCache || clipCache.scene!==scene){
         const items:ReflItem[]=[]
@@ -229,7 +229,7 @@ export function createShallowsTSL(inp:WaterPassInputs){
     If(wet.greaterThan(0),()=>{
       const reflected:any=reflect(ray,n)
       const reflection=vec3(0).toVar()
-      If(waterSSR,()=>{
+      If(waterShine.lessThan(.5),()=>{}).ElseIf(waterSSR,()=>{
         reflection.assign(screenReflection(p.mul(d),reflected))
       }).Else(()=>{
         const ruv0=projectView(vec3(camRotInv.mul(reflected.mul(vec3(1,-1,1)))))
@@ -253,11 +253,11 @@ export function createShallowsTSL(inp:WaterPassInputs){
         const scatter=mix(vec3(.009,.153,.205),vec3(.016,.47,.54),sun)
           .mul(mix(vec3(.86,1.17,.83),vec3(.81,.82,1.17),tint))
         const transmitted=bed.mul(trans).add(scatter.mul(trans.oneMinus()).mul(float(.74).add(shimmer.mul(.49))))
-        const amount=min(.94,float(.047).add(fresnel.mul(.86)))
+        const amount=min(.94,float(.047).add(fresnel.mul(.86))).mul(waterShine)
         water.assign(mix(transmitted,reflection.mul(vec3(.88,.99,1.04)),amount))
       }).Else(()=>{
         // Shallow runoff has essentially no optical path through coloured water.
-        const film=mix(baseColor.mul(vec3(.53,.59,.61)),reflection,min(.96,float(.25).add(fresnel.mul(.95))))
+        const film=mix(baseColor.mul(vec3(.53,.59,.61)),reflection,min(.96,float(.25).add(fresnel.mul(.95))).mul(waterShine))
         water.assign(mix(baseColor,film,wet))
       })
       const spec=max(dot(reflected,sunDir),0)

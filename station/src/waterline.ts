@@ -9,6 +9,8 @@ export const puddleLevel=.008
 export const waterExtinction=new T.Vector3(.66,.28,.19)
 export const reflectionFloor=uniform(-1000).setGroup(renderGroup)
 export const waterSSR=uniform(true)
+// 0 leaves clear water: no mirror image, and no work spent on one.
+export const waterShine=uniform(1)
 const width=384,length=4096
 const {sin,cos,abs,max,min}=Math
 

@@ -107,6 +107,15 @@
     #stationFps{display:none;position:fixed;top:18px;left:20px;background:#111b1fea;border:1px solid #ffffff40;color:#ffffff;font:600 14px/20px monospace;pointer-events:none;border-radius:7px;padding:7px 12px}
     body.ready:not(.perf) #stationFps{display:block}
     body[data-ride] #guide,body[data-ride] #reflections{display:none}
+    /* While walking: the keys that work right now, one line, out of the way. */
+    #keys{display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);gap:6px 16px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100% - 32px);padding:7px 14px;border-radius:7px;background:#101713b8;color:#f6f3ed;font-size:13px;pointer-events:none}
+    body.ready.keys:not(.help):not(.mobile):not([data-ride]) #keys{display:flex}
+    #keys>span{white-space:nowrap}
+    #keys>[hidden]{display:none}
+    #keys .water b{color:#ffce91}
+    #keys .water.off b{color:#b9c2bd}
+    body.ready.keys:not(.help):not(.mobile):not([data-ride]) :is(#boarding,#returnHint){bottom:76px}
+    @media(max-width:760px){body.ready.keys:not(.help):not(.mobile):not([data-ride]) :is(#boarding,#returnHint){bottom:104px}}
     #rideFade{position:fixed;inset:0;pointer-events:none;z-index:20;opacity:0;background:black}
 
     body.help #boarding{bottom:105px}
@@ -187,7 +196,7 @@
   <div id="date"><span id="year"></span><span id="era"></span></div>
   <div id="reflections" role="group" aria-labelledby="reflectionTitle" aria-keyshortcuts="F" hidden>
     <span><kbd>F</kbd><span id="reflectionTitle"></span></span>
-    <div class="methods"><button id="ssr">บนจอ</button><button id="planar"></button></div>
+    <div class="methods"><button id="dull">ปิด</button><button id="ssr">บนจอ</button><button id="planar"></button></div>
   </div>
   <div id="guide">
     <button id="cross" aria-keyshortcuts="T" disabled>
@@ -200,12 +209,23 @@
       <span class="play" lang="th">คลิกเพื่อเริ่ม</span>
     </span>
     <span><kbd>WASD</kbd><span lang="th">เดิน</span></span>
-    <span><kbd>Shift</kbd><span lang="th">เดินเร็ว</span></span>
+    <span><kbd>Shift</kbd><span lang="th">วิ่ง</span></span>
+    <span><kbd>Space</kbd><span lang="th">กระโดด</span></span>
+    <span><kbd>Ins</kbd><span lang="th">นั่ง</span></span>
     <span><kbd>C</kbd><span lang="th">ย่อตัว</span></span>
     <span><kbd>R</kbd><span lang="th">เริ่มใหม่</span></span>
     <span><kbd>M</kbd><span lang="th">ปิดเสียง</span></span>
     <span><kbd>P</kbd><span lang="th">สถิติ</span></span>
-    <span><kbd>H</kbd><span lang="th">วิธีควบคุม</span></span>
+    <span><kbd>H</kbd><span lang="th">ซ่อนหรือแสดงแถบปุ่ม</span></span>
+  </div>
+  <div id="keys" aria-label="ปุ่มควบคุม">
+    <span class="water" hidden><kbd>F</kbd>เงาน้ำ <b id="waterState"></b></span>
+    <span><kbd>WASD</kbd>เดิน</span>
+    <span><kbd>Shift</kbd>วิ่ง</span>
+    <span><kbd>Space</kbd>กระโดด</span>
+    <span><kbd>Ins</kbd><span id="sitWord">นั่ง</span></span>
+    <span><kbd>C</kbd>ย่อตัว</span>
+    <span><kbd>H</kbd>ซ่อนแถบนี้</span>
   </div>
   <button id="returnHint" aria-keyshortcuts="T">
 
@@ -217,6 +237,14 @@
       <div class="touch-row">
         <button id="mobileReflections" type="button" aria-label="สลับเงาสะท้อนบนผิวน้ำ" hidden></button>
         <button id="mobileCross" type="button"></button>
+      </div>
+      <div class="touch-row">
+        <button id="btnJump" class="touch-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V8M7 13l5-5 5 5M6 4h12"/></svg>
+        </button>
+        <button id="btnSit" class="touch-btn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v9h9v7M7 13v7"/></svg>
+        </button>
       </div>
       <div class="touch-row">
         <button id="btnCrouch" class="touch-btn" type="button" aria-pressed="false">
